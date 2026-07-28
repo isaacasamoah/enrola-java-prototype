@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enrola conversation proof</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <a class="wordmark" href="#" aria-label="Enrola proof home">enrola</a>
+      <span class="proof-label">Conversation proof</span>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">A warmer path from interest to enrolment</p>
+      <h1 id="page-title">One thoughtful conversation,<br>made visible.</h1>
+      <p>Import a lead, let the conversation progress naturally, and see an independent quality read alongside every response.</p>
+    </section>
+
+    <section class="workspace" aria-label="Lead conversation workspace">
+      <article class="conversation-card">
+        <header class="lead-header">
+          <div>
+            <p class="section-label">Conversation</p>
+            <h2 id="lead-name">No lead imported</h2>
+            <p id="lead-detail">A single mocked CRM record is ready.</p>
+          </div>
+          <button class="primary" id="import-button">Import CRM lead</button>
+        </header>
+
+        <div class="facts" id="facts" hidden>
+          <span><i aria-hidden="true"></i> Active consent</span>
+          <span>Reply STOP to opt out</span>
+        </div>
+
+        <div class="thread" id="thread" aria-live="polite">
+          <div class="empty-state">
+            <span>01</span>
+            <p>Import Maya’s mocked lead record to begin.</p>
+          </div>
+        </div>
+
+        <footer class="composer">
+          <p id="next-action">Nothing sends until a lead is imported.</p>
+          <button class="primary" id="progress-button" disabled>Generate first message</button>
+        </footer>
+      </article>
+
+      <aside class="quality-card" aria-labelledby="quality-title">
+        <header>
+          <p class="section-label">Independent quality read</p>
+          <h2 id="quality-title">How the conversation is landing</h2>
+          <p>Deterministic assessment, kept separate from message generation.</p>
+        </header>
+
+        <div class="quality-empty" id="quality-empty">
+          <div class="pulse" aria-hidden="true"></div>
+          <p>Quality signals will appear after the first outbound message.</p>
+        </div>
+
+        <div id="quality-content" hidden>
+          <section class="summary">
+            <div class="score-ring" aria-label="Overall quality score">
+              <strong id="overall-score">—</strong><span>/ 100</span>
+            </div>
+            <div>
+              <p class="section-label">Thread summary</p>
+              <p id="summary-copy"></p>
+            </div>
+          </section>
+
+          <div class="signals" id="signals"></div>
+
+          <section class="explanation">
+            <p class="section-label">Why this reads well</p>
+            <p id="explanation-copy"></p>
+          </section>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

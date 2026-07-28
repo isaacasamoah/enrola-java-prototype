@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enrola frontend Spec Gate</title>
+<style>
+:root{--ink:#18221e;--muted:#68736e;--paper:#f5f4ef;--card:#fffefa;--line:#dcded7;--green:#285c45;--sage:#dce8df;--warm:#efe5d7;--red:#8b493f;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:white;padding:12px;z-index:10}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}.top{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-weight:800;letter-spacing:-.04em}.status{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--green);font-weight:800}.hero{padding:72px 0 58px;display:grid;grid-template-columns:1.5fr .7fr;gap:48px;align-items:end}.eyebrow,.label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:800}.hero h1{font:400 clamp(48px,7vw,84px)/.96 Georgia,serif;letter-spacing:-.055em;margin:15px 0 24px}.hero .lead{font-size:18px;line-height:1.65;max-width:700px;color:var(--muted)}.decision{background:var(--green);color:white;border-radius:18px;padding:26px}.decision p{line-height:1.5}.decision strong{display:block;font:400 28px Georgia,serif;margin:9px 0}section{padding:64px 0;border-top:1px solid var(--line)}h2{font:400 40px/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 0 16px}h3{font-size:18px;margin:0 0 10px}p{line-height:1.65}.intro{max-width:740px;color:var(--muted);margin:0 0 32px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}.card p:last-child{margin-bottom:0}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;background:var(--card)}table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}th,td{text-align:left;vertical-align:top;padding:18px;border-bottom:1px solid var(--line);line-height:1.5}th{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}.architecture{background:#edf1ed;border-radius:20px;padding:22px}.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}.tabs button{min-height:44px;border:1px solid #c9d2cb;background:transparent;border-radius:999px;padding:0 18px;font-weight:700;color:var(--ink);cursor:pointer}.tabs button[aria-selected=true]{background:var(--green);color:white;border-color:var(--green)}.view{display:none}.view.active{display:block}.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}.node{background:white;border:1px solid #ccd3cd;border-radius:13px;padding:16px;min-width:150px;flex:1}.node.add{border-color:#7da18d}.node.modify{border-color:#c59558}.node.delete{border-color:#b66c61}.arrow{display:grid;place-content:center;color:var(--muted)}.proof{display:grid;grid-template-columns:.8fr 1.2fr;gap:18px}.proof-box{background:var(--ink);color:white;border-radius:18px;padding:28px}.proof-box a{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;background:white;color:var(--ink);padding:0 18px;border-radius:999px;font-weight:800;text-decoration:none}.steps{counter-reset:step}.step{counter-increment:step;padding:20px 0 20px 46px;border-bottom:1px solid var(--line);position:relative}.step:before{content:counter(step);position:absolute;left:0;top:18px;width:30px;height:30px;border-radius:50%;display:grid;place-content:center;background:var(--sage);font-weight:800}code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.88em}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1c2521;color:#eef3ef;border-radius:12px;padding:16px;line-height:1.5}.verdict{display:grid;grid-template-columns:1fr 1fr;gap:16px}.choice{border-radius:18px;padding:28px;border:1px solid var(--line);background:var(--card)}.choice.approve{border-color:#7da18d}.choice.rework{border-color:#b78c70}details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;padding:0 18px 0 62px;position:relative;font-weight:700}summary:before{content:"+";position:absolute;left:0;top:0;width:44px;height:52px;display:grid;place-content:center;border-right:1px solid var(--line)}details[open] summary:before{content:"−"}details>div{padding:0 20px 20px 62px;color:var(--muted)}footer{padding:40px 0 70px;color:var(--muted);font-size:13px}a{color:var(--green)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #93b6a3;outline-offset:3px}@media(max-width:760px){.hero,.proof,.grid,.verdict{grid-template-columns:1fr}.hero{padding-top:48px}.wrap{width:min(100% - 24px,680px)}section{padding:48px 0}.arrow{flex:0 0 100%;height:24px;transform:rotate(90deg)}th,td{padding:13px;font-size:13px}table{display:block;overflow-x:auto}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}@media print{.tabs{display:none}.view{display:block!important;margin-bottom:14px}.proof-box{background:white;color:black;border:1px solid #999}.proof-box a{border:1px solid #999}.wrap{width:100%}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to Spec</a>
+<div class="wrap">
+  <header class="top"><span class="brand">enrola</span><span class="status">Ready for human Spec Gate</span></header>
+  <main id="main">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Frontend Spec · 28 July 2026</p>
+        <h1>A thoughtful conversation, made visible.</h1>
+        <p class="lead">One mocked lead becomes a natural autonomous SMS conversation. Beside it, a clearly independent quality read explains why each turn works—without turning the product into a policy console.</p>
+      </div>
+      <aside class="decision"><span class="label" style="color:#cde1d5">The decision</span><strong>Is this the right product surface?</strong><p>Approve the interaction, hierarchy, and visual tone—or return focused feedback before agent and harness specs begin.</p></aside>
+    </section>
+
+    <section id="intent">
+      <p class="label">01 · Intent</p><h2>Conversation first. Quality made legible.</h2>
+      <p class="intro">The interview demo should feel calm, focused, human, and premium. It should reveal lead awareness and useful progression with one obvious action at a time, while quality remains visible but editorial rather than operational.</p>
+      <div class="grid">
+        <article class="card"><h3>Experience</h3><p>Import Maya, generate a personal opening, progress through her replies, and watch separate quality reasoning evolve into a thread-level outcome.</p></article>
+        <article class="card"><h3>Hard boundaries</h3><p>Fully mocked and credential-free. No agent, harness, Java backend, real CRM/SMS, human approval path, or production policy controls.</p></article>
+        <article class="card"><h3>Quiet facts</h3><p>Only active consent and immediate opt-out remain visible, subordinate to the human conversation.</p></article>
+        <article class="card"><h3>Future model boundary</h3><p>Spring Boot may later call the official local Codex App Server. The app server alone owns device-code login and token persistence; browser and Java application code never touch OAuth tokens.</p></article>
+      </div>
+      <div class="chips" style="margin-top:20px"><span class="chip">calm</span><span class="chip">focused</span><span class="chip">human</span><span class="chip">premium</span><span class="chip">automatic outbound</span><span class="chip">independent evaluation</span></div>
+    </section>
+
+    <section id="claims">
+      <p class="label">02 · Material claims</p><h2>What must be true</h2>
+      <p class="intro">Each claim is falsifiable and tied to the nearest evidence that can settle it.</p>
+      <table>
+        <thead><tr><th>Claim</th><th>Protects</th><th>Direct proof</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Central:</strong> A person can progress a lead-aware autonomous conversation while seeing independent quality feedback update beside it.</td><td>Product outcome</td><td>Complete browser journey from CRM import to accepted course chat.</td></tr>
+          <tr><td>The interface reads as calm and premium, not operational or compliance-heavy.</td><td>Taste</td><td>Desktop and phone visual inspection.</td></tr>
+          <tr><td>The assessment does not read as agent self-grading.</td><td>Integrity</td><td>Independent label, separate panel, separate update explanation.</td></tr>
+          <tr><td>Outbound messages are automatic and never imply approval.</td><td>Authority</td><td>Visible “Sent automatically” state and residue scan.</td></tr>
+          <tr><td>The proof is deterministic, local, and credential-free.</td><td>Safety</td><td>Loopback run, source scan, zero browser errors.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="architecture">
+      <p class="label">03 · Architecture</p><h2>A small proof with a clean growth path</h2>
+      <p class="intro">Classification: <strong>ADDITIVE</strong>. The project began empty; no old path is preserved or replaced. Every view below derives from the same set of responsibilities.</p>
+      <div class="architecture">
+        <div class="tabs" role="tablist" aria-label="Architecture views">
+          <button role="tab" aria-selected="false" data-view="current">Current</button>
+          <button role="tab" aria-selected="true" data-view="overall">Overall</button>
+          <button role="tab" aria-selected="false" data-view="add">Add</button>
+          <button role="tab" aria-selected="false" data-view="modify">Modify</button>
+          <button role="tab" aria-selected="false" data-view="delete">Delete</button>
+        </div>
+        <div class="view" id="current"><div class="flow"><div class="node"><b>Empty project</b><p>No application, runtime, tests, history, or project manual.</p></div></div></div>
+        <div class="view active" id="overall"><div class="flow"><div class="node add"><b>Conversation page</b><p>Lead, thread, quiet facts, next action.</p></div><span class="arrow">→</span><div class="node add"><b>Session reducer</b><p>Explicit ordered UI events.</p></div><span class="arrow">→</span><div class="node add"><b>Gateway</b><p>Separate message and evaluation envelopes.</p></div><span class="arrow">→</span><div class="node add"><b>Spring Boot adapter</b><p>Only future frontend backend.</p></div></div></div>
+        <div class="view" id="add"><div class="flow"><div class="node add"><b>Proof now</b><p>Static browser assets and deterministic scenario.</p></div><div class="node add"><b>Build later</b><p>React/TypeScript components, reducer, typed gateway, tests, docs.</p></div><div class="node add"><b>Future boundary</b><p>Spring Boot → official local Codex App Server.</p></div></div></div>
+        <div class="view" id="modify"><div class="flow"><div class="node modify"><b>After separate Specs</b><p>Replace the development mock gateway with the approved Spring Boot adapter. Preserve the interaction language.</p></div></div></div>
+        <div class="view" id="delete"><div class="flow"><div class="node delete"><b>No deletion now</b><p>Nothing existed before this additive Spec. A later adapter transition must remove the mock runtime path rather than keep parallel production modes.</p></div></div></div>
+      </div>
+      <details><summary>Control flow and invariants</summary><div><p>Lead import precedes generation. Outbound messages appear sent automatically. Evaluation provenance stays independent and cannot rewrite the message. Consent and opt-out remain subordinate. The browser receives no credential or model-auth material.</p></div></details>
+      <details><summary>Test and rework path</summary><div><p>Build passes Review before Test. Test drives the real browser journey. An implementation failure returns exact revision, setup, actions, observation, and consequence to Build; lost intent or a disproved adapter boundary returns to Spec. The new revision passes Review again before re-entering Test.</p></div></details>
+    </section>
+
+    <section id="why">
+      <p class="label">04 · Why this design</p><h2>The quality read stays beside the story</h2>
+      <div class="grid">
+        <article class="card"><h3>Chosen: paired editorial surface</h3><p>The conversation remains dominant while quality stays continuously visible and clearly separate. On narrow screens the hierarchy stacks naturally.</p></article>
+        <article class="card"><h3>Rejected: phone mockup</h3><p>Familiar, but it demotes the defining quality surface and makes progression harder to compare.</p></article>
+        <article class="card"><h3>Rejected: operations dashboard</h3><p>Exposes mechanics but contradicts the tone and turns the interview demo into a policy product.</p></article>
+        <article class="card"><h3>Rejected: inline “why”</h3><p>Keeps one column but makes evaluation look like part of generation—the exact self-grading implication to avoid.</p></article>
+      </div>
+    </section>
+
+    <section id="proof">
+      <p class="label">05 · Run the proof</p><h2>Drive the whole idea in under a minute</h2>
+      <div class="proof">
+        <aside class="proof-box"><span class="label" style="color:#bcd2c4">Credential-free local proof</span><h3 style="font:400 31px Georgia,serif;margin-top:12px">Maya’s path to a course chat</h3><p>Mocked lead, three outbound turns, three replies, and an independent quality summary that progresses from 84 to 93.</p><a href="http://127.0.0.1:4173/">Open running proof →</a></aside>
+        <div class="steps">
+          <div class="step"><strong>Start over loopback</strong><pre>cd /Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype
+python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype</pre></div>
+          <div class="step"><strong>Import Maya</strong><p>Observe her course, career-change context, evening preference, and the two quiet background facts.</p></div>
+          <div class="step"><strong>Generate the first message</strong><p>Observe automatic-send language and the independent assessment appear beside it.</p></div>
+          <div class="step"><strong>Advance twice</strong><p>Observe grounded replies, updated explanations, and the final accepted course-chat outcome.</p></div>
+        </div>
+      </div>
+      <details open><summary>What was actually observed</summary><div><p>Chrome rendered the complete desktop flow. The assessment appeared after the first outbound turn at 84 with six signals, then finished at 93 with “Maya has moved from initial interest to a clear, comfortable next step.” Each outbound bubble showed “Sent automatically.” At 390 × 844 the cards stacked with no horizontal clipping. No browser warnings or errors appeared.</p></div></details>
+      <details><summary>What this does not prove</summary><div><p>All data, timing, messages, scores, and explanations are fixtures. There is no real agent, evaluator, Java service, CRM, SMS, persistence, model authentication, error recovery, or full accessibility audit. The scores prove information design—not evaluation validity. Only the empty phone layout was visually inspected.</p></div></details>
+      <details><summary>Learning and re-derivation</summary><div><p>Visual inspection found that a CSS display rule initially overrode the consent row’s hidden state. The proof was corrected with an explicit global hidden rule, reloaded, and observed hidden before import. This reinforces using semantic state plus a single enforced hidden contract in Build.</p></div></details>
+    </section>
+
+    <section id="grow">
+      <p class="label">06 · Grow the proof</p><h2>Build only after approval</h2>
+      <div class="grid">
+        <article class="card"><h3>1 · Production structure</h3><p>Vite, React, and TypeScript. Extract lead, thread, quality, and progression components while preserving this visual language.</p></article>
+        <article class="card"><h3>2 · Explicit state</h3><p>A ConversationSession reducer accepts lead import, outbound, evaluation, and lead-reply events in order.</p></article>
+        <article class="card"><h3>3 · Typed gateway</h3><p>A fixture-backed gateway returns separate message and evaluation envelopes with visible evaluator provenance.</p></article>
+        <article class="card"><h3>4 · Java boundary</h3><p>Document Spring Boot DTOs and failures. Implement no model integration until the separately approved agent and harness Specs.</p></article>
+      </div>
+      <details><summary>Acceptance and residue checks</summary><div><p>Preserve the approved desktop and phone interaction; keep automatic-send language; show independent evaluator provenance; contain no token handling, private ChatGPT request path, or approval affordance; keep the browser unable to reach the app server directly. A later gateway transition deletes the production mock runtime path and its docs in the same change.</p></div></details>
+    </section>
+
+    <section id="bench">
+      <p class="label">07 · Test bench</p><h2>Prove the intended experience through the browser</h2>
+      <p class="intro"><strong>Actor:</strong> interviewer or product developer. <strong>Real surface:</strong> the locally served frontend. <strong>Setup:</strong> loopback and fixture gateway, no credentials.</p>
+      <div class="grid">
+        <article class="card"><h3>Human journey</h3><p>Import Maya and advance every visible step at desktop and phone widths using keyboard navigation and reduced motion. Observe message order, automatic sending, evaluator provenance, explanations, and thread progression.</p></article>
+        <article class="card"><h3>Failure separation</h3><p>In Build, simulate generation and evaluation failures separately. Preserve the thread, prevent duplicate sends, and allow evaluation recovery without misreporting message state.</p></article>
+        <article class="card"><h3>Structural support</h3><p>Type checks, component tests, accessibility checks, and a network-boundary assertion support—but do not replace—the experienced browser claim.</p></article>
+        <article class="card"><h3>Decision exits</h3><p>Broken interaction returns to Build. Lost intent or invalid adapter ownership returns to Spec. A passing journey reaches Isaac’s Test Gate with limitations explicit.</p></article>
+      </div>
+    </section>
+
+    <section id="review">
+      <p class="label">08 · Spec Review and decision</p><h2>No material findings. The choice is Isaac’s.</h2>
+      <p class="intro">One independent reviewer examined the brief, frozen Spec, source hashes, alternatives, architecture, clean-cut contract, and observed proof. Verdict: <strong>ready for human Spec Gate</strong>.</p>
+      <details><summary>Immutable review target</summary><div><p><code>SPEC.md cc69696…</code><br><code>index.html 029178…</code><br><code>styles.css 029d33…</code><br><code>app.js f70953…</code><br><code>browser-proof.md 49d8e5…</code></p></div></details>
+      <details><summary>Non-blocking limitations retained by Review</summary><div><p>Mobile covered the empty layout only. The deterministic happy path does not validate evaluator methodology, accessibility, failures, or real integrations. Unversioned identity relies on recorded hashes.</p></div></details>
+      <div class="verdict" style="margin-top:24px">
+        <article class="choice approve"><p class="label">Approve</p><h3>Proceed to the next Specs</h3><p>The paired conversation and independent quality surface are compelling and legible enough. Frontend Build still waits for its approved lifecycle; Java agent and evaluation harness each require their deferred Specs.</p></article>
+        <article class="choice rework"><p class="label">Rework</p><h3>Return focused feedback</h3><p>Name what should change in the interaction, information hierarchy, or visual tone before any agent or harness work begins.</p></article>
+      </div>
+    </section>
+  </main>
+  <footer>Enrola Java prototype · frontend Spec only · no agent or evaluation harness implementation started.</footer>
+</div>
+<script>
+const tabs=[...document.querySelectorAll('[role=tab]')],views=[...document.querySelectorAll('.view')];
+tabs.forEach(tab=>tab.addEventListener('click',()=>{tabs.forEach(t=>t.setAttribute('aria-selected','false'));views.forEach(v=>v.classList.remove('active'));tab.setAttribute('aria-selected','true');document.getElementById(tab.dataset.view).classList.add('active')}));
+</script>
+</body>
+</html>
