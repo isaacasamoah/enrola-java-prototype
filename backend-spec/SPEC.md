@@ -1,10 +1,10 @@
 # Enrola Java/Spring Boot backend Spec
 
-Date: 2026-07-29  
-Author: Codex goal side quest  
-Status: ready for focused Spec Review  
+Date: 2026-07-29
+Author: Codex goal side quest
+Status: ready for focused Spec Review
 Governing brief:
-`/Users/isaac/Documents/Codex/2026-07-28/realtime-voice-chat/work/enrola-java-backend-spec-brief.md`  
+`/Users/isaac/Documents/Codex/2026-07-28/realtime-voice-chat/work/enrola-java-backend-spec-brief.md`
 Approved client Spec:
 `/Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype/SPEC.md`
 
@@ -828,10 +828,10 @@ release.
 ### Recipe 1 — real interviewer journey
 
 **Outcome:** the approved experience is backed by Java-owned state without
-introducing approval or self-grading.  
-**Actor:** interviewer or product developer.  
+introducing approval or self-grading.
+**Actor:** interviewer or product developer.
 **Nearest real interface:** the existing React app over loopback HTTP to the
-real Spring process.  
+real Spring process.
 **Setup:** fresh checkout; local PostgreSQL fixture; `local-demo` profile; no
 credentials or external services.
 
@@ -859,8 +859,8 @@ container/volume.
 
 ### Recipe 2 — immediate opt-out through the real interface
 
-**Outcome:** STOP is terminal and quiet.  
-**Actor:** same local user.  
+**Outcome:** STOP is terminal and quiet.
+**Actor:** same local user.
 **Interface:** React plus Spring local-demo reply driver.
 
 Actions:
@@ -876,8 +876,8 @@ A later outbound or recoverable “continue” control is immediate Build rework
 ### Recipe 3 — evaluation independence
 
 **Outcome:** generation and delivery remain true when evaluation is
-unavailable.  
-**Actor:** local developer.  
+unavailable.
+**Actor:** local developer.
 **Interface:** React plus a maintained evaluator-failure fixture.
 
 Actions:
@@ -911,4 +911,3 @@ Pending one independent focused Spec Review of the governing brief, intent,
 current-state research, alternatives, architecture, contract, and observed
 proof. The gate HTML will not be rendered until the verdict is
 `ready for human Spec Gate` or `human decision required`.
-

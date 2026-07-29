@@ -1,7 +1,7 @@
 # Enrola Java backend Spec proof — observed run
 
-Date: 2026-07-29  
-Proof revision: `d153c1c0e949eb315de4b8b942acb06c92a7b9ce`  
+Date: 2026-07-29
+Proof revision: `d153c1c0e949eb315de4b8b942acb06c92a7b9ce`
 Branch: `codex/enrola-java-backend-spec`
 
 ## Environment
