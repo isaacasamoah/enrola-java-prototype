@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Enrola Java backend — Human Spec Gate</title>
+<style>
+:root{
+  --ink:#17211c;--muted:#647069;--paper:#f6f2e8;--card:#fffdf7;--line:#d8ddd5;
+  --green:#24543d;--deep:#173a2b;--sage:#dce8dd;--mint:#eef5ed;--amber:#a86425;
+  --amber-bg:#f7e9d7;--red:#8b493c;--red-bg:#f5e5e0;--blue:#3b6571;--blue-bg:#e4eff1;
+  --shadow:0 20px 60px rgba(31,51,39,.09);--serif:Georgia,"Times New Roman",serif;
+  --sans:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+button,input,select{font:inherit}
+a{color:var(--green)}
+.skip{position:absolute;left:-9999px;top:10px;z-index:50;background:#fff;color:var(--ink);padding:12px 16px;border-radius:8px}
+.skip:focus{left:10px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+.mast{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{font-weight:850;letter-spacing:-.045em;font-size:20px}
+.state{display:flex;align-items:center;gap:9px;font-size:11px;line-height:1;text-transform:uppercase;letter-spacing:.14em;color:var(--green);font-weight:850}
+.state:before{content:"";width:8px;height:8px;border-radius:50%;background:#3d8b60;box-shadow:0 0 0 5px rgba(61,139,96,.12)}
+.hero{padding:72px 0 68px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.62fr);gap:58px;align-items:end}
+.eyebrow,.label{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);font-weight:850}
+h1{font:400 clamp(50px,7vw,88px)/.94 var(--serif);letter-spacing:-.057em;margin:18px 0 28px;max-width:790px}
+.lead{font-size:19px;line-height:1.65;color:var(--muted);max-width:760px;margin:0}
+.decision{background:var(--deep);color:#fff;border-radius:22px;padding:29px;box-shadow:var(--shadow)}
+.decision .label{color:#bad5c3}
+.decision strong{display:block;font:400 30px/1.12 var(--serif);margin:12px 0}
+.decision p{line-height:1.6;margin:0;color:#dce9df}
+.decision .answer{display:inline-flex;margin-top:20px;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:9px 13px;color:#fff;font-size:12px;font-weight:800}
+.index{display:flex;gap:7px;flex-wrap:wrap;padding:0 0 28px}
+.index a{text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.38);font-size:12px;font-weight:750;color:var(--ink)}
+.index a:hover{background:#fff}
+section{padding:68px 0;border-top:1px solid var(--line)}
+h2{font:400 clamp(36px,5vw,49px)/1.04 var(--serif);letter-spacing:-.04em;margin:9px 0 17px}
+h3{font-size:18px;line-height:1.3;margin:0 0 10px}
+p{line-height:1.65}
+.intro{max-width:810px;color:var(--muted);font-size:17px;margin:0 0 34px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:25px}
+.card p{color:var(--muted);margin:0}
+.card .label{display:block;margin-bottom:12px}
+.rule{border-left:4px solid var(--green)}
+.callout{display:grid;grid-template-columns:180px 1fr;gap:24px;padding:25px;border-radius:17px;background:var(--sage);margin-top:18px}
+.callout strong{font:400 25px/1.2 var(--serif)}
+.callout p{margin:0;color:#435149}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:8px 11px;background:var(--card);font-size:12px;font-weight:700}
+.chip.proved{color:var(--green);border-color:#a6c4af;background:var(--mint)}
+.chip.partial{color:var(--amber);border-color:#d9b88f;background:var(--amber-bg)}
+.chip.proposed{color:var(--blue);border-color:#aac2c8;background:var(--blue-bg)}
+.claim-list{display:grid;gap:10px}
+.claim{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(220px,.75fr);gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:19px}
+.claim b{line-height:1.45}
+.claim p{color:var(--muted);font-size:14px;margin:0;line-height:1.55}
+.mark{width:max-content;border-radius:999px;padding:7px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:900}
+.mark.proved{background:var(--mint);color:var(--green)}
+.mark.partial{background:var(--amber-bg);color:var(--amber)}
+.mark.proposed{background:var(--blue-bg);color:var(--blue)}
+.architecture{background:#e8eee8;border:1px solid #d1dbd2;border-radius:23px;padding:24px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px}
+.tabs button,.trace-tabs button{min-height:44px;border:1px solid #bdc9c0;background:transparent;color:var(--ink);border-radius:999px;padding:0 17px;font-weight:800;cursor:pointer}
+.tabs button[aria-selected=true],.trace-tabs button[aria-selected=true]{background:var(--green);border-color:var(--green);color:#fff}
+.architecture-view{min-height:360px}
+.arch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.node{background:#fff;border:1px solid #c8d2ca;border-radius:14px;padding:17px;min-height:122px}
+.node b{display:block;margin-bottom:8px}
+.node p{font-size:13px;line-height:1.48;color:var(--muted);margin:0}
+.node.current{border-top:4px solid #89958e}.node.add{border-top:4px solid #4c8b65}.node.modify{border-top:4px solid #bd7a32}.node.delete{border-top:4px solid #a45448}
+.edge-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.edge{font-family:var(--mono);font-size:11px;border:1px solid #c9d3cb;border-radius:999px;padding:7px 10px;background:rgba(255,255,255,.66)}
+.arch-note{margin:16px 0 0;color:var(--muted);font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:17px;color:var(--muted);font-size:12px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#89958e}
+.legend .ladd:before{background:#4c8b65}.legend .lmod:before{background:#bd7a32}.legend .ldel:before{background:#a45448}
+.flowline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;align-items:stretch}
+.flowstep{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 15px;min-height:145px}
+.flowstep:not(:last-child):after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:2;width:23px;height:23px;display:grid;place-items:center;background:var(--paper);color:var(--green);font-weight:900}
+.num{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--sage);font-size:12px;font-weight:900;margin-bottom:14px}
+.flowstep p{font-size:13px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+.stopline{margin-top:14px;background:var(--red-bg);border:1px solid #dbb8b0;color:#623b33;border-radius:13px;padding:15px 18px;font-size:14px}
+.stopline strong{color:var(--red)}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:17px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;vertical-align:top;padding:17px;border-bottom:1px solid var(--line);line-height:1.5}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+td{font-size:14px}tr:last-child td{border-bottom:0}
+.proof-shell{background:var(--deep);color:#fff;border-radius:23px;overflow:hidden;box-shadow:var(--shadow)}
+.proof-head{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;padding:31px;border-bottom:1px solid rgba(255,255,255,.14)}
+.proof-head h3{font:400 34px/1.1 var(--serif);margin:9px 0 14px}
+.proof-head p{color:#cfe0d4;margin:0}
+.proof-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fact{border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px}
+.fact strong{display:block;font-size:20px;margin-bottom:4px}
+.fact span{font-size:11px;color:#bdd1c3;text-transform:uppercase;letter-spacing:.09em}
+.proof-body{background:#f3f0e7;color:var(--ink);padding:26px}
+.trace-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+.trace-panel{display:grid;grid-template-columns:.8fr 1.2fr;gap:18px}
+.trace-summary{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:22px}
+.trace-summary h3{font:400 28px/1.15 var(--serif)}
+.trace-summary p{color:var(--muted)}
+.trace-summary ul{padding-left:19px;line-height:1.7;color:#445149}
+.json{margin:0;background:#17211c;color:#eef4ef;border-radius:15px;padding:21px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.58 var(--mono);min-height:310px}
+.evidence-note{margin:15px 0 0;font-size:13px;color:var(--muted)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+summary{cursor:pointer;min-height:54px;display:flex;align-items:center;padding:0 18px 0 62px;position:relative;font-weight:800}
+summary:before{content:"+";position:absolute;left:0;top:0;width:44px;height:54px;display:grid;place-items:center;border-right:1px solid var(--line);font-size:19px}
+details[open] summary:before{content:"−"}
+details>div{padding:0 20px 20px 62px;color:var(--muted)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#17211c;color:#eef4ef;border-radius:12px;padding:17px;font:12px/1.55 var(--mono)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.choice{border-radius:18px;padding:27px;background:var(--card);border:1px solid var(--line)}
+.choice h3{font:400 27px/1.15 var(--serif);margin:8px 0 12px}
+.choice p{color:var(--muted);margin-bottom:0}
+.choice.approve{border:2px solid #7ca58a}.choice.rework{border:2px solid #c09275}
+.review-banner{display:grid;grid-template-columns:180px 1fr;gap:24px;background:var(--green);color:#fff;border-radius:18px;padding:26px;margin-bottom:18px}
+.review-banner strong{font:400 27px/1.15 var(--serif)}
+.review-banner p{color:#d6e6da;margin:0}
+.limits{columns:2;column-gap:36px;padding-left:20px;color:var(--muted);line-height:1.65}
+.limits li{break-inside:avoid;margin-bottom:8px}
+.gate-question{background:#fff;border:1px solid #c6d4c9;border-left:6px solid var(--green);border-radius:18px;padding:27px;margin:20px 0}
+.gate-question h3{font:400 29px/1.18 var(--serif)}
+.gate-question p{margin-bottom:0;color:var(--muted)}
+.stop-badge{display:inline-block;background:var(--red-bg);color:var(--red);padding:8px 11px;border-radius:999px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.1em}
+footer{padding:43px 0 70px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83ab90;outline-offset:3px}
+@media(max-width:900px){
+  .hero,.proof-head,.trace-panel{grid-template-columns:1fr}
+  .grid.three{grid-template-columns:1fr 1fr}
+  .claim{grid-template-columns:105px 1fr}.claim p{grid-column:2}
+  .arch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flowline{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .flowstep:nth-child(3):after{display:none}
+}
+@media(max-width:660px){
+  .wrap{width:min(100% - 26px,620px)}.mast{height:67px}.state{font-size:9px}
+  .hero{padding:48px 0 52px;gap:35px}h1{font-size:49px}
+  section{padding:51px 0}.grid,.grid.three,.split{grid-template-columns:1fr}
+  .callout,.review-banner{grid-template-columns:1fr;gap:9px}
+  .claim{grid-template-columns:1fr;gap:10px}.claim p{grid-column:1}
+  .arch-grid{grid-template-columns:1fr}.architecture-view{min-height:0}
+  .flowline{grid-template-columns:1fr}.flowstep:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-12px;transform:translateX(-50%)}.flowstep:nth-child(3):after{display:grid}
+  .proof-body{padding:17px}.proof-head{padding:24px}.proof-facts{grid-template-columns:1fr 1fr}
+  .json{font-size:11px;min-height:340px}.limits{columns:1}
+  th,td{padding:13px;font-size:12px}table{display:block;overflow-x:auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{
+  body{background:#fff}.wrap{width:100%}.index,.tabs,.trace-tabs{display:none}
+  section{padding:34px 0;break-inside:avoid}.architecture,.proof-shell{box-shadow:none}
+  .proof-shell{background:#fff;color:#000;border:1px solid #999}.proof-head p{color:#444}.proof-body{background:#fff}
+  .architecture-view{min-height:0}.arch-grid{grid-template-columns:repeat(2,1fr)}
+  .json,pre{background:#fff;color:#000;border:1px solid #999}.trace-panel{display:block}.trace-summary{margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to backend Spec</a>
+<div class="wrap">
+  <header class="mast">
+    <span class="brand">enrola</span>
+    <span class="state">Ready for Human Spec Gate</span>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Java backend Spec · 29 July 2026</p>
+        <h1 id="title">A small backend that keeps the model in its place.</h1>
+        <p class="lead">Spring Boot owns the conversation facts, legal transitions, automatic sending, and durable boundary. Models may suggest. An independent evaluator may assess. Neither gets authority over the workflow.</p>
+      </div>
+      <aside class="decision">
+        <span class="label">The decision this settles</span>
+        <strong>Is Java a clean foundation for this flow?</strong>
+        <p>Approve the bounded Spring architecture—including import-triggered automatic first send—or return the Spec for focused rework.</p>
+        <span class="answer">Recommendation · approve for Build</span>
+      </aside>
+    </section>
+
+    <nav class="index" aria-label="Spec sections">
+      <a href="#orientation">Orientation</a><a href="#intent">Intent</a><a href="#claims">Claims</a>
+      <a href="#architecture">Architecture</a><a href="#flow">Flow</a><a href="#tradeoffs">Tradeoffs</a>
+      <a href="#proof">Proof</a><a href="#growth">Build plan</a><a href="#test">Test bench</a><a href="#gate">Decision</a>
+    </nav>
+
+    <section id="orientation">
+      <p class="label">01 · Orientation</p>
+      <h2>The frontend is approved. This Spec gives it one owner of truth.</h2>
+      <p class="intro">The existing React experience and deterministic Maya scenario are the client contract. They were read before the backend was designed and were not modified. This Spec adds a backend boundary; it does not reopen the approved visual language.</p>
+      <div class="grid">
+        <article class="card rule"><span class="label">Approved client</span><h3>Conversation remains the product</h3><p>Lead context, six ordered messages, quiet consent facts, a course-chat outcome, and a clearly separate quality read remain the experience.</p></article>
+        <article class="card rule"><span class="label">Backend authority</span><h3>Java owns facts and transitions</h3><p>Lead, consent, opt-out, conversation, messages, booking intent, and evaluation snapshots cross one stable projection.</p></article>
+        <article class="card"><span class="label">Automatic means automatic</span><h3>No approval queue exists</h3><p>When Java says an outbound is eligible, it crosses the sender port immediately. There is no approve-and-send command, screen, or hidden state.</p></article>
+        <article class="card"><span class="label">Bounded completion</span><h3>A course chat is accepted</h3><p>The terminal means Maya accepted the next-step handoff. It does not claim that a calendar event, CRM record, or provider delivery exists.</p></article>
+      </div>
+      <div class="callout">
+        <strong>One intentional pacing change</strong>
+        <p>The approved proof uses two clicks: import, then start. The backend recommendation makes import the start action, so an eligible lead receives the first message immediately. This is not human approval; it is the cleaner expression of autonomous sending. Isaac must knowingly accept it at this gate.</p>
+      </div>
+    </section>
+
+    <section id="intent">
+      <p class="label">02 · Intent</p>
+      <h2>Fast to reason about. Hard to put into an illegal state.</h2>
+      <p class="intro">The backend should feel proportionate to an interview demo while giving the model-backed future a credible spine. Framework ceremony stays at the edge; domain rules remain ordinary Java.</p>
+      <div class="grid three">
+        <article class="card"><span class="label">Priority 1</span><h3>Readable control</h3><p>A pure aggregate makes consent, terminal states, and booking progression visible without a workflow engine or rules framework.</p></article>
+        <article class="card"><span class="label">Priority 2</span><h3>Rapid iteration</h3><p>One modular monolith, deterministic ports, and a single HTTP projection keep the edit–test–observe loop short.</p></article>
+        <article class="card"><span class="label">Priority 3</span><h3>Credible growth</h3><p>Repository, generator, evaluator, sender, and clock ports can gain real adapters without changing who owns authority.</p></article>
+      </div>
+      <div class="chips" style="margin-top:20px">
+        <span class="chip">Java 21</span><span class="chip">Spring Boot 4.1</span><span class="chip">Spring MVC</span>
+        <span class="chip">modular monolith</span><span class="chip">PostgreSQL proposed</span><span class="chip">JdbcClient proposed</span>
+        <span class="chip">no microservices</span><span class="chip">no workflow engine</span><span class="chip">no approval path</span>
+      </div>
+    </section>
+
+    <section id="claims">
+      <p class="label">03 · Claims and evidence</p>
+      <h2>The proof is useful because its limits are sharp.</h2>
+      <p class="intro"><strong>Proved</strong> means observed in the deterministic Spring slice. <strong>Partly proved</strong> separates a demonstrated boundary from its future real-world validity. <strong>Proposed</strong> is architecture awaiting Build or later authorization.</p>
+      <div class="claim-list">
+        <article class="claim"><span class="mark proved">Proved</span><b>Spring can express the bounded flow cleanly.</b><p>Four full-context scenarios compiled and ran through the real MVC boundary.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Eligible outbound sends automatically.</b><p>Import returned the first sent outbound; all three outbound messages reported <code>AUTOMATIC</code>.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Java, not the model fixture, owns legality.</b><p>The aggregate rejected replies after completion and suppressed an outbound after STOP.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>The approved client shape crosses HTTP.</b><p>Maya’s lead, six messages, course-chat outcome, six quality signals, and evaluator provenance remained legible.</p></article>
+        <article class="claim"><span class="mark partial">Partly proved</span><b>Quality is independent from generation.</b><p>Ports, invocation, source, version, snapshots, and authority are separate. Evaluator validity and calibration are not proved.</p></article>
+        <article class="claim"><span class="mark proposed">Proposed</span><b>SQL can replace memory behind the same domain.</b><p>PostgreSQL, migrations, concurrency, transactions, and restart recovery remain Build work.</p></article>
+        <article class="claim"><span class="mark proposed">Proposed</span><b>A local model can preserve the credential boundary.</b><p>A later adapter may use only the official Codex App Server and managed device-code auth. No model or auth call was made.</p></article>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <p class="label">04 · Architecture</p>
+      <h2>One monolith, explicit authority, clean seams.</h2>
+      <p class="intro">Classification: <strong>TRANSITION</strong>. The backend is additive as a Spec proof, but the approved Build must replace the frontend’s fixture state authority in the same change. The tabs below are rendered from one stable node-and-edge model.</p>
+      <div class="architecture">
+        <div class="tabs" role="tablist" aria-label="Architecture change views">
+          <button id="tab-current" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="current">Current</button>
+          <button id="tab-overall" role="tab" aria-selected="true" aria-controls="architecture-view" data-view="overall">Overall</button>
+          <button id="tab-add" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="add">Add</button>
+          <button id="tab-modify" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="modify">Modify</button>
+          <button id="tab-delete" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="delete">Delete</button>
+        </div>
+        <div id="architecture-view" class="architecture-view" role="tabpanel" aria-live="polite" aria-labelledby="tab-overall"></div>
+        <div class="legend"><span>Current</span><span class="ladd">Add</span><span class="lmod">Modify</span><span class="ldel">Delete</span></div>
+      </div>
+
+      <div class="grid" style="margin-top:18px">
+        <article class="card"><span class="label">Model gateway</span><h3>Structured proposal, never mutation</h3><p>It returns reply interpretation and draft content. Java validates consent, expected state, booking movement, and sending eligibility before any effect.</p></article>
+        <article class="card"><span class="label">Evaluator gateway</span><h3>Separate thread and authority</h3><p>It receives the transcript after a sent turn, returns versioned signals, and writes snapshots separately. Failure cannot block, reverse, or fabricate delivery.</p></article>
+      </div>
+    </section>
+
+    <section id="flow">
+      <p class="label">05 · End-to-end flow</p>
+      <h2>The happy path is short. The stop path is shorter.</h2>
+      <p class="intro">Every step names the owner of the decision. No model response is itself a state transition.</p>
+      <div class="flowline">
+        <article class="flowstep"><span class="num">1</span><b>Import lead</b><p>Java stores Maya with active consent and creates the conversation.</p></article>
+        <article class="flowstep"><span class="num">2</span><b>Send opening</b><p>Java validates eligibility, persists intent, crosses sender, records sent.</p></article>
+        <article class="flowstep"><span class="num">3</span><b>Receive reply</b><p>Java stores inbound. Exact STOP is recognized before the model port.</p></article>
+        <article class="flowstep"><span class="num">4</span><b>Propose next</b><p>The model suggests interpretation, draft, and booking movement.</p></article>
+        <article class="flowstep"><span class="num">5</span><b>Validate + send</b><p>Java accepts only a legal proposal and automatically sends if eligible.</p></article>
+        <article class="flowstep"><span class="num">6</span><b>Evaluate</b><p>A separate evaluator appends a versioned snapshot without workflow authority.</p></article>
+      </div>
+      <div class="stopline"><strong>STOP wins immediately.</strong> Normalize the inbound, persist it, set consent to <code>OPTED_OUT</code>, make the conversation terminal, and return <code>DO_NOT_SEND</code>. Do not call the generator or produce another outbound.</div>
+      <details>
+        <summary>Legal terminal states and conflicts</summary>
+        <div>
+          <p><code>BOOKING_COMPLETE</code> and <code>OPTED_OUT</code> are terminal. A later reply returns a stable conflict and cannot reopen the aggregate. Duplicate commands use idempotency keys in the proposed HTTP contract; provider ambiguity and retry reconciliation remain later work.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="tradeoffs">
+      <p class="label">06 · Why Java here</p>
+      <h2>A defensible interview choice, not a language slogan.</h2>
+      <p class="intro">TypeScript could deliver this demo faster in one language. Java earns its place only if the explicit domain boundary and operational growth path are worth that second toolchain.</p>
+      <table>
+        <thead><tr><th>Decision lens</th><th>Java 21 + Spring Boot</th><th>TypeScript + Node</th><th>Judgment here</th></tr></thead>
+        <tbody>
+          <tr><td>State integrity</td><td>Records, sealed outcomes, explicit services, strong framework conventions.</td><td>Excellent unions and shared client types, but runtime validation still needs discipline.</td><td><strong>Java advantage</strong> for making workflow authority interview-legible.</td></tr>
+          <tr><td>Iteration speed</td><td>Second toolchain and more ceremony; fast once ports and tests exist.</td><td>Fastest route from existing React fixtures to one end-to-end stack.</td><td><strong>TypeScript advantage</strong>; keep Java deliberately small.</td></tr>
+          <tr><td>Persistence growth</td><td>Mature transaction, migration, observability, and long-running service ecosystem.</td><td>Credible ecosystem, with more choices to standardize.</td><td><strong>Java advantage</strong> if the demo grows into a durable service.</td></tr>
+          <tr><td>Shared contracts</td><td>OpenAPI generation or hand-maintained DTO parity is required.</td><td>Types can be shared directly with the client.</td><td><strong>TypeScript advantage</strong>; contract tests must pay Java’s tax.</td></tr>
+          <tr><td>Decision</td><td colspan="2">Both are credible. Choose Java because the question is whether it can remain understandable while owning real state—not because TypeScript is incapable.</td><td><strong>Choose Java</strong>, then reject architecture theatre.</td></tr>
+        </tbody>
+      </table>
+      <div class="grid" style="margin-top:18px">
+        <article class="card"><span class="label">Also rejected</span><h3>WebFlux, broker, microservices</h3><p>The flow is sequential, bounded, and low-volume. Reactive or distributed machinery would obscure the state machine it is meant to clarify.</p></article>
+        <article class="card"><span class="label">Also rejected</span><h3>JPA aggregate graph</h3><p>Explicit SQL through <code>JdbcClient</code> keeps persistence behavior visible and avoids lazy-loading or cascade semantics becoming hidden workflow.</p></article>
+      </div>
+    </section>
+
+    <section id="proof">
+      <p class="label">07 · Run and read the proof</p>
+      <h2>A real Spring boundary, a deterministic fixture.</h2>
+      <p class="intro">The proof is intentionally not the backend implementation. It uses in-memory adapters and no credentials to settle whether the intended Java structure can carry the approved conversation without surrendering authority to the model.</p>
+      <div class="proof-shell">
+        <div class="proof-head">
+          <div>
+            <span class="label" style="color:#bcd3c3">Observed 29 July 2026</span>
+            <h3>Four full-context scenarios. One live HTTP trace.</h3>
+            <p>The test suite passed, then the loopback server was driven from import through booking and through a separate STOP run. Meaningful response bodies were read directly.</p>
+          </div>
+          <div class="proof-facts">
+            <div class="fact"><strong>4 / 4</strong><span>Spring scenarios passed</span></div>
+            <div class="fact"><strong>6</strong><span>messages at completion</span></div>
+            <div class="fact"><strong>3</strong><span>independent snapshots</span></div>
+            <div class="fact"><strong>0</strong><span>external services</span></div>
+          </div>
+        </div>
+        <div class="proof-body">
+          <div class="trace-tabs" role="tablist" aria-label="Observed HTTP trace">
+            <button id="trace-import" role="tab" aria-selected="true" aria-controls="trace-panel" data-trace="import">Import → automatic send</button>
+            <button id="trace-booking" role="tab" aria-selected="false" aria-controls="trace-panel" data-trace="booking">Three replies → complete</button>
+            <button id="trace-stop" role="tab" aria-selected="false" aria-controls="trace-panel" data-trace="stop">STOP → quiet terminal</button>
+          </div>
+          <div id="trace-panel" class="trace-panel" role="tabpanel" aria-labelledby="trace-import"></div>
+          <p class="evidence-note">This navigator displays the frozen fields observed from direct HTTP; it does not simulate a live backend. Browser control blocked loopback JSON with <code>ERR_BLOCKED_BY_CLIENT</code>, so no browser claim is made for the API proof.</p>
+        </div>
+      </div>
+      <details>
+        <summary>Exact reproducible test command</summary>
+        <div>
+<pre>docker run --rm --pull=never \
+  -v /tmp/enrola-java-backend-spec-m2:/root/.m2 \
+  -v /Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype:/workspace \
+  -w /workspace/backend \
+  maven:3.9.11-eclipse-temurin-21 \
+  mvn --batch-mode test</pre>
+          <p>Observed result: <code>Tests run: 4, Failures: 0, Errors: 0, Skipped: 0</code> and <code>BUILD SUCCESS</code>. Proof revision: <code>d153c1c0e949eb315de4b8b942acb06c92a7b9ce</code>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>What the proof does not establish</summary>
+        <div>
+          <p>It does not establish PostgreSQL persistence, transaction or restart behavior, real generator or evaluator quality, Codex App Server integration, SMS or CRM delivery, authentication, concurrency, provider retries, security hardening, deployment, or production readiness. The React client has not yet called Spring.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="growth">
+      <p class="label">08 · Grow the proof after approval</p>
+      <h2>Build the durable boundary, then replace the fixture authority.</h2>
+      <p class="intro">Human Spec approval authorizes the proposed Build plan; it does not itself perform or approve release. Real model, provider, and deployment work remain separately bounded.</p>
+      <div class="grid">
+        <article class="card"><span class="label">1 · Domain + application</span><h3>Promote the proven seams</h3><p>Build the aggregate, commands, projections, and ports with explicit transaction and idempotency behavior.</p></article>
+        <article class="card"><span class="label">2 · Persistence</span><h3>Add PostgreSQL and migrations</h3><p>Use explicit <code>JdbcClient</code> repositories, optimistic version checks, restart tests, and durable evaluation snapshots.</p></article>
+        <article class="card"><span class="label">3 · HTTP contract</span><h3>Make one typed client boundary</h3><p>Implement import, reply, and view endpoints with stable failure shapes and contract tests against the checked-in OpenAPI document.</p></article>
+        <article class="card"><span class="label">4 · Clean transition</span><h3>Remove frontend state authority</h3><p>Replace the fixture gateway, modify the experience to import-and-send, and delete the scenario/session runtime path in the same change.</p></article>
+        <article class="card"><span class="label">5 · Failure separation</span><h3>Keep delivery and quality independent</h3><p>Prove evaluator outage cannot block or reverse sent messages and cannot produce a fabricated score.</p></article>
+        <article class="card"><span class="label">6 · Documentation</span><h3>Update the operating truth</h3><p>Document the real commands, architecture, contract generation, test limits, and local run path alongside the code.</p></article>
+      </div>
+      <details>
+        <summary>Exact clean-transition deletion contract</summary>
+        <div>
+          <p><strong>Delete in the same Build:</strong> <code>src/data/scenario.ts</code>, <code>src/lib/session.ts</code>, <code>src/lib/session.test.ts</code>, the proof-profile selector, and proof-only HTTP routes outside the local test runtime. Preserve the approved root Spec and evidence as historical records. Residue scans must show no parallel state reducer, fixture gateway, approval command, or durable-only compatibility path.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Future local model boundary</summary>
+        <div>
+          <p>A later, separately authorized adapter may use only the official local Codex App Server over documented stdio JSON-RPC, with its initialize handshake, structured output schema, and managed <code>chatgptDeviceCode</code> authentication. Java and browser code must never read, copy, store, expose, or log OAuth tokens. No undocumented private ChatGPT endpoint or browser-to-App-Server connection is allowed.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="test">
+      <p class="label">09 · Test bench after Build</p>
+      <h2>Use the real React → Spring journey.</h2>
+      <p class="intro">Automated checks prove structure. The Test decision comes from a capable person driving the approved client against the real local Java service and observing the behavior that matters.</p>
+      <div class="grid">
+        <article class="card"><span class="label">Journey 1</span><h3>Import to accepted chat</h3><p>Import Maya once. Observe immediate automatic opening, three replies, six ordered messages, evolving separate quality, and one bounded completion—then restart and observe persistence.</p></article>
+        <article class="card"><span class="label">Journey 2</span><h3>Immediate opt-out</h3><p>Send STOP at every supported position. Observe a quiet terminal, no new outbound, no recover control, and the fact persisting after refresh and restart.</p></article>
+        <article class="card"><span class="label">Journey 3</span><h3>Evaluator unavailable</h3><p>Fail only evaluation. Observe the message still send, the thread remain intact, quality become honestly unavailable, and recovery append a new snapshot without rewriting history.</p></article>
+        <article class="card"><span class="label">Decision exits</span><h3>Stop when the gate can be settled</h3><p>Broken behavior returns to Build and Review. Lost intent returns to Spec. Passing behavior reaches Isaac’s Test Gate with the remaining limits named.</p></article>
+      </div>
+    </section>
+
+    <section id="gate">
+      <p class="label">10 · Review and Human Spec Gate</p>
+      <h2>No material review findings. The choice is Isaac’s.</h2>
+      <div class="review-banner">
+        <strong>Ready for Human Spec Gate</strong>
+        <p>One independent focused reviewer examined the complete brief, approved client, frozen Spec, contract, proof source, evidence, alternatives, and platform references. The reviewer independently reproduced all four deterministic Spring scenarios. No material intent, architecture, evidence, or clean-transition gap remained.</p>
+      </div>
+      <div class="gate-question">
+        <span class="label">Exact decision</span>
+        <h3>Approve this Java/Spring foundation—including import-triggered first send—for Build?</h3>
+        <p>Approval accepts Java-owned transitions, automatic eligible sending, separate generator and evaluator boundaries, PostgreSQL with explicit <code>JdbcClient</code> as the durable target, and removal of the frontend’s parallel state authority. Rework should name the intent or tradeoff that must change.</p>
+      </div>
+      <div class="split">
+        <article class="choice approve"><span class="label">Approve</span><h3>Proceed to Build</h3><p>Build this bounded architecture and clean transition. Build still must pass Review, real-interface Test, and Isaac’s Test Gate before any Ship decision.</p></article>
+        <article class="choice rework"><span class="label">Rework</span><h3>Return focused direction</h3><p>Name what should change—especially if import should remain separate from conversation start—before any backend production implementation begins.</p></article>
+      </div>
+      <h3 style="margin-top:35px">Known limits carried into the decision</h3>
+      <ul class="limits">
+        <li>Persistence and restart behavior are proposed.</li>
+        <li>React-to-Spring integration is proposed.</li>
+        <li>Evaluator validity and calibration are proposed.</li>
+        <li>Real model and App Server calls were not attempted.</li>
+        <li>SMS, CRM, auth, deployment, and production services are out of scope.</li>
+        <li>The API proof was observed over direct HTTP, not in the blocked browser surface.</li>
+      </ul>
+      <p style="margin-top:26px"><span class="stop-badge">Spec stop respected</span></p>
+      <p class="intro" style="margin-bottom:0">No backend Build, Java production implementation, real integration, frontend modification, provider delivery, or deployment has started.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Reviewed Spec:</strong> <code>backend-spec/SPEC.md</code> · <strong>Contract:</strong> <code>backend-spec/contract/conversation-api.yaml</code> · <strong>Proof:</strong> <code>backend-spec/evidence/proof-run.md</code> · <strong>Review:</strong> <code>backend-spec/evidence/spec-review.md</code></p>
+    <p>Standalone and credential-free. No remote assets, analytics, forms, external calls, or token handling.</p>
+  </footer>
+</div>
+
+<script>
+const architectureModel = {
+  nodes: [
+    {id:"react",title:"Approved React client",body:"Conversation, lead context, quiet facts, quality read.",change:"current",views:["current","overall","modify"]},
+    {id:"fixture",title:"Frontend fixture authority",body:"Scenario data and session reducer currently own legal progress.",change:"delete",views:["current","delete"]},
+    {id:"http",title:"Spring MVC adapter",body:"Commands, query projection, stable conflict and error shapes.",change:"add",views:["overall","add"]},
+    {id:"app",title:"Conversation service",body:"Transactions, orchestration, idempotency, automatic sender crossing.",change:"add",views:["overall","add"]},
+    {id:"domain",title:"Pure conversation aggregate",body:"Consent, opt-out, messages, booking, terminal-state legality.",change:"add",views:["overall","add"]},
+    {id:"repo",title:"PostgreSQL + JdbcClient",body:"Explicit migrations, versions, durable snapshots; proposed for Build.",change:"add",views:["overall","add"]},
+    {id:"model",title:"Model gateway port",body:"Structured interpretation and draft only; no authority.",change:"add",views:["overall","add"]},
+    {id:"eval",title:"Independent evaluator port",body:"Separate invocation, config, version, storage, calibration.",change:"add",views:["overall","add"]},
+    {id:"sender",title:"Sender port",body:"Automatic crossing after Java eligibility; fixture first.",change:"add",views:["overall","add"]},
+    {id:"gateway",title:"Frontend API gateway",body:"Replace local session commands with the stable HTTP contract.",change:"modify",views:["modify"]},
+    {id:"pace",title:"Import interaction",body:"Change two-click import/start into one import-and-send action.",change:"modify",views:["modify"]},
+    {id:"docs",title:"Commands, tests, docs",body:"Update the project truth alongside the backend Build.",change:"modify",views:["modify"]},
+    {id:"scenario",title:"src/data/scenario.ts",body:"Remove as runtime authority; retain scenarios only in tests.",change:"delete",views:["delete"]},
+    {id:"session",title:"src/lib/session.ts + test",body:"Remove reducer path rather than wrap or preserve it.",change:"delete",views:["delete"]},
+    {id:"proofroutes",title:"Proof-only runtime controls",body:"Remove fixture profile and proof routes outside local test use.",change:"delete",views:["delete"]}
+  ],
+  edges: [
+    {from:"react",to:"fixture",views:["current"]},
+    {from:"react",to:"http",views:["overall"]},
+    {from:"http",to:"app",views:["overall","add"]},
+    {from:"app",to:"domain",views:["overall","add"]},
+    {from:"app",to:"repo",views:["overall","add"]},
+    {from:"app",to:"model",views:["overall","add"]},
+    {from:"app",to:"eval",views:["overall","add"]},
+    {from:"app",to:"sender",views:["overall","add"]}
+  ],
+  notes: {
+    current:"Today, the approved frontend is self-contained. Its fixture and reducer are the only state authority.",
+    overall:"The client issues commands and reads one projection. Spring application code coordinates; the pure aggregate alone decides legality.",
+    add:"Add one backend monolith and explicit adapters. The proof uses in-memory fixtures; PostgreSQL is the Build target.",
+    modify:"Change the client boundary and pacing without reopening its visual language. Update commands, tests, and documentation together.",
+    delete:"Delete the old runtime authority in the same transition. No compatibility wrapper, second reducer, or dormant fixture mode remains."
+  }
+};
+
+const traceModel = {
+  import:{
+    title:"Import immediately sends",
+    copy:"The imported lead becomes AWAITING_REPLY with active consent. Java records one sent automatic outbound and a separately sourced quality snapshot.",
+    points:["status · AWAITING_REPLY","delivery · SENT / AUTOMATIC","evaluation · independent-evaluator v1","next · WAIT_FOR_LEAD_REPLY"],
+    json:{status:"AWAITING_REPLY",consent:{status:"ACTIVE",active:true},firstMessage:{direction:"OUTBOUND",deliveryStatus:"SENT",sendMode:"AUTOMATIC"},latestEvaluation:{source:"independent-evaluator",evaluatorVersion:"fixture-evaluator-v1",score:84,signalCount:6},nextAction:"WAIT_FOR_LEAD_REPLY"}
+  },
+  booking:{
+    title:"Three replies complete the bounded handoff",
+    copy:"The approved Maya transcript reaches BOOKING_COMPLETE with six messages, three evaluator snapshots, and no human approval transition.",
+    points:["messages · 6","evaluations · 3","all outbound · AUTOMATIC","outcome · COURSE_CHAT_ACCEPTED"],
+    json:{status:"BOOKING_COMPLETE",bookingIntent:{status:"ACCEPTED"},messageCount:6,evaluationCount:3,outboundSendModes:["AUTOMATIC","AUTOMATIC","AUTOMATIC"],latestEvaluation:{source:"independent-evaluator",evaluatorVersion:"fixture-evaluator-v1",score:93,summary:"Maya has moved from initial interest to a clear, comfortable next step."},nextAction:"COURSE_CHAT_ACCEPTED"}
+  },
+  stop:{
+    title:"STOP terminates before another draft",
+    copy:"After reset, a normalized STOP is persisted as inbound, consent becomes inactive, and no second outbound is produced.",
+    points:["status · OPTED_OUT","messages · 2","evaluations · 1","next · DO_NOT_SEND"],
+    json:{status:"OPTED_OUT",consent:{status:"OPTED_OUT",active:false},messageCount:2,evaluationCount:1,nextAction:"DO_NOT_SEND"}
+  }
+};
+
+function renderArchitecture(view){
+  const panel=document.getElementById("architecture-view");
+  const nodes=architectureModel.nodes.filter(node=>node.views.includes(view));
+  const edges=architectureModel.edges.filter(edge=>edge.views.includes(view));
+  panel.innerHTML=`<div class="arch-grid">${nodes.map(node=>`<article class="node ${node.change}"><b>${node.title}</b><p>${node.body}</p></article>`).join("")}</div>
+    ${edges.length?`<div class="edge-list" aria-label="Connections">${edges.map(edge=>`<span class="edge">${edge.from} → ${edge.to}</span>`).join("")}</div>`:""}
+    <p class="arch-note">${architectureModel.notes[view]}</p>`;
+  panel.setAttribute("aria-labelledby",`tab-${view}`);
+  document.querySelectorAll(".tabs [role=tab]").forEach(button=>{
+    const selected=button.dataset.view===view;
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+  });
+}
+
+function renderTrace(key){
+  const trace=traceModel[key];
+  const panel=document.getElementById("trace-panel");
+  panel.innerHTML=`<article class="trace-summary"><span class="label">Observed response</span><h3>${trace.title}</h3><p>${trace.copy}</p><ul>${trace.points.map(point=>`<li>${point}</li>`).join("")}</ul></article><pre class="json" aria-label="${trace.title} JSON">${JSON.stringify(trace.json,null,2)}</pre>`;
+  panel.setAttribute("aria-labelledby",`trace-${key}`);
+  document.querySelectorAll(".trace-tabs [role=tab]").forEach(button=>{
+    const selected=button.dataset.trace===key;
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+  });
+}
+
+function installTabs(selector,dataKey,render){
+  const tabs=[...document.querySelectorAll(selector)];
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener("click",()=>render(tab.dataset[dataKey]));
+    tab.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      let next=index;
+      if(event.key==="ArrowLeft") next=(index-1+tabs.length)%tabs.length;
+      if(event.key==="ArrowRight") next=(index+1)%tabs.length;
+      if(event.key==="Home") next=0;
+      if(event.key==="End") next=tabs.length-1;
+      tabs[next].focus();
+      tabs[next].click();
+    });
+  });
+}
+
+renderArchitecture("overall");
+renderTrace("import");
+installTabs(".tabs [role=tab]","view",renderArchitecture);
+installTabs(".trace-tabs [role=tab]","trace",renderTrace);
+
+let prePrintState;
+window.addEventListener("beforeprint",()=>{
+  prePrintState={
+    architecture:document.querySelector(".tabs [aria-selected=true]")?.dataset.view||"overall",
+    trace:document.querySelector(".trace-tabs [aria-selected=true]")?.dataset.trace||"import"
+  };
+  renderArchitecture("overall");
+  renderTrace("booking");
+});
+window.addEventListener("afterprint",()=>{
+  if(!prePrintState) return;
+  renderArchitecture(prePrintState.architecture);
+  renderTrace(prePrintState.trace);
+  prePrintState=undefined;
+});
+</script>
+</body>
+</html>
