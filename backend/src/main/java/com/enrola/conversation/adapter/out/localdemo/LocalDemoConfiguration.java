@@ -1,55 +1,45 @@
-package com.enrola.conversation.adapter.out.fixture;
+package com.enrola.conversation.adapter.out.localdemo;
 
 import com.enrola.conversation.application.ConversationEvaluator;
 import com.enrola.conversation.application.ConversationModelGateway;
-import com.enrola.conversation.application.ConversationRepository;
+import com.enrola.conversation.application.IdentifierSource;
 import com.enrola.conversation.application.OutboundMessagePort;
 import com.enrola.conversation.domain.Conversation;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.UUID;
 
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_BOOKING;
 
 @Configuration
-@Profile("proof")
-public class ProofFixtureConfiguration {
+@Profile("local-demo")
+public class LocalDemoConfiguration {
 
     @Bean
-    Clock proofClock() {
-        return Clock.fixed(Instant.parse("2026-07-29T02:30:00Z"), ZoneOffset.UTC);
+    Clock localDemoClock() {
+        return Clock.systemUTC();
     }
 
     @Bean
-    ConversationRepository proofConversationRepository() {
-        Map<String, Conversation> conversations = new ConcurrentHashMap<>();
-        return new ConversationRepository() {
-            @Override
-            public Conversation save(Conversation conversation) {
-                conversations.put(conversation.id(), conversation);
-                return conversation;
-            }
-
-            @Override
-            public Optional<Conversation> findById(String conversationId) {
-                return Optional.ofNullable(conversations.get(conversationId));
-            }
-        };
+    IdentifierSource localDemoIdentifiers() {
+        return kind -> kind + "-" + UUID.randomUUID();
     }
 
     @Bean
-    ConversationModelGateway proofConversationModelGateway() {
+    LocalDemoScenario localDemoScenario() {
+        return new LocalDemoScenario();
+    }
+
+    @Bean
+    ConversationModelGateway deterministicConversationModelGateway() {
         return conversation -> switch (conversation.outboundCount()) {
             case 0 -> proposal(
                     CONTINUE_CONVERSATION,
@@ -76,44 +66,50 @@ public class ProofFixtureConfiguration {
                     "short course chat accepted",
                     null
             );
-            default -> throw new IllegalStateException("fixture scenario has no further model proposal");
+            default -> throw new IllegalStateException("local demo has no further model proposal");
         };
     }
 
     @Bean
-    OutboundMessagePort proofOutboundMessagePort(Clock clock) {
-        AtomicInteger sequence = new AtomicInteger();
+    OutboundMessagePort deterministicOutboundMessagePort(Clock clock) {
         return (conversationId, outbound) -> new OutboundMessagePort.SendReceipt(
-                "proof-sms-" + sequence.incrementAndGet(),
+                "local-demo-sms-" + UUID.randomUUID(),
                 clock.instant()
         );
     }
 
     @Bean
-    ConversationEvaluator proofConversationEvaluator() {
-        return (conversation, outboundMessage) -> switch (conversation.outboundCount()) {
-            case 1 -> evaluation(
-                    84,
-                    "A specific, considerate opening that makes it easy for Maya to respond.",
-                    "The message uses Maya’s course interest and work situation without overplaying familiarity. "
-                            + "It asks one low-effort question and makes no unsupported claim.",
-                    92, 90, 82, 88, 86, 75
-            );
-            case 2 -> evaluation(
-                    89,
-                    "The conversation is becoming more useful while staying paced around Maya’s questions.",
-                    "The response acknowledges her constraint, adds one relevant detail from the mocked course record, "
-                            + "and offers a useful next step instead of pushing for commitment.",
-                    94, 93, 86, 91, 90, 82
-            );
-            case 3 -> evaluation(
-                    93,
-                    "Maya has moved from initial interest to a clear, comfortable next step.",
-                    "The answer directly resolves both questions with grounded details, keeps the tone reassuring, "
-                            + "and offers a proportionate next step that Maya accepts.",
-                    96, 96, 90, 95, 94, 90
-            );
-            default -> throw new IllegalStateException("fixture evaluator has no score for this turn");
+    ConversationEvaluator deterministicConversationEvaluator(
+            @Value("${enrola.local-demo.evaluator-failure:false}") boolean failEvaluation
+    ) {
+        return (conversation, outboundMessage) -> {
+            if (failEvaluation) {
+                throw new IllegalStateException("local demo evaluator failure requested");
+            }
+            return switch (conversation.outboundCount()) {
+                case 1 -> evaluation(
+                        84,
+                        "A specific, considerate opening that makes it easy for Maya to respond.",
+                        "The message uses Maya’s course interest and work situation without overplaying familiarity. "
+                                + "It asks one low-effort question and makes no unsupported claim.",
+                        92, 90, 82, 88, 86, 75
+                );
+                case 2 -> evaluation(
+                        89,
+                        "The conversation is becoming more useful while staying paced around Maya’s questions.",
+                        "The response acknowledges her constraint, adds one relevant detail from the mocked course record, "
+                                + "and offers a useful next step instead of pushing for commitment.",
+                        94, 93, 86, 91, 90, 82
+                );
+                case 3 -> evaluation(
+                        93,
+                        "Maya has moved from initial interest to a clear, comfortable next step.",
+                        "The answer directly resolves both questions with grounded details, keeps the tone reassuring, "
+                                + "and offers a proportionate next step that Maya accepts.",
+                        96, 96, 90, 95, 94, 90
+                );
+                default -> throw new IllegalStateException("local demo evaluator has no score for this turn");
+            };
         };
     }
 
@@ -145,7 +141,7 @@ public class ProofFixtureConfiguration {
         signals.put("Next step", nextStep);
         return new ConversationEvaluator.EvaluationResult(
                 "independent-evaluator",
-                "fixture-evaluator-v1",
+                "local-demo-evaluator-v1",
                 score,
                 summary,
                 explanation,

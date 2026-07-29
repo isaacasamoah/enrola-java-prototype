@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class EnrolaBackendProofApplication {
+public class EnrolaBackendApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(EnrolaBackendProofApplication.class, args);
+        SpringApplication.run(EnrolaBackendApplication.class, args);
     }
 }

@@ -1,17 +1,18 @@
 openapi: 3.1.0
 info:
   title: Enrola lead conversation API
-  version: 0.1.0-spec
+  version: 1.0.0-build
   description: >
-    Proposed React/Spring contract for the bounded demo. Routes under /proof are
-    deterministic Spec fixtures and are not production integration surfaces.
+    Built React/Spring contract for the bounded deterministic demo. Routes under
+    /local-demo are profile-bound fixture drivers and are not production
+    integration surfaces.
 servers:
   - url: http://127.0.0.1:4186
 paths:
   /api/v1/leads/imports:
     post:
       summary: Import one CRM lead and automatically process the first eligible outbound
-      x-status: proposed-for-build
+      x-status: built-and-tested
       requestBody:
         required: true
         content:
@@ -40,10 +41,10 @@ paths:
                 $ref: "#/components/schemas/ConversationView"
         "404":
           description: Conversation not found
-  /api/v1/proof/scenarios/maya/import:
+  /api/v1/local-demo/scenarios/maya/import:
     post:
       summary: Start the deterministic Maya fixture and automatically send its opening
-      x-status: proved-spec-fixture-only
+      x-status: built-local-demo-only
       responses:
         "201":
           description: Fixture conversation after automatic first send
@@ -51,10 +52,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ConversationView"
-  /api/v1/proof/conversations/{conversationId}/replies:
+  /api/v1/local-demo/conversations/{conversationId}/next-reply:
     post:
-      summary: Inject the next deterministic inbound reply at the provider boundary
-      x-status: proved-spec-fixture-only
+      summary: Inject the next deterministic Maya reply at the provider boundary
+      x-status: built-local-demo-only
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Updated view after Java applies the legal transition and any automatic send
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+        "409":
+          description: The fixture or inbound event is illegal in the current state
+  /api/v1/local-demo/conversations/{conversationId}/replies:
+    post:
+      summary: Inject an explicit deterministic inbound reply such as STOP
+      x-status: built-local-demo-only
       parameters:
         - $ref: "#/components/parameters/ConversationId"
       requestBody:
@@ -78,6 +94,21 @@ paths:
                 $ref: "#/components/schemas/ConversationView"
         "409":
           description: The inbound event is illegal in the current conversation state
+  /api/v1/local-demo/conversations/{conversationId}/evaluations:
+    post:
+      summary: Re-run the independent deterministic evaluator for the latest sent outbound
+      x-status: built-local-demo-only
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Updated view with an appended evaluation snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+        "409":
+          description: No sent outbound exists to evaluate
 components:
   parameters:
     ConversationId:
@@ -116,6 +147,7 @@ components:
         - bookingIntent
         - messages
         - evaluations
+        - qualityStatus
         - nextAction
       properties:
         conversationId:
@@ -141,15 +173,20 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Evaluation"
             - type: "null"
+        qualityStatus:
+          type: string
+          enum: [PENDING, AVAILABLE, UNAVAILABLE]
         nextAction:
           type: string
           enum: [PROCESS_NEXT_ACTION, WAIT_FOR_LEAD_REPLY, COURSE_CHAT_ACCEPTED, DO_NOT_SEND]
     Lead:
       type: object
       additionalProperties: false
-      required: [id, name, course, situation, studyPreference]
+      required: [id, externalLeadId, name, course, situation, studyPreference]
       properties:
         id:
+          type: string
+        externalLeadId:
           type: string
         name:
           type: string

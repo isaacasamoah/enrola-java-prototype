@@ -2,6 +2,7 @@
   "conversationId": "conversation-maya",
   "lead": {
     "id": "lead-maya",
+    "externalLeadId": "mock-crm-maya",
     "name": "Maya Chen",
     "course": "Diploma of Community Services",
     "situation": "Career changer working full time",
@@ -65,5 +66,6 @@
     ],
     "assessedAt": "2026-07-29T02:30:00Z"
   },
+  "qualityStatus": "AVAILABLE",
   "nextAction": "WAIT_FOR_LEAD_REPLY"
 }

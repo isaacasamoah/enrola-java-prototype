@@ -1,10 +1,13 @@
 package com.enrola.conversation.adapter.in.http;
 
-import com.enrola.conversation.application.ConversationService;
+import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.EvaluationSnapshot;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,24 +24,18 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class ConversationController {
 
-    private final ConversationService service;
+    private final LeadConversationService service;
 
-    public ConversationController(ConversationService service) {
+    public ConversationController(LeadConversationService service) {
         this.service = service;
     }
 
-    @PostMapping("/proof/scenarios/maya/import")
+    @PostMapping("/leads/imports")
     @ResponseStatus(HttpStatus.CREATED)
-    ConversationView importMaya() {
-        return ConversationView.from(service.importMayaAndStart());
-    }
-
-    @PostMapping("/proof/conversations/{conversationId}/replies")
-    ConversationView receiveProofReply(
-            @PathVariable String conversationId,
-            @RequestBody ReplyRequest request
+    ConversationView importLead(
+            @Valid @RequestBody LeadImportRequest request
     ) {
-        return ConversationView.from(service.receiveReply(conversationId, request.text()));
+        return ConversationView.from(service.importLeadAndStart(request.toCommand()));
     }
 
     @GetMapping("/conversations/{conversationId}")
@@ -46,7 +43,23 @@ public class ConversationController {
         return ConversationView.from(service.get(conversationId));
     }
 
-    public record ReplyRequest(String text) {
+    public record LeadImportRequest(
+            @NotBlank String externalLeadId,
+            @NotBlank String name,
+            @NotBlank String course,
+            @NotBlank String situation,
+            @NotBlank String studyPreference,
+            @AssertTrue boolean consentActive
+    ) {
+        LeadConversationService.LeadImportCommand toCommand() {
+            return new LeadConversationService.LeadImportCommand(
+                    externalLeadId,
+                    name,
+                    course,
+                    situation,
+                    studyPreference
+            );
+        }
     }
 
     public record ConversationView(
@@ -58,6 +71,7 @@ public class ConversationController {
             List<MessageView> messages,
             List<EvaluationView> evaluations,
             EvaluationView latestEvaluation,
+            String qualityStatus,
             String nextAction
     ) {
         static ConversationView from(Conversation conversation) {
@@ -81,6 +95,7 @@ public class ConversationController {
                     conversation.messages().stream().map(MessageView::from).toList(),
                     evaluations,
                     latest,
+                    conversation.qualityStatus().name(),
                     nextAction(conversation)
             );
         }
@@ -97,6 +112,7 @@ public class ConversationController {
 
     public record LeadView(
             String id,
+            String externalLeadId,
             String name,
             String course,
             String situation,
@@ -105,6 +121,7 @@ public class ConversationController {
         static LeadView from(Lead lead) {
             return new LeadView(
                     lead.id(),
+                    lead.externalLeadId(),
                     lead.name(),
                     lead.course(),
                     lead.situation(),

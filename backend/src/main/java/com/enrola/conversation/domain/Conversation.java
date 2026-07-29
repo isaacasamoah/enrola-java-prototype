@@ -16,24 +16,100 @@ public final class Conversation {
 
     private final String id;
     private final Lead lead;
+    private long version;
     private ConsentStatus consentStatus;
     private Instant optedOutAt;
     private ConversationStatus status;
     private BookingStatus bookingStatus;
     private Instant bookingCompletedAt;
+    private QualityStatus qualityStatus;
+    private final Instant createdAt;
+    private Instant updatedAt;
     private final List<Message> messages = new ArrayList<>();
     private final List<EvaluationSnapshot> evaluations = new ArrayList<>();
 
-    private Conversation(String id, Lead lead) {
+    private Conversation(
+            String id,
+            Lead lead,
+            long version,
+            ConsentStatus consentStatus,
+            Instant optedOutAt,
+            ConversationStatus status,
+            BookingStatus bookingStatus,
+            Instant bookingCompletedAt,
+            QualityStatus qualityStatus,
+            Instant createdAt,
+            Instant updatedAt,
+            List<Message> messages,
+            List<EvaluationSnapshot> evaluations
+    ) {
         this.id = requireText(id, "conversation id");
         this.lead = Objects.requireNonNull(lead);
-        this.consentStatus = ConsentStatus.ACTIVE;
-        this.status = ConversationStatus.READY_TO_SEND;
-        this.bookingStatus = BookingStatus.NOT_OFFERED;
+        if (version < 0) {
+            throw new IllegalArgumentException("conversation version cannot be negative");
+        }
+        this.version = version;
+        this.consentStatus = Objects.requireNonNull(consentStatus);
+        this.optedOutAt = optedOutAt;
+        this.status = Objects.requireNonNull(status);
+        this.bookingStatus = Objects.requireNonNull(bookingStatus);
+        this.bookingCompletedAt = bookingCompletedAt;
+        this.qualityStatus = Objects.requireNonNull(qualityStatus);
+        this.createdAt = Objects.requireNonNull(createdAt);
+        this.updatedAt = Objects.requireNonNull(updatedAt);
+        this.messages.addAll(messages);
+        this.evaluations.addAll(evaluations);
+        requireConsistentState();
     }
 
-    public static Conversation imported(String id, Lead lead) {
-        return new Conversation(id, lead);
+    public static Conversation imported(String id, Lead lead, Instant now) {
+        return new Conversation(
+                id,
+                lead,
+                0,
+                ConsentStatus.ACTIVE,
+                null,
+                ConversationStatus.READY_TO_SEND,
+                BookingStatus.NOT_OFFERED,
+                null,
+                QualityStatus.PENDING,
+                now,
+                now,
+                List.of(),
+                List.of()
+        );
+    }
+
+    public static Conversation restore(
+            String id,
+            Lead lead,
+            long version,
+            ConsentStatus consentStatus,
+            Instant optedOutAt,
+            ConversationStatus status,
+            BookingStatus bookingStatus,
+            Instant bookingCompletedAt,
+            QualityStatus qualityStatus,
+            Instant createdAt,
+            Instant updatedAt,
+            List<Message> messages,
+            List<EvaluationSnapshot> evaluations
+    ) {
+        return new Conversation(
+                id,
+                lead,
+                version,
+                consentStatus,
+                optedOutAt,
+                status,
+                bookingStatus,
+                bookingCompletedAt,
+                qualityStatus,
+                createdAt,
+                updatedAt,
+                List.copyOf(messages),
+                List.copyOf(evaluations)
+        );
     }
 
     public PreparedOutbound prepareAutomaticOutbound(OutboundPurpose purpose, String body, Instant now) {
@@ -42,7 +118,7 @@ public final class Conversation {
             throw new IllegalStateException("booking completion cannot create an outbound message");
         }
         return new PreparedOutbound(
-                "message-" + (messages.size() + 1),
+                id + "-message-" + (messages.size() + 1),
                 requireText(body, "outbound body"),
                 purpose,
                 Objects.requireNonNull(now)
@@ -65,6 +141,8 @@ public final class Conversation {
             bookingStatus = BookingStatus.OFFERED;
         }
         status = ConversationStatus.AWAITING_REPLY;
+        qualityStatus = QualityStatus.PENDING;
+        updatedAt = sentAt;
         return message;
     }
 
@@ -73,7 +151,7 @@ public final class Conversation {
             throw new IllegalStateException("a reply is only legal while awaiting one");
         }
         Message message = new Message(
-                "message-" + (messages.size() + 1),
+                id + "-message-" + (messages.size() + 1),
                 INBOUND,
                 requireText(body, "inbound body"),
                 RECEIVED,
@@ -83,6 +161,7 @@ public final class Conversation {
         );
         messages.add(message);
         status = ConversationStatus.READY_TO_SEND;
+        updatedAt = receivedAt;
         return message;
     }
 
@@ -93,6 +172,7 @@ public final class Conversation {
         consentStatus = ConsentStatus.OPTED_OUT;
         this.optedOutAt = Objects.requireNonNull(optedOutAt);
         status = ConversationStatus.OPTED_OUT;
+        updatedAt = optedOutAt;
     }
 
     public void completeBooking(Instant completedAt) {
@@ -103,6 +183,7 @@ public final class Conversation {
         bookingStatus = BookingStatus.ACCEPTED;
         bookingCompletedAt = Objects.requireNonNull(completedAt);
         status = ConversationStatus.BOOKING_COMPLETE;
+        updatedAt = completedAt;
     }
 
     public void addEvaluation(EvaluationSnapshot snapshot) {
@@ -119,6 +200,37 @@ public final class Conversation {
             throw new IllegalStateException("evaluation snapshot already exists");
         }
         evaluations.add(snapshot);
+        qualityStatus = QualityStatus.AVAILABLE;
+        updatedAt = snapshot.assessedAt();
+    }
+
+    public void markQualityUnavailable(Instant observedAt) {
+        if (messages.stream().noneMatch(message -> message.direction() == OUTBOUND)) {
+            throw new IllegalStateException("quality cannot fail before an outbound exists");
+        }
+        qualityStatus = QualityStatus.UNAVAILABLE;
+        updatedAt = Objects.requireNonNull(observedAt);
+    }
+
+    public void markPersisted(long newVersion) {
+        if (newVersion <= version) {
+            throw new IllegalArgumentException("persisted version must advance");
+        }
+        version = newVersion;
+    }
+
+    private void requireConsistentState() {
+        if (status == ConversationStatus.OPTED_OUT
+                && (consentStatus != ConsentStatus.OPTED_OUT || optedOutAt == null)) {
+            throw new IllegalArgumentException("opted-out conversations require terminal consent facts");
+        }
+        if (status == ConversationStatus.BOOKING_COMPLETE
+                && (bookingStatus != BookingStatus.ACCEPTED || bookingCompletedAt == null)) {
+            throw new IllegalArgumentException("completed conversations require an accepted booking intent");
+        }
+        if (consentStatus == ConsentStatus.OPTED_OUT && status != ConversationStatus.OPTED_OUT) {
+            throw new IllegalArgumentException("opted-out consent requires an opted-out conversation");
+        }
     }
 
     private void requireActiveAndReady() {
@@ -145,6 +257,10 @@ public final class Conversation {
         return lead;
     }
 
+    public long version() {
+        return version;
+    }
+
     public ConsentStatus consentStatus() {
         return consentStatus;
     }
@@ -165,6 +281,18 @@ public final class Conversation {
         return Optional.ofNullable(bookingCompletedAt);
     }
 
+    public QualityStatus qualityStatus() {
+        return qualityStatus;
+    }
+
+    public Instant createdAt() {
+        return createdAt;
+    }
+
+    public Instant updatedAt() {
+        return updatedAt;
+    }
+
     public List<Message> messages() {
         return List.copyOf(messages);
     }
@@ -179,6 +307,10 @@ public final class Conversation {
 
     public Optional<Message> latestInbound() {
         return messages.reversed().stream().filter(message -> message.direction() == INBOUND).findFirst();
+    }
+
+    public Optional<Message> latestOutbound() {
+        return messages.reversed().stream().filter(message -> message.direction() == OUTBOUND).findFirst();
     }
 
     public enum ConsentStatus {
@@ -197,6 +329,12 @@ public final class Conversation {
         NOT_OFFERED,
         OFFERED,
         ACCEPTED
+    }
+
+    public enum QualityStatus {
+        PENDING,
+        AVAILABLE,
+        UNAVAILABLE
     }
 
     public enum OutboundPurpose {
