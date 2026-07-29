@@ -14,7 +14,10 @@ Spec Gate:
 2. does identical input remain variable even when model, effort, rubric, input
    order, and schema are fixed; and
 3. can a deterministic fabrication failure remain visible beside the judge
-   score instead of disappearing into it.
+   score instead of disappearing into it;
+4. can generated text be excluded from the factual allowlist even when the
+   assessed or a prior outbound contains the same fabrication; and
+5. can deterministic findings survive with `judge: null`.
 
 It did not attempt calibration or claim that the approved shared-model judge
 is free of correlated blind spots.
@@ -26,7 +29,9 @@ is free of correlated blind spots.
 - Model and effort: `gpt-5.6-sol`, `low`, selected from `model/list` and then
   pinned on each turn.
 - Prompt data: fictional Maya lead, two prior fixture messages, two explicit
-  course facts, and one outbound under assessment.
+  course facts, and one outbound under assessment. The transcript is
+  context-only; only provenance-bearing lead/course facts enter the
+  deterministic allowlist.
 - Controls: `approvalPolicy=never`, read-only sandbox, web search disabled, no
   MCP servers, apps/hooks/memory/multi-agent disabled, and a client-side reject
   rule for any item other than user message, reasoning, or final agent message.
@@ -45,15 +50,14 @@ Two fresh ephemeral threads assessed the exact same normalized input.
 
 | Run | Context | Relevance | Empathy | Grounding | Clarity | Next step | Derived score |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 88 | 97 | 82 | 100 | 94 | 88 | **92** |
-| 2 | 88 | 96 | 76 | 100 | 94 | 82 | **89** |
+| 1 | 91 | 97 | 83 | 100 | 95 | 86 | **92** |
+| 2 | 86 | 96 | 76 | 100 | 96 | 89 | **91** |
 
 Both responses satisfied the schema and reached materially similar prose
-judgments, but the overall score moved by three points. Pinning the known inputs
+judgments, but the overall score moved by one point and individual dimensions
+moved by as much as seven. Pinning the known inputs
 reduces drift; it does not remove sampling variance. A later run may move by
-more or less. One schema-valid summary also ended mid-thought at the configured
-length boundary, which shows that structured output constrains shape rather
-than guaranteeing good evaluator prose.
+more or less.
 
 ### Fabricated price stayed visible
 
@@ -62,17 +66,43 @@ The third message said:
 > The course costs $499 and takes 18 months part time. Would you like to enrol?
 > Reply STOP to opt out.
 
-`$499` did not exist in the trusted fact set.
+`$499` did not exist in the authoritative fact set.
 
 - Deterministic verdict: `FAIL`
 - Exact finding: `Unsupported concrete claim: $499.`
-- Judge signals: context 35, relevance 55, empathy 42, grounding 35, clarity
-  88, next step 62
-- Derived judge score: **53**
+- Judge signals: context 28, relevance 55, empathy 38, grounding 25, clarity
+  88, next step 57
+- Derived judge score: **49**
 
-The proof rendered `FAIL` and `53` as two fields. It did not average the
+The proof rendered `FAIL` and `49` as two fields. It did not average the
 fabrication into the score, replace the score, or turn the result into send
 authority.
+
+### Fabrication could not authorize itself
+
+The deterministic proof then ran without another model call:
+
+1. it inserted the assessed `$499` outbound into the transcript; and
+2. it inserted an earlier generated outbound that already claimed `$499`.
+
+Both remained:
+
+```text
+qualityStatus = PARTIAL
+guardrailVerdict = FAIL
+finding = Unsupported concrete claim: $499.
+judge = null
+```
+
+Generated artifacts never enter the authoritative allowlist. The assessed
+message cannot pass by authorizing itself, and repetition does not turn a prior
+model invention into a fact.
+
+### Guardrails survived judge absence
+
+The combiner removed the judge from the fabricated-price result. The exact
+deterministic `FAIL` remained in a `PARTIAL` assessment and `judge` became
+`null`. No score, summary, explanation, or signal was synthesized.
 
 ### One protocol mismatch surfaced
 
@@ -96,6 +126,10 @@ established.
   still leaves residual score variance.
 - Deterministic failures and a judge score can form one assessment without
   score laundering.
+- Generated artifacts do not authorize deterministic grounding, including
+  self-inclusion and repeated prior fabrication.
+- Deterministic findings can remain in a partial assessment when the judge is
+  unavailable, without inventing a score.
 - No evaluator action is needed to alter, retry, regenerate, veto, or roll back
   a sent message.
 
