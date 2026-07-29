@@ -2,7 +2,7 @@
 
 Date: 2026-07-29
 Author: Codex goal side quest
-Status: ready for human Spec Gate
+Status: approved at Spec Gate; deterministic Build verified for the Test Gate
 Governing brief:
 `/Users/isaac/Documents/Codex/2026-07-28/realtime-voice-chat/work/enrola-java-backend-spec-brief.md`
 Approved client Spec:
@@ -156,14 +156,19 @@ Research was refreshed on 2026-07-29:
 
 | Claim | Protects | Direct evidence | Status |
 | --- | --- | --- | --- |
-| **Central:** Java 21 and Spring Boot can express this bounded agentic flow as a small, readable domain/application/adapter slice without hiding the conversation behind framework machinery. | Decision to settle | Compile and run the intended package structure; drive the real Spring MVC boundary from import through booking and opt-out. | **PROVED for deterministic in-memory proof** |
+| **Central:** Java 21 and Spring Boot can express this bounded agentic flow as a small, readable domain/application/adapter slice without hiding the conversation behind framework machinery. | Decision to settle | The real React client drove the Spring MVC/PostgreSQL Build from import through booking and opt-out; 11 backend tests exercised the same ownership boundaries. | **PROVED for the deterministic PostgreSQL Build** |
 | The model can suggest an interpretation and draft but cannot bypass Java’s consent, state, or booking rules. | State integrity | Aggregate methods reject illegal send, reply, opt-out, evaluation, and booking transitions; HTTP proof rejects a post-completion reply. | **PROVED structurally; real model unproved** |
-| Every eligible outbound crosses the sender port automatically and no approval state exists. | Product authority | Imported Maya immediately returns a sent automatic outbound; all three outbound messages report `sendMode: AUTOMATIC`; source and contract scans. | **PROVED for fixture sender** |
-| STOP immediately terminates eligibility before a model call can create another outbound. | Hard policy fact | Live direct-HTTP STOP scenario returns `OPTED_OUT`, two total messages, and `DO_NOT_SEND`. | **PROVED for exact STOP rule** |
-| The React client can render lead, thread, booking, consent, and quality from one stable projection without owning legal transitions. | Approved client contract | Actual `ConversationView` JSON preserves Maya copy, automatic-send state, six ordered signals, and evaluator provenance. | **PROVED at HTTP boundary; React integration proposed** |
-| Quality is independently represented from generation and can evolve without owning the workflow. | Evaluation integrity | Separate evaluator port, versioned snapshots, message linkage, response envelope, and proposed independent failure semantics. | **PARTLY PROVED; evaluator validity proposed** |
+| Every eligible outbound crosses the sender port automatically and no approval state exists. | Product authority | The browser showed import immediately producing a sent automatic outbound and the two eligible follow-ups sending without an approval control; automated desktop and phone journeys corroborated it. | **PROVED end to end for the deterministic sender** |
+| STOP immediately terminates eligibility before a model call can create another outbound. | Hard policy fact | The local provider boundary accepted trimmed case-insensitive STOP; React then showed `Opted out`, no continuation control, and the same terminal state after a Spring restart. | **PROVED end to end for the exact STOP rule** |
+| The React client can render lead, thread, booking, consent, and quality from one stable projection without owning legal transitions. | Approved client contract | The real client rendered the Java projection through completion at desktop and phone widths, restored it on refresh/restart, and retained only the durable conversation locator in the URL. | **PROVED end to end for the deterministic Build** |
+| Quality is independently represented from generation and can evolve without owning the workflow. | Evaluation integrity | With only the evaluator fixture failing, React kept both sent outbounds and showed quality unavailable with no score; after evaluator recovery, a new linked snapshot appeared without rewriting either message. | **PROVED for independence and failure isolation; evaluator validity unproved** |
 | A future local model adapter can respect the official App Server auth boundary without application token handling. | Credential boundary | Current official protocol research and explicit adapter contract. | **PROPOSED; no model/auth call made** |
-| Durable SQL state can replace the in-memory repository without changing the domain or client contract. | Persistence and iteration | Repository port and proposed schema/migrations. | **PROPOSED; persistence unproved** |
+| Durable SQL state can replace the in-memory repository without changing the domain or client contract. | Persistence and iteration | Flyway migrated an empty PostgreSQL database; explicit `JdbcClient` persisted the aggregate; fresh contexts and a manually restarted Spring process restored completed and opted-out conversations unchanged. | **PROVED for local PostgreSQL and Spring restart** |
+
+The Build observations, commands, limitations, and immutable tested revision
+are recorded in `backend-spec/evidence/build-verification.md`. Real generation,
+evaluator validity, external delivery, authentication, and deployment remain
+outside this evidence and outside the approved Build.
 
 ## Clean Cut contract
 
