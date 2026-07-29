@@ -29,7 +29,7 @@ paths:
   /api/v1/conversations/{conversationId}:
     get:
       summary: Read the durable conversation projection used by React
-      x-status: proved-in-spec-poc
+      x-status: built-and-tested
       parameters:
         - $ref: "#/components/parameters/ConversationId"
       responses:
