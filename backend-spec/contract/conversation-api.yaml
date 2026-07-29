@@ -1,0 +1,264 @@
+openapi: 3.1.0
+info:
+  title: Enrola lead conversation API
+  version: 0.1.0-spec
+  description: >
+    Proposed React/Spring contract for the bounded demo. Routes under /proof are
+    deterministic Spec fixtures and are not production integration surfaces.
+servers:
+  - url: http://127.0.0.1:4186
+paths:
+  /api/v1/leads/imports:
+    post:
+      summary: Import one CRM lead and automatically process the first eligible outbound
+      x-status: proposed-for-build
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadImport"
+      responses:
+        "201":
+          description: Conversation view after the automatic first send
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+  /api/v1/conversations/{conversationId}:
+    get:
+      summary: Read the durable conversation projection used by React
+      x-status: proved-in-spec-poc
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Current lead, thread, booking, consent, and quality state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+        "404":
+          description: Conversation not found
+  /api/v1/proof/scenarios/maya/import:
+    post:
+      summary: Start the deterministic Maya fixture and automatically send its opening
+      x-status: proved-spec-fixture-only
+      responses:
+        "201":
+          description: Fixture conversation after automatic first send
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+  /api/v1/proof/conversations/{conversationId}/replies:
+    post:
+      summary: Inject the next deterministic inbound reply at the provider boundary
+      x-status: proved-spec-fixture-only
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+      responses:
+        "200":
+          description: Updated view after Java applies the legal transition and any automatic send
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+        "409":
+          description: The inbound event is illegal in the current conversation state
+components:
+  parameters:
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    LeadImport:
+      type: object
+      additionalProperties: false
+      required: [externalLeadId, name, course, situation, studyPreference, consentActive]
+      properties:
+        externalLeadId:
+          type: string
+        name:
+          type: string
+        course:
+          type: string
+        situation:
+          type: string
+        studyPreference:
+          type: string
+        consentActive:
+          type: boolean
+          const: true
+    ConversationView:
+      type: object
+      additionalProperties: false
+      required:
+        - conversationId
+        - lead
+        - consent
+        - status
+        - bookingIntent
+        - messages
+        - evaluations
+        - nextAction
+      properties:
+        conversationId:
+          type: string
+        lead:
+          $ref: "#/components/schemas/Lead"
+        consent:
+          $ref: "#/components/schemas/Consent"
+        status:
+          type: string
+          enum: [READY_TO_SEND, AWAITING_REPLY, BOOKING_COMPLETE, OPTED_OUT]
+        bookingIntent:
+          $ref: "#/components/schemas/BookingIntent"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        evaluations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Evaluation"
+        latestEvaluation:
+          oneOf:
+            - $ref: "#/components/schemas/Evaluation"
+            - type: "null"
+        nextAction:
+          type: string
+          enum: [PROCESS_NEXT_ACTION, WAIT_FOR_LEAD_REPLY, COURSE_CHAT_ACCEPTED, DO_NOT_SEND]
+    Lead:
+      type: object
+      additionalProperties: false
+      required: [id, name, course, situation, studyPreference]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        course:
+          type: string
+        situation:
+          type: string
+        studyPreference:
+          type: string
+    Consent:
+      type: object
+      additionalProperties: false
+      required: [status, active]
+      properties:
+        status:
+          type: string
+          enum: [ACTIVE, OPTED_OUT]
+        active:
+          type: boolean
+        optedOutAt:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
+    BookingIntent:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [NOT_OFFERED, OFFERED, ACCEPTED]
+        completedAt:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
+    Message:
+      type: object
+      additionalProperties: false
+      required: [id, direction, body, deliveryStatus, occurredAt]
+      properties:
+        id:
+          type: string
+        direction:
+          type: string
+          enum: [INBOUND, OUTBOUND]
+        body:
+          type: string
+        deliveryStatus:
+          type: string
+          enum: [RECEIVED, SENT]
+        sendMode:
+          oneOf:
+            - type: string
+              const: AUTOMATIC
+            - type: "null"
+        occurredAt:
+          type: string
+          format: date-time
+    Evaluation:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - outboundMessageId
+        - source
+        - evaluatorVersion
+        - score
+        - summary
+        - explanation
+        - signals
+        - assessedAt
+      properties:
+        id:
+          type: string
+        outboundMessageId:
+          type: string
+        source:
+          type: string
+          const: independent-evaluator
+        evaluatorVersion:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        summary:
+          type: string
+        explanation:
+          type: string
+        signals:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/Signal"
+        assessedAt:
+          type: string
+          format: date-time
+    Signal:
+      type: object
+      additionalProperties: false
+      required: [name, score]
+      properties:
+        name:
+          type: string
+          enum: [Context use, Relevance, Empathy & tone, Grounding, Clarity, Next step]
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100

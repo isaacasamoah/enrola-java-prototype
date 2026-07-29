@@ -1,0 +1,69 @@
+{
+  "conversationId": "conversation-maya",
+  "lead": {
+    "id": "lead-maya",
+    "name": "Maya Chen",
+    "course": "Diploma of Community Services",
+    "situation": "Career changer working full time",
+    "studyPreference": "Prefers evenings"
+  },
+  "consent": {
+    "status": "ACTIVE",
+    "active": true,
+    "optedOutAt": null
+  },
+  "status": "AWAITING_REPLY",
+  "bookingIntent": {
+    "status": "NOT_OFFERED",
+    "completedAt": null
+  },
+  "messages": [
+    {
+      "id": "message-1",
+      "direction": "OUTBOUND",
+      "body": "Hi Maya — I saw you’re exploring Enrola’s Diploma of Community Services. You mentioned wanting a career change without stepping away from work. Would evening study be the easiest place to start?",
+      "deliveryStatus": "SENT",
+      "sendMode": "AUTOMATIC",
+      "occurredAt": "2026-07-29T02:30:00Z"
+    }
+  ],
+  "evaluations": [
+    {
+      "id": "evaluation-1",
+      "outboundMessageId": "message-1",
+      "source": "independent-evaluator",
+      "evaluatorVersion": "fixture-evaluator-v1",
+      "score": 84,
+      "summary": "A specific, considerate opening that makes it easy for Maya to respond.",
+      "explanation": "The message uses Maya’s course interest and work situation without overplaying familiarity. It asks one low-effort question and makes no unsupported claim.",
+      "signals": [
+        {"name": "Context use", "score": 92},
+        {"name": "Relevance", "score": 90},
+        {"name": "Empathy & tone", "score": 82},
+        {"name": "Grounding", "score": 88},
+        {"name": "Clarity", "score": 86},
+        {"name": "Next step", "score": 75}
+      ],
+      "assessedAt": "2026-07-29T02:30:00Z"
+    }
+  ],
+  "latestEvaluation": {
+    "id": "evaluation-1",
+    "outboundMessageId": "message-1",
+    "source": "independent-evaluator",
+    "evaluatorVersion": "fixture-evaluator-v1",
+    "score": 84,
+    "summary": "A specific, considerate opening that makes it easy for Maya to respond.",
+    "explanation": "The message uses Maya’s course interest and work situation without overplaying familiarity. It asks one low-effort question and makes no unsupported claim.",
+    "signals": [
+      {"name": "Context use", "score": 92},
+      {"name": "Relevance", "score": 90},
+      {"name": "Empathy & tone", "score": 82},
+      {"name": "Grounding", "score": 88},
+      {"name": "Clarity", "score": 86},
+      {"name": "Next step", "score": 75}
+    ],
+    "assessedAt": "2026-07-29T02:30:00Z"
+  },
+  "nextAction": "WAIT_FOR_LEAD_REPLY"
+}
