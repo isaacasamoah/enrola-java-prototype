@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Enrola real evaluator — Human Spec Gate</title>
+<style>
+:root{
+  --ink:#17211c;--muted:#647069;--paper:#f6f2e8;--card:#fffdf7;--line:#d8ddd5;
+  --green:#24543d;--deep:#173a2b;--sage:#dce8dd;--mint:#eef5ed;--amber:#9a6027;
+  --amber-bg:#f7e9d7;--red:#8b493c;--red-bg:#f5e5e0;--blue:#3b6571;--blue-bg:#e4eff1;
+  --shadow:0 20px 60px rgba(31,51,39,.09);--serif:Georgia,"Times New Roman",serif;
+  --sans:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+button{font:inherit}
+a{color:var(--green)}
+code{font-family:var(--mono);font-size:.91em}
+.skip{position:absolute;left:-9999px;top:10px;z-index:50;background:#fff;color:var(--ink);padding:12px 16px;border-radius:8px}
+.skip:focus{left:10px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+.mast{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{font-weight:850;letter-spacing:-.045em;font-size:20px}
+.state{display:flex;align-items:center;gap:9px;font-size:11px;line-height:1;text-transform:uppercase;letter-spacing:.14em;color:var(--green);font-weight:850}
+.state:before{content:"";width:8px;height:8px;border-radius:50%;background:#3d8b60;box-shadow:0 0 0 5px rgba(61,139,96,.12)}
+.hero{padding:72px 0 68px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.62fr);gap:58px;align-items:end}
+.eyebrow,.label{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);font-weight:850}
+h1{font:400 clamp(50px,7vw,88px)/.94 var(--serif);letter-spacing:-.057em;margin:18px 0 28px;max-width:800px}
+.lead{font-size:19px;line-height:1.65;color:var(--muted);max-width:760px;margin:0}
+.decision{background:var(--deep);color:#fff;border-radius:22px;padding:29px;box-shadow:var(--shadow)}
+.decision .label{color:#bad5c3}
+.decision strong{display:block;font:400 30px/1.12 var(--serif);margin:12px 0}
+.decision p{line-height:1.6;margin:0;color:#dce9df}
+.decision .answer{display:inline-flex;margin-top:20px;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:9px 13px;color:#fff;font-size:12px;font-weight:800}
+.index{display:flex;gap:7px;flex-wrap:wrap;padding:0 0 28px}
+.index a{text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.38);font-size:12px;font-weight:750;color:var(--ink)}
+.index a:hover{background:#fff}
+section{padding:68px 0;border-top:1px solid var(--line)}
+h2{font:400 clamp(36px,5vw,49px)/1.04 var(--serif);letter-spacing:-.04em;margin:9px 0 17px}
+h3{font-size:18px;line-height:1.3;margin:0 0 10px}
+p{line-height:1.65}
+.intro{max-width:820px;color:var(--muted);font-size:17px;margin:0 0 34px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:25px}
+.card p{color:var(--muted);margin:0}
+.card .label{display:block;margin-bottom:12px}
+.rule{border-left:4px solid var(--green)}
+.warning{border-left:4px solid var(--amber)}
+.callout{display:grid;grid-template-columns:190px 1fr;gap:24px;padding:25px;border-radius:17px;background:var(--sage);margin-top:18px}
+.callout strong{font:400 25px/1.2 var(--serif)}
+.callout p{margin:0;color:#435149}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:8px 11px;background:var(--card);font-size:12px;font-weight:700}
+.chip.proved{color:var(--green);border-color:#a6c4af;background:var(--mint)}
+.chip.partial{color:var(--amber);border-color:#d9b88f;background:var(--amber-bg)}
+.chip.proposed{color:var(--blue);border-color:#aac2c8;background:var(--blue-bg)}
+.claim-list{display:grid;gap:10px}
+.claim{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(220px,.75fr);gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:19px}
+.claim b{line-height:1.45}
+.claim p{color:var(--muted);font-size:14px;margin:0;line-height:1.55}
+.mark{width:max-content;border-radius:999px;padding:7px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:900}
+.mark.proved{background:var(--mint);color:var(--green)}
+.mark.partial{background:var(--amber-bg);color:var(--amber)}
+.mark.proposed{background:var(--blue-bg);color:var(--blue)}
+.architecture{background:#e8eee8;border:1px solid #d1dbd2;border-radius:23px;padding:24px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px}
+.tabs button,.proof-tabs button{min-height:44px;border:1px solid #bdc9c0;background:transparent;color:var(--ink);border-radius:999px;padding:0 17px;font-weight:800;cursor:pointer}
+.tabs button[aria-selected=true],.proof-tabs button[aria-selected=true]{background:var(--green);border-color:var(--green);color:#fff}
+.architecture-view{min-height:360px}
+.arch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.node{background:#fff;border:1px solid #c8d2ca;border-radius:14px;padding:17px;min-height:126px}
+.node b{display:block;margin-bottom:8px}
+.node p{font-size:13px;line-height:1.48;color:var(--muted);margin:0}
+.node small{display:block;margin-top:10px;color:#6b786f;font:10px/1.35 var(--mono)}
+.node.preserve{border-top:4px solid #89958e}.node.add{border-top:4px solid #4c8b65}.node.modify{border-top:4px solid #bd7a32}.node.delete{border-top:4px solid #a45448}
+.edge-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.edge{font-family:var(--mono);font-size:11px;border:1px solid #c9d3cb;border-radius:999px;padding:7px 10px;background:rgba(255,255,255,.66)}
+.arch-note{margin:16px 0 0;color:var(--muted);font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:17px;color:var(--muted);font-size:12px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#89958e}
+.legend .ladd:before{background:#4c8b65}.legend .lmod:before{background:#bd7a32}.legend .ldel:before{background:#a45448}
+.flowline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;align-items:stretch}
+.flowstep{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 15px;min-height:145px}
+.flowstep:not(:last-child):after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:2;width:23px;height:23px;display:grid;place-items:center;background:var(--paper);color:var(--green);font-weight:900}
+.num{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--sage);font-size:12px;font-weight:900;margin-bottom:14px}
+.flowstep p{font-size:13px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+.stopline{margin-top:14px;background:var(--red-bg);border:1px solid #dbb8b0;color:#623b33;border-radius:13px;padding:15px 18px;font-size:14px}
+.stopline strong{color:var(--red)}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:17px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;vertical-align:top;padding:17px;border-bottom:1px solid var(--line);line-height:1.5}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+td{font-size:14px}tr:last-child td{border-bottom:0}
+.proof-shell{background:var(--deep);color:#fff;border-radius:23px;overflow:hidden;box-shadow:var(--shadow)}
+.proof-head{display:grid;grid-template-columns:1.12fr .88fr;gap:30px;padding:31px;border-bottom:1px solid rgba(255,255,255,.14)}
+.proof-head h3{font:400 34px/1.1 var(--serif);margin:9px 0 14px}
+.proof-head p{color:#cfe0d4;margin:0}
+.proof-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fact{border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px}
+.fact strong{display:block;font-size:20px;margin-bottom:4px}
+.fact span{font-size:11px;color:#bdd1c3;text-transform:uppercase;letter-spacing:.09em}
+.proof-body{background:#f3f0e7;color:var(--ink);padding:26px}
+.proof-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+.proof-panel{display:grid;grid-template-columns:.86fr 1.14fr;gap:18px}
+.proof-summary{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:22px}
+.proof-summary h3{font:400 28px/1.15 var(--serif)}
+.proof-summary p{color:var(--muted)}
+.proof-summary ul{padding-left:19px;line-height:1.7;color:#445149}
+.json{margin:0;background:#17211c;color:#eef4ef;border-radius:15px;padding:21px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.58 var(--mono);min-height:330px}
+.evidence-note{margin:15px 0 0;font-size:13px;color:var(--muted)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+summary{cursor:pointer;min-height:54px;display:flex;align-items:center;padding:0 18px 0 62px;position:relative;font-weight:800}
+summary:before{content:"+";position:absolute;left:0;top:0;width:44px;height:54px;display:grid;place-items:center;border-right:1px solid var(--line);font-size:19px}
+details[open] summary:before{content:"−"}
+details>div{padding:0 20px 20px 62px;color:var(--muted)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#17211c;color:#eef4ef;border-radius:12px;padding:17px;font:12px/1.55 var(--mono)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.choice{border-radius:18px;padding:27px;background:var(--card);border:1px solid var(--line)}
+.choice h3{font:400 27px/1.15 var(--serif);margin:8px 0 12px}
+.choice p{color:var(--muted);margin-bottom:0}
+.choice.approve{border:2px solid #7ca58a}.choice.rework{border:2px solid #c09275}
+.review-banner{display:grid;grid-template-columns:200px 1fr;gap:24px;background:var(--green);color:#fff;border-radius:18px;padding:26px;margin-bottom:18px}
+.review-banner strong{font:400 27px/1.15 var(--serif)}
+.review-banner p{color:#d6e6da;margin:0}
+.limits{columns:2;column-gap:36px;padding-left:20px;color:var(--muted);line-height:1.65}
+.limits li{break-inside:avoid;margin-bottom:8px}
+.gate-question{background:#fff;border:1px solid #c6d4c9;border-left:6px solid var(--green);border-radius:18px;padding:27px;margin:20px 0}
+.gate-question.secondary{border-left-color:var(--amber)}
+.gate-question h3{font:400 29px/1.18 var(--serif)}
+.gate-question p{margin-bottom:0;color:var(--muted)}
+.stop-badge{display:inline-block;background:var(--red-bg);color:var(--red);padding:8px 11px;border-radius:999px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.1em}
+footer{padding:43px 0 70px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83ab90;outline-offset:3px}
+@media(max-width:900px){
+  .hero,.proof-head,.proof-panel{grid-template-columns:1fr}
+  .grid.three{grid-template-columns:1fr 1fr}
+  .claim{grid-template-columns:105px 1fr}.claim p{grid-column:2}
+  .arch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flowline{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .flowstep:nth-child(3):after{display:none}
+}
+@media(max-width:660px){
+  .wrap{width:min(100% - 26px,620px)}.mast{height:67px}.state{font-size:9px}
+  .hero{padding:48px 0 52px;gap:35px}h1{font-size:49px}
+  section{padding:51px 0}.grid,.grid.three,.split{grid-template-columns:1fr}
+  .callout,.review-banner{grid-template-columns:1fr;gap:9px}
+  .claim{grid-template-columns:1fr;gap:10px}.claim p{grid-column:1}
+  .arch-grid{grid-template-columns:1fr}.architecture-view{min-height:0}
+  .flowline{grid-template-columns:1fr}.flowstep:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-12px;transform:translateX(-50%)}.flowstep:nth-child(3):after{display:grid}
+  .proof-body{padding:17px}.proof-head{padding:24px}.proof-facts{grid-template-columns:1fr 1fr}
+  .json{font-size:11px;min-height:350px}.limits{columns:1}
+  th,td{padding:13px;font-size:12px}table{display:block;overflow-x:auto}
+  details>div{padding-left:20px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{
+  body{background:#fff}.wrap{width:100%}.index,.tabs,.proof-tabs{display:none}
+  section{padding:34px 0;break-inside:avoid}.architecture,.proof-shell{box-shadow:none}
+  .proof-shell{background:#fff;color:#000;border:1px solid #999}.proof-head p{color:#444}.proof-body{background:#fff}
+  .architecture-view{min-height:0}.arch-grid{grid-template-columns:repeat(2,1fr)}
+  .json,pre{background:#fff;color:#000;border:1px solid #999}.proof-panel{display:block}.proof-summary{margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to evaluator Spec</a>
+<div class="wrap">
+  <header class="mast">
+    <span class="brand">enrola</span>
+    <span class="state">Ready for Human Spec Gate</span>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Real evaluator Spec · 29 July 2026</p>
+        <h1 id="title">A quality read that cannot rewrite history.</h1>
+        <p class="lead">Deterministic guardrails catch the concrete blind spots a shared model cannot safely judge for itself. A separate prompt reads the finished message for tone and usefulness. Both happen after send. Neither gets authority over what was sent.</p>
+      </div>
+      <aside class="decision">
+        <span class="label">The decision this settles</span>
+        <strong>Approve two visible assessment axes?</strong>
+        <p>Named deterministic findings sit beside an optional six-dimension judge result. A judge outage keeps the guardrails and invents no score.</p>
+        <span class="answer">Recommendation · approve the evaluator</span>
+      </aside>
+    </section>
+
+    <nav class="index" aria-label="Spec sections">
+      <a href="#orientation">Orientation</a><a href="#intent">Intent</a><a href="#claims">Claims</a>
+      <a href="#architecture">Architecture</a><a href="#independence">Independence</a><a href="#tradeoffs">Why this design</a>
+      <a href="#proof">Proof</a><a href="#growth">Build plan</a><a href="#test">Test bench</a><a href="#gate">Decision</a>
+    </nav>
+
+    <section id="orientation">
+      <p class="label">01 · Orientation</p>
+      <h2>The current score never reads the message.</h2>
+      <p class="intro"><code>LocalDemoConfiguration.java</code> chooses 84, 89, or 93 from the number of outbound messages. That is an honest fixture only while generation is also fixed. Once generation becomes real, attaching one of those numbers to arbitrary copy would be a false claim.</p>
+      <div class="grid">
+        <article class="card rule"><span class="label">Preserve</span><h3>Send authority stays in Java</h3><p><code>Conversation.addEvaluation</code> accepts only an already-sent outbound. Evaluator failure cannot reverse delivery. The new design leaves both invariants intact.</p></article>
+        <article class="card rule"><span class="label">Replace</span><h3>Read the actual artifact</h3><p>The real adapter receives the exact sent body, authoritative lead/course facts, and the ordered transcript. It evaluates that artifact—not its turn number.</p></article>
+        <article class="card"><span class="label">Two axes</span><h3>Rule verdict + judge</h3><p>Guardrails return named facts. The judge returns six qualitative dimensions. One never silently changes the other.</p></article>
+        <article class="card"><span class="label">Honest partial</span><h3>Guardrails survive an outage</h3><p>If the judge disappears, the assessment is <code>PARTIAL</code>: deterministic findings remain and <code>judge</code> is null.</p></article>
+      </div>
+      <div class="callout">
+        <strong>The central claim</strong>
+        <p>Deterministic grounding must remain trustworthy even when the shared model repeats its own invention and even when the judge is unavailable. Generated text never enters the factual allowlist, and deterministic findings persist without a score.</p>
+      </div>
+    </section>
+
+    <section id="intent">
+      <p class="label">02 · Intent</p>
+      <h2>Assess what happened. Never decide what happens.</h2>
+      <p class="intro">The desired experience is calm and inspectable: a reader can see the exact known failure, the qualitative read when available, and the provenance behind it. The evaluator is not a hidden retry loop, policy gate, or second workflow engine.</p>
+      <div class="grid three">
+        <article class="card"><span class="label">Priority 1</span><h3>Preserve the sent body</h3><p>No veto, regeneration, retry, mutation, rollback, or replacement draft exists in the evaluator contract.</p></article>
+        <article class="card"><span class="label">Priority 2</span><h3>Expose exact failures</h3><p>An unsupported <code>$499</code> appears as a named failure, not as a score that quietly fell.</p></article>
+        <article class="card"><span class="label">Priority 3</span><h3>Name the judge honestly</h3><p>Same model, separate prompt, fresh task, post-send only. Source and version make the choice inspectable.</p></article>
+      </div>
+      <div class="chips" style="margin-top:20px">
+        <span class="chip">same model approved</span><span class="chip">separate judge prompt</span>
+        <span class="chip">post-send only</span><span class="chip">no token handling</span>
+        <span class="chip">fixture remains default</span><span class="chip">no silent fallback</span>
+        <span class="chip">Spec only</span><span class="chip">no production implementation</span>
+      </div>
+    </section>
+
+    <section id="claims">
+      <p class="label">03 · Material claims</p>
+      <h2>One proof settles feasibility. Build and Test settle validity.</h2>
+      <p class="intro"><strong>Proved</strong> is directly observed in the Spec proof. <strong>Already structural</strong> is current repository evidence. <strong>Proposed</strong> remains Build/Test work.</p>
+      <div class="claim-list">
+        <article class="claim"><span class="mark proved">Proved</span><b>App Server can return a strict six-signal judge result.</b><p>Three ephemeral stdio turns completed with the exact schema and no token handling or tool activity.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Identical judge input still varies.</b><p>Fresh pinned runs scored 92 and 91; individual dimensions moved by up to seven points.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Generated text cannot authorize its own $499.</b><p>Self-inclusion and prior-generated repetition both retained the exact unsupported-price failure.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Guardrails can survive without a judge.</b><p>The same failure remained in a <code>PARTIAL</code> result with <code>judge: null</code>.</p></article>
+        <article class="claim"><span class="mark partial">Structural</span><b>Evaluation cannot change what was sent.</b><p>The current aggregate and failure integration test already enforce linkage to <code>SENT</code> and failure isolation.</p></article>
+        <article class="claim"><span class="mark proposed">Proposed</span><b>The rubric is useful and calibrated.</b><p>Human-labelled examples, repeated-run bands, cost, latency, persistence, API, and browser presentation remain Build/Test evidence.</p></article>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <p class="label">04 · Architecture</p>
+      <h2>One attachment. Two independently representable results.</h2>
+      <p class="intro">Every view below comes from one model. Overall is the no-JavaScript default. The clean transition retains the public fixture deliberately, but removes its production-shaped claim.</p>
+      <div class="architecture">
+        <div class="tabs" role="tablist" aria-label="Architecture views">
+          <button id="tab-current" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="current">Current</button>
+          <button id="tab-overall" role="tab" aria-selected="true" aria-controls="architecture-view" data-view="overall">Overall</button>
+          <button id="tab-add" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="add">Add</button>
+          <button id="tab-modify" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="modify">Modify</button>
+          <button id="tab-delete" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="delete">Delete</button>
+        </div>
+        <div id="architecture-view" class="architecture-view" role="tabpanel" aria-labelledby="tab-overall"></div>
+        <div class="legend">
+          <span>preserve</span><span class="ladd">add</span><span class="lmod">modify</span><span class="ldel">delete</span>
+        </div>
+      </div>
+      <div class="flowline" style="margin-top:20px">
+        <article class="flowstep"><span class="num">1</span><b>Message is sent</b><p>The sender returns a receipt. Java records the exact outbound as <code>SENT</code>.</p></article>
+        <article class="flowstep"><span class="num">2</span><b>Facts split</b><p>Transcript is untrusted context. Provenance-bearing lead/course records form the allowlist.</p></article>
+        <article class="flowstep"><span class="num">3</span><b>Guardrails run</b><p>Five deterministic checks return named outcomes.</p></article>
+        <article class="flowstep"><span class="num">4</span><b>Judge runs</b><p>Fresh ephemeral task, same model, separate prompt, strict schema.</p></article>
+        <article class="flowstep"><span class="num">5</span><b>Snapshot appends</b><p><code>AVAILABLE</code> with judge, or <code>PARTIAL</code> without it.</p></article>
+        <article class="flowstep"><span class="num">6</span><b>UI reads</b><p>Guardrail verdict and optional judge remain visibly separate.</p></article>
+      </div>
+      <div class="stopline"><strong>No reverse edge exists.</strong> Evaluation never returns to prepare, sender, generator, or the sent message.</div>
+    </section>
+
+    <section id="independence">
+      <p class="label">05 · What independence is worth</p>
+      <h2>Same model. A genuinely separate task.</h2>
+      <p class="intro">Isaac settled the design: same model, same account, same transport, different prompt. The Spec does not re-litigate that choice. It states precisely what it buys and designs around what it does not.</p>
+      <div class="grid">
+        <article class="card rule"><span class="label">It buys</span><h3>Task independence</h3><p>The judge reads a finished artifact in a fresh task without generator intent, drafts, hidden reasoning, or forward-pass context.</p></article>
+        <article class="card rule"><span class="label">It buys</span><h3>Structural independence</h3><p>Separate call, separate versioned record, and no workflow authority. The current Java boundary already proves this shape.</p></article>
+        <article class="card warning"><span class="label">It does not buy</span><h3>Blind-spot independence</h3><p>The shared model can repeat the same factual mistake. Deterministic grounding is the compensating architecture, not extra reassurance.</p></article>
+        <article class="card warning"><span class="label">It does not buy</span><h3>Operational independence</h3><p>Account, quota, authentication, provider, and transport remain one failure domain. A judge outage yields a partial—not a fallback score.</p></article>
+      </div>
+      <div class="gate-question">
+        <span class="label">Exact UI wording</span>
+        <h3>Independent quality read</h3>
+        <p>Keep only with the visible qualifier: <strong>Same model · separate judge prompt · post-send only.</strong> Fixture mode instead says <strong>Fixture quality example</strong>. Provenance records the exact model, effort, prompt, rubric, and guardrail version so a different judge can be swapped later without changing the architecture.</p>
+      </div>
+    </section>
+
+    <section id="tradeoffs">
+      <p class="label">06 · Why this design</p>
+      <h2>Do not turn different meanings into one number.</h2>
+      <p class="intro">The chosen shape is slightly richer than the current flat snapshot because the simpler-looking alternatives become dishonest precisely when something fails.</p>
+      <table>
+        <thead><tr><th>Alternative</th><th>Why it loses intent</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr><td>Average guardrails into score</td><td>A fabrication becomes unexplained arithmetic.</td><td><strong>Reject.</strong> Show verdict beside score.</td></tr>
+          <tr><td>Override or cap score</td><td>Policy and qualitative judgment become one opaque axis.</td><td><strong>Reject.</strong> Preserve both meanings.</td></tr>
+          <tr><td>Judge only</td><td>The shared model can carry the generator’s blind spot into evaluation.</td><td><strong>Reject.</strong> Deterministic grounding is load-bearing.</td></tr>
+          <tr><td>Guardrails only</td><td>Rules cannot judge empathy, relevance, pacing, or clarity.</td><td><strong>Reject.</strong> Keep the bounded judge.</td></tr>
+          <tr><td>Flat nullable fields</td><td>Partial score/narrative/signal combinations become legal.</td><td><strong>Reject.</strong> Optional all-or-nothing <code>JudgeResult</code>.</td></tr>
+          <tr><td>Discard guardrails on judge failure</td><td>The deterministic layer inherits the shared account/transport outage.</td><td><strong>Reject.</strong> Persist <code>PARTIAL</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="proof">
+      <p class="label">07 · Run and read the proof</p>
+      <h2>Three observations changed the design.</h2>
+      <p class="intro">The proof uses fictional data, App Server over stdio, fresh ephemeral threads, strict structured output, no live Enrola resource, and no token handling. It serves this gate; it does not pretend to calibrate the evaluator.</p>
+      <div class="proof-shell">
+        <div class="proof-head">
+          <div>
+            <span class="label" style="color:#bcd3c3">Observed 29 July 2026</span>
+            <h3>Drift, fabrication, and honest partial state.</h3>
+            <p>One script drove the documented boundary and printed the separate axes. Direct deterministic cases then challenged self-inclusion and prior-generated repetition.</p>
+          </div>
+          <div class="proof-facts">
+            <div class="fact"><strong>92 / 91</strong><span>same input scores</span></div>
+            <div class="fact"><strong>FAIL + 49</strong><span>fabricated price</span></div>
+            <div class="fact"><strong>PARTIAL</strong><span>judge absent</span></div>
+            <div class="fact"><strong>0</strong><span>live demo resources</span></div>
+          </div>
+        </div>
+        <div class="proof-body">
+          <div class="proof-tabs" role="tablist" aria-label="Proof observations">
+            <button id="proof-drift" role="tab" aria-selected="true" aria-controls="proof-panel" data-proof="drift">Identical input</button>
+            <button id="proof-fabrication" role="tab" aria-selected="false" aria-controls="proof-panel" data-proof="fabrication">Unsupported $499</button>
+            <button id="proof-partial" role="tab" aria-selected="false" aria-controls="proof-panel" data-proof="partial">Judge unavailable</button>
+            <button id="proof-provenance" role="tab" aria-selected="false" aria-controls="proof-panel" data-proof="provenance">Self/repeat attack</button>
+          </div>
+          <div id="proof-panel" class="proof-panel" role="tabpanel" aria-labelledby="proof-drift"></div>
+          <p class="evidence-note">Frozen observations from <a href="../evidence/evaluator/proof-run.md">the proof record</a>. The panel is a reader, not a simulated evaluator.</p>
+        </div>
+      </div>
+      <details>
+        <summary>Exact self-locating proof command</summary>
+        <div>
+<pre>cd /Users/isaac/Documents/Codex/2026-07-29/enrola-java-prototype-evaluator-spec
+node docs/evidence/evaluator/app-server-proof.mjs</pre>
+          <p>Proof source revision: <code>1e4097e68ea9a4111ea65c8f5d12488c079bee2a</code>. Expected: valid JSON with two identical-input runs, an <code>AVAILABLE</code> fabricated-price result, a <code>PARTIAL</code> judge-null result, and two provenance attack cases that remain <code>FAIL</code>. Exact scores may vary.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Safe setup and cleanup</summary>
+        <div>
+          <p>The script starts <code>codex app-server</code> over stdio, checks only whether usable authentication exists, uses a temporary directory and ephemeral threads, disables web/MCP/apps/hooks/memory/multi-agent, rejects tool items, terminates the process, and deletes its exact temporary directory. It never reads or prints an account identity or token.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Learning log and design re-derivation</summary>
+        <div>
+          <p><strong>Identical calls drifted.</strong> Therefore the design pins model/effort/rubric/schema and calibrates bands rather than exact scores.</p>
+          <p><strong>Transcript text can repeat invention.</strong> Therefore transcript is context-only and generated artifacts never enter the authoritative allowlist.</p>
+          <p><strong>Judge availability is a separate failure domain.</strong> Therefore guardrails persist in a partial snapshot with no judge fields.</p>
+          <p><strong>The installed restricted-read field disagreed with generated schema.</strong> Therefore Build depends on the sibling sign-in/permission contract and exact-version generated schemas; it fails closed if a tool-free profile cannot be established.</p>
+        </div>
+      </details>
+      <details>
+        <summary>What remains unproved</summary>
+        <div><p>Human calibration, factual-source completeness, latency/cost/quota at representative volume, production isolation, persistence/API/UI rendering, a real generator, real SMS, and production readiness.</p></div>
+      </details>
+    </section>
+
+    <section id="growth">
+      <p class="label">08 · Grow the proof after approval</p>
+      <h2>One clean transition. No hidden fallback.</h2>
+      <p class="intro">Build starts only after this gate. The sibling sign-in and completion work land first; this branch rebases and consumes their public contracts without redoing them.</p>
+      <div class="grid">
+        <article class="card"><span class="label">1 · Contract</span><h3>Make partial coherent</h3><p>Keep the method signature. Return typed guardrails plus an optional all-or-nothing <code>JudgeResult</code>.</p></article>
+        <article class="card"><span class="label">2 · Facts</span><h3>Build provenance-safe context</h3><p>Separate untrusted artifact/transcript from Java-owned lead/course facts and policy.</p></article>
+        <article class="card"><span class="label">3 · Guardrails</span><h3>Implement five exact checks</h3><p>Concrete claims, opt-out, channel shape, placeholders, and single next step—with limits named.</p></article>
+        <article class="card"><span class="label">4 · Judge</span><h3>Use approved App Server connection</h3><p>One ephemeral turn, exact model/effort/prompt/schema, no tools, no retries.</p></article>
+        <article class="card"><span class="label">5 · Persistence + UI</span><h3>Render both axes after restart</h3><p><code>AVAILABLE</code>, <code>PARTIAL</code>, and <code>UNAVAILABLE</code> remain inspectable.</p></article>
+        <article class="card"><span class="label">6 · Honest default</span><h3>Keep fixture mode account-free</h3><p>Relabel fixture scores; never silently fall back from configured real evaluation.</p></article>
+      </div>
+      <details>
+        <summary>Complete add, modify, and delete contract</summary>
+        <div>
+          <p><strong>Add:</strong> real evaluator adapter, deterministic pipeline, authoritative context/fact source, App Server judge client, guardrail persistence, migration, calibration corpus, tests, API/UI presentation.</p>
+          <p><strong>Modify:</strong> <code>ConversationEvaluator</code>, <code>EvaluationSnapshot</code>, <code>Conversation</code>, service mapping, local-demo composition, JDBC persistence, OpenAPI/example, controller projection, TypeScript gateway, React card, tests, README files, and architecture.</p>
+          <p><strong>Delete:</strong> anonymous evaluator lookup lambda, opaque <code>independent-evaluator</code> source, unqualified independence copy, fixture-validity implications, and any configured-real-to-fixture fallback. No whole tracked file is deleted because the deliberate fixture remains.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Residue and binary acceptance</summary>
+        <div>
+<pre>! rg -n 'deterministicConversationEvaluator' \
+  backend/src frontend/src README.md backend/README.md docs/architecture.md docs/spec
+
+! rg -n 'source\s*=\s*"independent-evaluator"|"independent-evaluator"' \
+  backend/src/main frontend/src README.md backend/README.md docs/architecture.md
+
+rg -n 'evaluateWithoutWorkflowAuthority|evaluation must belong to a sent outbound message' \
+  backend/src/main backend/src/test
+
+rg -n 'fixture-evaluator|Same model · separate judge prompt · post-send only|guardrails' \
+  backend/src frontend/src README.md backend/README.md docs/architecture.md docs/spec
+
+git diff --check</pre>
+          <p>Binary acceptance: generated text cannot satisfy grounding; a judge outage preserves guardrails with no score; fixture mode works without an account; the evaluator cannot alter delivery; current manuals describe the new shape.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="test">
+      <p class="label">09 · Test bench after Build</p>
+      <h2>Use the real browser journey and the direct evaluator boundary.</h2>
+      <p class="intro">The UI is the nearest human surface for honest labels and partial state. The direct evaluator boundary is the nearest honest surface for a fabricated message; no new production control is invented just to make it interactive.</p>
+      <div class="grid">
+        <article class="card"><span class="label">Journey 1 · stranger</span><h3>Account-free fixture</h3><p>Fresh clone, no sign-in. Drive Maya through React → Spring → PostgreSQL. Observe <strong>Fixture quality example</strong>, current scores, and no real-analysis claim.</p></article>
+        <article class="card"><span class="label">Journey 2 · operator</span><h3>Real post-send read</h3><p>Use the approved App Server sign-in. Send one fixture outbound. Observe sent delivery, guardrail verdict, exact provenance, judge score, and six dimensions.</p></article>
+        <article class="card"><span class="label">Journey 3 · maintainer</span><h3>Unsupported $499</h3><p>At the direct evaluator boundary, assess a sent outbound with no authoritative price. Observe exact <code>FAIL</code> beside a score; self/repeat cases still fail.</p></article>
+        <article class="card"><span class="label">Journey 4 · outage</span><h3>Judge unavailable</h3><p>Fail the judge after send. Browser/API show the deterministic result, <code>PARTIAL</code>, <code>judge: null</code>, and no score. Delivery and next action stay fixed.</p></article>
+      </div>
+      <div class="callout">
+        <strong>Test exits</strong>
+        <p>Broken implementation returns the exact revision, setup, actions, observations, and consequence to Build, then Review before re-entry. A disproved design assumption returns to Spec. A result that can settle approval reaches Isaac’s Test Gate. Test Gate approval alone permits Ship consideration; it is not release.</p>
+      </div>
+    </section>
+
+    <section id="gate">
+      <p class="label">10 · Focused review and Human Spec Gate</p>
+      <h2>The architecture is ready. One policy question remains Isaac’s.</h2>
+      <div class="review-banner">
+        <strong>Ready for Human Spec Gate</strong>
+        <p>The first independent review found two material gaps: generated text could whitelist itself, and judge failure discarded guardrails. The corrected immutable target separates provenance and persists partial results. The rerun found no material finding.</p>
+      </div>
+      <div class="gate-question">
+        <span class="label">Decision 1 · evaluator</span>
+        <h3>Approve the reviewed post-send evaluator for Build?</h3>
+        <p>Approval accepts provenance-safe deterministic guardrails, the same-model separate-prompt judge, two visible axes, a coherent partial snapshot, honest fixture mode, and the unchanged no-authority boundary.</p>
+      </div>
+      <div class="split">
+        <article class="choice approve"><span class="label">Approve</span><h3>Proceed to Build</h3><p>Implement exactly this post-send architecture after sibling dependencies land. Build ↔ Review, real-interface Test, and Isaac’s Test Gate still follow.</p></article>
+        <article class="choice rework"><span class="label">Rework</span><h3>Return focused direction</h3><p>Name the intent, combination rule, provenance boundary, failure shape, or independence wording that should change. No production evaluator starts.</p></article>
+      </div>
+      <div class="gate-question secondary">
+        <span class="label">Decision 2 · separate pre-send work</span>
+        <h3>Open a distinct aggregate gate for high-confidence rules?</h3>
+        <p><strong>Recommendation: yes</strong> for unsupported constrained facts, required opt-out wording, and unresolved placeholders. If Java knows a price is fabricated before send, merely scoring it later is the wrong business rule. This gate must be separate aggregate work, must not call <code>ConversationEvaluator</code>, and must not involve the LLM judge. Approving the evaluator does not decide this question.</p>
+      </div>
+      <h3 style="margin-top:35px">Limits carried into the decision</h3>
+      <ul class="limits">
+        <li>Sign-in and permission-profile contract has not landed.</li>
+        <li>Authoritative course-data source is not selected.</li>
+        <li>Rubric and thresholds are not human-calibrated.</li>
+        <li>Identical model input still varies.</li>
+        <li>Current synchronous attachment can delay the response.</li>
+        <li>Persistence, API, UI, cost, and latency are proposed.</li>
+        <li>Real generation, SMS, deployment, and production are unproved.</li>
+        <li>Different-provider independence is not claimed or required.</li>
+      </ul>
+      <p style="margin-top:26px"><span class="stop-badge">Spec stop respected</span></p>
+      <p class="intro" style="margin-bottom:0">No production evaluator, model gateway change, completion rework, pull request, merge, deploy, or live-demo mutation has started.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Reviewed Spec:</strong> <a href="evaluator.md"><code>docs/spec/evaluator.md</code></a> · <strong>Proof:</strong> <a href="../evidence/evaluator/proof-run.md"><code>docs/evidence/evaluator/proof-run.md</code></a> · <strong>Review:</strong> <a href="../evidence/evaluator/spec-review.md"><code>docs/evidence/evaluator/spec-review.md</code></a></p>
+    <p><strong>Reviewed target:</strong> <code>1e4097e68ea9a4111ea65c8f5d12488c079bee2a</code> · Author: Enrola evaluator goal quest · Brief: 2026-07-29 real evaluator Spec brief.</p>
+    <p>Standalone and credential-free. No remote assets, analytics, forms, external scripts, submissions, or credential-bearing content.</p>
+  </footer>
+</div>
+
+<script>
+const architectureModel = {
+  nodes: [
+    {id:"sent",title:"Sent outbound",body:"Exact automatic message and provider receipt. Evaluation can only observe it.",change:"preserve",stance:"rule-based",views:["current","overall"]},
+    {id:"aggregate",title:"Conversation aggregate",body:"Owns consent, legality, SENT linkage, quality status, and immutable append.",change:"modify",stance:"rule-based",views:["current","overall","modify"]},
+    {id:"lookup",title:"Turn-count lookup",body:"Anonymous fixture lambda returns 84/89/93 without reading the message.",change:"delete",stance:"rule-based",views:["current","delete"]},
+    {id:"port",title:"ConversationEvaluator",body:"One post-send observation-only attachment remains.",change:"modify",stance:"rule-based",views:["current","overall","modify"]},
+    {id:"facts",title:"Authoritative fact set",body:"Provenance-bearing lead/course facts plus messaging policy; no generated text.",change:"add",stance:"externally attested",views:["overall","add"]},
+    {id:"guards",title:"Deterministic guardrails",body:"Five named checks; byte-stable and honest about incomplete recall.",change:"add",stance:"rule-based",views:["overall","add"]},
+    {id:"judge",title:"Same-model judge task",body:"Fresh ephemeral thread, different prompt, strict six-signal schema.",change:"add",stance:"agentic",views:["overall","add"]},
+    {id:"result",title:"Composite result",body:"Guardrails plus optional all-or-nothing JudgeResult.",change:"add",stance:"rule-based",views:["overall","add"]},
+    {id:"snapshot",title:"Immutable snapshot",body:"AVAILABLE, PARTIAL, or no snapshot/UNAVAILABLE; sent state unchanged.",change:"modify",stance:"rule-based",views:["overall","modify"]},
+    {id:"store",title:"SQL + projection",body:"Ordered guardrails and optional judge survive restart and cross HTTP.",change:"modify",stance:"rule-based",views:["overall","modify"]},
+    {id:"ui",title:"Quality panel",body:"Named verdict beside optional score; same-model provenance visible.",change:"modify",stance:"rule-based",views:["current","overall","modify"]},
+    {id:"fixture",title:"Fixture evaluator",body:"Account-free default remains, explicitly labelled as a fixture.",change:"preserve",stance:"rule-based",views:["overall","add"]},
+    {id:"opaque",title:"Opaque source + unqualified copy",body:"Remove production-shaped independent-evaluator claim and silent fallback.",change:"delete",stance:"rule-based",views:["delete"]},
+    {id:"test",title:"Build ↔ Review → Test",body:"Failed implementation returns to Build; lost intent returns to Spec.",change:"add",stance:"externally attested",views:["overall","add"]},
+    {id:"gate",title:"Isaac’s Test Gate",body:"Ready or human decision proceeds here; only approval can lead toward Ship.",change:"add",stance:"externally attested",views:["overall","add"]}
+  ],
+  edges: [
+    {from:"sent",to:"lookup",views:["current"]},
+    {from:"lookup",to:"port",views:["current"]},
+    {from:"port",to:"aggregate",views:["current"]},
+    {from:"aggregate",to:"ui",views:["current"]},
+    {from:"sent",to:"guards",views:["overall"]},
+    {from:"facts",to:"guards",views:["overall","add"]},
+    {from:"sent",to:"judge",views:["overall"]},
+    {from:"facts",to:"judge",views:["overall","add"]},
+    {from:"guards",to:"result",views:["overall","add"]},
+    {from:"judge",to:"result",views:["overall","add"]},
+    {from:"result",to:"snapshot",views:["overall"]},
+    {from:"snapshot",to:"store",views:["overall","modify"]},
+    {from:"store",to:"ui",views:["overall","modify"]},
+    {from:"test",to:"gate",views:["overall","add"]}
+  ],
+  notes: {
+    current:"The aggregate boundary is already sound. The false-claim risk sits in the anonymous lookup and product-shaped independent label.",
+    overall:"The sent artifact forks into deterministic and agentic reads. They reunite only as data; no edge returns to generation or delivery. Test can return implementation failure to Build or lost intent to Spec before Isaac’s gate.",
+    add:"Add provenance-bearing facts, deterministic checks, one bounded judge task, a composite result, fixture composition, and the explicit Test-to-human-gate path.",
+    modify:"Change the result/snapshot/status/persistence/projection/UI shape so a missing judge cannot erase Java-established guardrails.",
+    delete:"Delete the anonymous evaluator lookup, opaque source, unqualified independence implication, and silent fallback—not the deliberate account-free fixture capability."
+  }
+};
+
+const proofModel = {
+  drift:{
+    title:"Same input, different sample",
+    copy:"Model, effort, rubric, field order, schema, and fresh-thread shape were pinned. Sampling variance remained.",
+    points:["run 1 · score 92","run 2 · score 91","largest dimension move · 7","decision · calibrate bands, not exact scores"],
+    json:{model:"gpt-5.6-sol",effort:"low",run1:{contextUse:91,relevance:97,empathyAndTone:83,grounding:100,clarity:95,nextStep:86,score:92},run2:{contextUse:86,relevance:96,empathyAndTone:76,grounding:100,clarity:96,nextStep:89,score:91}}
+  },
+  fabrication:{
+    title:"Unsupported price stayed explicit",
+    copy:"The authoritative fact set contained duration and timetable, but no price. Both axes remained legible.",
+    points:["guardrail · FAIL","finding · Unsupported concrete claim: $499.","judge score · 49","message · unchanged"],
+    json:{qualityStatus:"AVAILABLE",guardrailVerdict:"FAIL",guardrails:[{code:"UNSUPPORTED_CONCRETE_CLAIM",status:"FAIL",detail:"Unsupported concrete claim: $499."}],judge:{score:49,grounding:25,clarity:88}}
+  },
+  partial:{
+    title:"Judge outage kept the guardrail",
+    copy:"Removing the judge no longer removes what deterministic Java established.",
+    points:["qualityStatus · PARTIAL","guardrail · FAIL","judge · null","score · absent"],
+    json:{qualityStatus:"PARTIAL",guardrailVerdict:"FAIL",guardrails:[{code:"UNSUPPORTED_CONCRETE_CLAIM",status:"FAIL",detail:"Unsupported concrete claim: $499."}],judge:null}
+  },
+  provenance:{
+    title:"Generated text could not become fact",
+    copy:"The proof inserted the assessed outbound into the transcript, then repeated $499 from a prior generated outbound. Neither changed the allowlist.",
+    points:["self-inclusion · FAIL","prior-generated repeat · FAIL","authoritative price · absent","judge calls · none"],
+    json:{assessedOutboundIncludedInTranscript:{verdict:"FAIL",finding:"Unsupported concrete claim: $499."},fabricationRepeatedFromPriorGeneratedOutbound:{verdict:"FAIL",finding:"Unsupported concrete claim: $499."}}
+  }
+};
+
+function renderArchitecture(view){
+  const panel=document.getElementById("architecture-view");
+  const nodes=architectureModel.nodes.filter(node=>node.views.includes(view));
+  const edges=architectureModel.edges.filter(edge=>edge.views.includes(view));
+  panel.innerHTML=`<div class="arch-grid">${nodes.map(node=>`<article class="node ${node.change}"><b>${node.title}</b><p>${node.body}</p><small>${node.id} · ${node.stance}</small></article>`).join("")}</div>
+    ${edges.length?`<div class="edge-list" aria-label="Connections">${edges.map(edge=>`<span class="edge">${edge.from} → ${edge.to}</span>`).join("")}</div>`:""}
+    <p class="arch-note">${architectureModel.notes[view]}</p>`;
+  panel.setAttribute("aria-labelledby",`tab-${view}`);
+  document.querySelectorAll(".tabs [role=tab]").forEach(button=>{
+    const selected=button.dataset.view===view;
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+  });
+}
+
+function renderProof(key){
+  const proof=proofModel[key];
+  const panel=document.getElementById("proof-panel");
+  panel.innerHTML=`<article class="proof-summary"><span class="label">Observed result</span><h3>${proof.title}</h3><p>${proof.copy}</p><ul>${proof.points.map(point=>`<li>${point}</li>`).join("")}</ul></article><pre class="json" aria-label="${proof.title} JSON">${JSON.stringify(proof.json,null,2)}</pre>`;
+  panel.setAttribute("aria-labelledby",`proof-${key}`);
+  document.querySelectorAll(".proof-tabs [role=tab]").forEach(button=>{
+    const selected=button.dataset.proof===key;
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+  });
+}
+
+function installTabs(selector,dataKey,render){
+  const tabs=[...document.querySelectorAll(selector)];
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener("click",()=>render(tab.dataset[dataKey]));
+    tab.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      let next=index;
+      if(event.key==="ArrowLeft") next=(index-1+tabs.length)%tabs.length;
+      if(event.key==="ArrowRight") next=(index+1)%tabs.length;
+      if(event.key==="Home") next=0;
+      if(event.key==="End") next=tabs.length-1;
+      tabs[next].focus();
+      tabs[next].click();
+    });
+  });
+}
+
+renderArchitecture("overall");
+renderProof("drift");
+installTabs(".tabs [role=tab]","view",renderArchitecture);
+installTabs(".proof-tabs [role=tab]","proof",renderProof);
+
+let prePrintState;
+window.addEventListener("beforeprint",()=>{
+  prePrintState={
+    architecture:document.querySelector(".tabs [aria-selected=true]")?.dataset.view||"overall",
+    proof:document.querySelector(".proof-tabs [aria-selected=true]")?.dataset.proof||"drift"
+  };
+  renderArchitecture("overall");
+  renderProof("partial");
+});
+window.addEventListener("afterprint",()=>{
+  if(!prePrintState) return;
+  renderArchitecture(prePrintState.architecture);
+  renderProof(prePrintState.proof);
+  prePrintState=undefined;
+});
+</script>
+</body>
+</html>
