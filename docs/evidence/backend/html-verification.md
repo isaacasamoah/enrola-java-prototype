@@ -1,14 +1,14 @@
 # Backend Human Spec Gate — browser verification
 
 Date: 2026-07-29
-Artifact: `backend-spec/spec.html`
+Artifact: `docs/spec/backend.html`
 
 ## Surface used
 
 The standalone file was served from the repository over loopback HTTP:
 
 ```text
-http://127.0.0.1:4191/backend-spec/spec.html
+http://127.0.0.1:4191/docs/spec/backend.html
 ```
 
 No remote asset, analytics, form, fetch, WebSocket, or event-stream reference
@@ -21,9 +21,9 @@ viewport. The following were visually observed rather than inferred from
 source:
 
 - the hero, recommendation, Human Spec Gate status, and section navigation;
-- the Delete architecture view, with the frontend fixture authority,
-  `src/data/scenario.ts`, `src/lib/session.ts` plus its test, and proof-only
-  runtime controls shown as deletions;
+- the Delete architecture view, with the frontend fixture authority, former
+  scenario and session modules plus their test, and proof-only runtime controls
+  shown as deletions;
 - the proof centerpiece, including the four-scenario summary and the observed
   booking-complete HTTP response;
 - the final review verdict, exact import-triggered-send decision, and distinct

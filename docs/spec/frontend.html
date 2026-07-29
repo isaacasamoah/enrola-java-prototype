@@ -30,7 +30,7 @@
         <article class="card"><h3>Experience</h3><p>Import Maya, generate a personal opening, progress through her replies, and watch separate quality reasoning evolve into a thread-level outcome.</p></article>
         <article class="card"><h3>Hard boundaries</h3><p>Fully mocked and credential-free. No agent, harness, Java backend, real CRM/SMS, human approval path, or production policy controls.</p></article>
         <article class="card"><h3>Quiet facts</h3><p>Only active consent and immediate opt-out remain visible, subordinate to the human conversation.</p></article>
-        <article class="card"><h3>Future model boundary</h3><p>Spring Boot may later call the official local Codex App Server. The app server alone owns device-code login and token persistence; browser and Java application code never touch OAuth tokens.</p></article>
+        <article class="card"><h3>Model boundary</h3><p>Spring Boot defines a narrow model interface. The only implementation is deterministic and local; the repository contains no credentials or external model calls.</p></article>
       </div>
       <div class="chips" style="margin-top:20px"><span class="chip">calm</span><span class="chip">focused</span><span class="chip">human</span><span class="chip">premium</span><span class="chip">automatic outbound</span><span class="chip">independent evaluation</span></div>
     </section>
@@ -63,11 +63,11 @@
         </div>
         <div class="view" id="current"><div class="flow"><div class="node"><b>Empty project</b><p>No application, runtime, tests, history, or project manual.</p></div></div></div>
         <div class="view active" id="overall"><div class="flow"><div class="node add"><b>Conversation page</b><p>Lead, thread, quiet facts, next action.</p></div><span class="arrow">→</span><div class="node add"><b>Session reducer</b><p>Explicit ordered UI events.</p></div><span class="arrow">→</span><div class="node add"><b>Gateway</b><p>Separate message and evaluation envelopes.</p></div><span class="arrow">→</span><div class="node add"><b>Spring Boot adapter</b><p>Only future frontend backend.</p></div></div></div>
-        <div class="view" id="add"><div class="flow"><div class="node add"><b>Proof now</b><p>Static browser assets and deterministic scenario.</p></div><div class="node add"><b>Build later</b><p>React/TypeScript components, reducer, typed gateway, tests, docs.</p></div><div class="node add"><b>Future boundary</b><p>Spring Boot → official local Codex App Server.</p></div></div></div>
+        <div class="view" id="add"><div class="flow"><div class="node add"><b>Proof now</b><p>Static browser assets and deterministic scenario.</p></div><div class="node add"><b>Build later</b><p>React/TypeScript components, reducer, typed gateway, tests, docs.</p></div><div class="node add"><b>Model seam</b><p>Spring Boot → model interface → deterministic local adapter.</p></div></div></div>
         <div class="view" id="modify"><div class="flow"><div class="node modify"><b>After separate Specs</b><p>Replace the development mock gateway with the approved Spring Boot adapter. Preserve the interaction language.</p></div></div></div>
         <div class="view" id="delete"><div class="flow"><div class="node delete"><b>No deletion now</b><p>Nothing existed before this additive Spec. A later adapter transition must remove the mock runtime path rather than keep parallel production modes.</p></div></div></div>
       </div>
-      <details><summary>Control flow and invariants</summary><div><p>Lead import precedes generation. Outbound messages appear sent automatically. Evaluation provenance stays independent and cannot rewrite the message. Consent and opt-out remain subordinate. The browser receives no credential or model-auth material.</p></div></details>
+      <details><summary>Control flow and invariants</summary><div><p>Lead import precedes generation. Outbound messages appear sent automatically. Evaluation provenance stays independent and cannot rewrite the message. Consent and opt-out remain subordinate. The browser receives the backend projection only.</p></div></details>
       <details><summary>Test and rework path</summary><div><p>Build passes Review before Test. Test drives the real browser journey. An implementation failure returns exact revision, setup, actions, observation, and consequence to Build; lost intent or a disproved adapter boundary returns to Spec. The new revision passes Review again before re-entering Test.</p></div></details>
     </section>
 
@@ -86,8 +86,8 @@
       <div class="proof">
         <aside class="proof-box"><span class="label" style="color:#bcd2c4">Credential-free local proof</span><h3 style="font:400 31px Georgia,serif;margin-top:12px">Maya’s path to a course chat</h3><p>Mocked lead, three outbound turns, three replies, and an independent quality summary that progresses from 84 to 93.</p><a href="http://127.0.0.1:4173/">Open running proof →</a></aside>
         <div class="steps">
-          <div class="step"><strong>Start over loopback</strong><pre>cd /Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype
-python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype</pre></div>
+          <div class="step"><strong>Start over loopback</strong><pre>cd enrola
+python3 -m http.server 4173 --bind 127.0.0.1 --directory docs/evidence/frontend/approved-static-proof</pre></div>
           <div class="step"><strong>Import Maya</strong><p>Observe her course, career-change context, evening preference, and the two quiet background facts.</p></div>
           <div class="step"><strong>Generate the first message</strong><p>Observe automatic-send language and the independent assessment appear beside it.</p></div>
           <div class="step"><strong>Advance twice</strong><p>Observe grounded replies, updated explanations, and the final accepted course-chat outcome.</p></div>
@@ -106,7 +106,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype</pre></div>
         <article class="card"><h3>3 · Typed gateway</h3><p>A fixture-backed gateway returns separate message and evaluation envelopes with visible evaluator provenance.</p></article>
         <article class="card"><h3>4 · Java boundary</h3><p>Document Spring Boot DTOs and failures. Implement no model integration until the separately approved agent and harness Specs.</p></article>
       </div>
-      <details><summary>Acceptance and residue checks</summary><div><p>Preserve the approved desktop and phone interaction; keep automatic-send language; show independent evaluator provenance; contain no token handling, private ChatGPT request path, or approval affordance; keep the browser unable to reach the app server directly. A later gateway transition deletes the production mock runtime path and its docs in the same change.</p></div></details>
+      <details><summary>Acceptance and residue checks</summary><div><p>Preserve the approved desktop and phone interaction; keep automatic-send language; show independent evaluator provenance; keep credentials and external model calls absent; expose no approval affordance. A later gateway transition deletes the production mock runtime path and its docs in the same change.</p></div></details>
     </section>
 
     <section id="bench">
@@ -123,7 +123,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype</pre></div>
     <section id="review">
       <p class="label">08 · Spec Review and decision</p><h2>No material findings. The choice is Isaac’s.</h2>
       <p class="intro">One independent reviewer examined the brief, frozen Spec, source hashes, alternatives, architecture, clean-cut contract, and observed proof. Verdict: <strong>ready for human Spec Gate</strong>.</p>
-      <details><summary>Immutable review target</summary><div><p><code>SPEC.md cc69696…</code><br><code>index.html 029178…</code><br><code>styles.css 029d33…</code><br><code>app.js f70953…</code><br><code>browser-proof.md 49d8e5…</code></p></div></details>
+      <details><summary>Historical proof identity</summary><div><p><code>approved-static-proof/index.html 029178…</code><br><code>approved-static-proof/styles.css 029d33…</code><br><code>approved-static-proof/app.js f70953…</code></p></div></details>
       <details><summary>Non-blocking limitations retained by Review</summary><div><p>Mobile covered the empty layout only. The deterministic happy path does not validate evaluator methodology, accessibility, failures, or real integrations. Unversioned identity relies on recorded hashes.</p></div></details>
       <div class="verdict" style="margin-top:24px">
         <article class="choice approve"><p class="label">Approve</p><h3>Proceed to the next Specs</h3><p>The paired conversation and independent quality surface are compelling and legible enough. Frontend Build still waits for its approved lifecycle; Java agent and evaluation harness each require their deferred Specs.</p></article>

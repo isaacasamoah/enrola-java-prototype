@@ -1,3 +1,16 @@
-node_modules
-dist
-tsconfig.tsbuildinfo
+# Frontend dependencies and output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Java output
+target/
+
+# Local configuration
+.env*
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+.DS_Store

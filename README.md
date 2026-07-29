@@ -1,41 +1,83 @@
-# Enrola conversation demo
+# Enrola
 
-A local, deterministic React and Spring Boot demo that follows one mocked CRM
-lead through an autonomous conversation while an independently represented
-quality read changes beside it.
+Enrola is a local conversation demo built with React, Java, Spring Boot, and
+PostgreSQL. Import one fictional course lead, watch an automatic three-turn
+conversation progress, and see a separately produced quality assessment update
+beside it.
 
-Java owns the lead, consent, opt-out, conversation state, messages, booking
-intent, legal transitions, and evaluation snapshots. React renders the backend
-projection and owns only request state, focus, errors, and the conversation
-locator in the URL.
+The idea behind the system is deliberately strict:
 
-## Run the real local demo
+> **Java owns the conversation's facts and legal transitions. The model may
+> propose, never decide. Quality is assessed independently and can never alter
+> what was sent.**
 
-The local environment uses three foreground terminals. It requires Docker,
-Node.js, and npm; no host Java or Maven installation is required.
+That rule is visible in the code. Consent, opt-out, send eligibility, booking
+progress, messages, and evaluation linkage live in the Java domain. The React
+client renders the backend's projection and owns only browser concerns such as
+loading, focus, errors, and the conversation identifier in the URL.
 
-### 1. PostgreSQL
+## Architecture at a glance
+
+```text
+React + Vite :4175
+        |
+        | /api (development proxy)
+        v
+Spring MVC :4186
+        |
+        v
+LeadConversationService
+        |
+        +-- Conversation aggregate -------- facts + legal transitions
+        +-- ConversationRepository port --- PostgreSQL adapter
+        +-- ConversationModelGateway ------ deterministic local adapter
+        +-- ConversationEvaluator --------- deterministic, independent adapter
+        `-- OutboundMessagePort ------------ deterministic local adapter
+```
+
+“Ports and adapters” simply means the core application depends on small
+interfaces, while database, model, evaluator, and delivery details plug in at
+the edges. The domain stays in charge whichever adapters are used.
+
+The fuller design is in [docs/architecture.md](docs/architecture.md). The
+reviewed frontend and backend design records, contracts, and proof records live
+under [`docs/`](docs/).
+
+## Five-minute quickstart
+
+You need Docker and Node.js 20.19 or newer. The commands below run Java, Maven,
+and PostgreSQL in containers, so no local Java installation is required.
+
+Clone the repository:
+
+```sh
+git clone https://github.com/isaacasamoah/enrola-java-prototype.git enrola
+cd enrola
+docker network create enrola-demo
+```
+
+In terminal 1, start PostgreSQL and wait until it reports that it is ready:
 
 ```sh
 docker run --rm \
-  --name enrola-java-backend-build-postgres \
+  --name enrola-postgres \
+  --network enrola-demo \
   -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_USER=enrola \
   -e POSTGRES_DB=enrola \
-  -p 127.0.0.1:55432:5432 \
   postgres:15-alpine
 ```
 
-### 2. Spring Boot
-
-From the repository root:
+In terminal 2, from the repository root, start Spring Boot:
 
 ```sh
 docker run --rm \
+  --name enrola-backend \
+  --network enrola-demo \
   -p 127.0.0.1:4186:4186 \
-  -e ENROLA_DATABASE_URL=jdbc:postgresql://host.docker.internal:55432/enrola \
+  -e ENROLA_DATABASE_URL=jdbc:postgresql://enrola-postgres:5432/enrola \
   -e ENROLA_DATABASE_USER=enrola \
-  -v /tmp/enrola-java-backend-build-m2:/root/.m2 \
+  -v enrola-maven-cache:/root/.m2 \
   -v "$PWD/backend":/workspace \
   -w /workspace \
   maven:3.9.11-eclipse-temurin-21 \
@@ -44,95 +86,97 @@ docker run --rm \
   -Dspring-boot.run.arguments=--server.address=0.0.0.0
 ```
 
-### 3. React
+In terminal 3, start React:
 
 ```sh
-npm install
+cd frontend
+npm ci
 npm run dev -- --port 4175
 ```
 
-Open `http://127.0.0.1:4175/`. Importing Maya is deliberately the start action:
-the first eligible outbound is sent immediately. Each later progression
-control injects a deterministic inbound event at the local provider boundary;
-Java decides whether another outbound or booking completion is legal.
+Open [http://127.0.0.1:4175](http://127.0.0.1:4175) and choose **Import CRM
+lead**. Import is intentionally the start action: Java immediately sends the
+first eligible outbound. Each later control injects a deterministic reply at
+the local provider boundary; Java decides whether another send or a terminal
+transition is legal.
 
-The URL receives a `conversation` identifier. Refreshing the page reads that
-conversation from PostgreSQL rather than reconstructing it in the browser. Stop
-and restart only the Spring process while PostgreSQL remains running to verify
-restart persistence.
+The URL gains a `conversation` identifier. Refreshing reads that conversation
+from PostgreSQL. If you restart only Spring Boot while PostgreSQL keeps running,
+the same URL restores the same conversation.
 
-## Architecture
+Stop the three processes with `Ctrl-C`, then remove the demo network:
 
-```text
-React ConversationGateway
-        |
-        v
-Spring MVC DTOs
-        |
-        v
-LeadConversationService
-        |
-        +--> pure Conversation aggregate
-        +--> JdbcConversationRepository + PostgreSQL
-        +--> deterministic ConversationModelGateway
-        +--> deterministic OutboundMessagePort
-        `--> separately invoked ConversationEvaluator
+```sh
+docker network rm enrola-demo
 ```
-
-Flyway owns the SQL schema. `JdbcConversationRepository` uses explicit
-`JdbcClient` statements, optimistic conversation versions, ordered message
-appends, and immutable evaluation snapshots. Local-demo controllers and
-fixtures exist only under the `local-demo` Spring profile.
-
-The reviewed HTTP contract is
-`backend-spec/contract/conversation-api.yaml`. The frontend types in
-`src/lib/conversationGateway.ts` are hand-checked against it and exercised by
-focused gateway and full browser tests.
 
 ## Verification
 
-Frontend checks:
+Frontend production build and focused gateway tests:
 
 ```sh
+cd frontend
+npm ci
 npm run check
 ```
 
-Backend checks, including PostgreSQL migrations, full-context HTTP scenarios,
-and a fresh-application-context restart test:
+Backend tests, including Flyway migrations, HTTP scenarios, evaluator failure,
+and restart recovery against PostgreSQL:
 
 ```sh
 docker run --rm \
   -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v /tmp/enrola-java-backend-build-m2:/root/.m2 \
+  -v enrola-maven-cache:/root/.m2 \
   -v "$PWD/backend":/workspace \
   -w /workspace \
   maven:3.9.11-eclipse-temurin-21 \
   mvn --batch-mode test
 ```
 
-With PostgreSQL, Spring, and Vite running:
+With the three quickstart processes running, the maintained browser journey can
+also exercise desktop and phone layouts:
 
 ```sh
-ENROLA_URL=http://127.0.0.1:4175/ npm run test:browser
+cd frontend
+npx playwright install chromium
+npm run test:browser
 ```
 
-The browser test creates its own deterministic conversations. Stop local
-processes with `Ctrl-C`; the PostgreSQL container uses `--rm` and owns no
-non-task volume.
+## What this does and does not prove
 
-## Explicit boundaries
+This repository proves that the intended authority boundaries can be expressed
+cleanly in a small Java application and experienced through the real React →
+Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
+every supported stage, automatic sends, ordered persistence, migration from an
+empty database, evaluator-failure isolation, and restart recovery.
 
-This Build has no real model call, SMS delivery, CRM, calendar integration,
-authentication, multi-tenancy, billing, deployment, or production service.
-`ConversationModelGateway` has deterministic implementations only.
+It does **not** prove:
 
-No OAuth token is copied, read, stored, exposed, or logged. No private ChatGPT
-endpoint is called. The separately bounded future login and official Codex App
-Server direction is documented at
-`backend-spec/follow-ups/chatgpt-device-code-login.md`; none of it is
-implemented here.
+- real model generation;
+- evaluator validity or calibration;
+- real SMS, CRM, or calendar delivery;
+- user identity, multi-tenancy, or production security;
+- deployment, scale, provider retry behavior, or production readiness.
 
-The quality scores remain deterministic fixtures. Their separate source,
-version, invocation, storage, and lack of workflow authority are proved; their
-real-world validity is not.
+The only model and evaluator implementations are deterministic and local. No
+credentials or external model calls exist in this repository. The quality
+scores are fixtures: their independence and lack of workflow authority are
+proved, but their real-world validity is not.
+
+## Repository map
+
+```text
+.
+├── README.md
+├── LICENSE
+├── frontend/          React, TypeScript, Vite, and browser proof
+├── backend/           Java 21, Spring Boot, Flyway, and PostgreSQL
+└── docs/
+    ├── architecture.md
+    ├── spec/          frontend and backend design records + HTTP contract
+    └── evidence/      review and verification records
+```
+
+This is a focused demonstration repository. The MIT licence permits reuse; a
+formal contribution process is intentionally out of scope.

@@ -24,6 +24,7 @@ The frontend production build and three focused `ConversationGateway` tests
 passed:
 
 ```sh
+cd frontend
 npm run check
 ```
 
@@ -34,7 +35,7 @@ Testcontainers:
 docker run --rm \
   -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v /tmp/enrola-java-backend-build-m2:/root/.m2 \
+  -v enrola-maven-cache:/root/.m2 \
   -v "$PWD/backend":/workspace \
   -w /workspace \
   maven:3.9.11-eclipse-temurin-21 \
@@ -50,6 +51,7 @@ passed at `1440 × 960` and `390 × 844`, including its keyboard-focus and
 horizontal-overflow checks:
 
 ```sh
+cd frontend
 ENROLA_URL=http://127.0.0.1:4175/ npm run test:browser
 ```
 
@@ -118,8 +120,8 @@ policy outcome with the least ceremony.
 - PostgreSQL persistence and restart recovery moved from proposed to proved.
 - Evaluator failure isolation moved from proposed to proved; evaluator
   validity remains unproved.
-- The managed Codex App Server adapter remains proposed. No model or
-  authentication call was made.
+- The model boundary remains deterministic and local. No external generation
+  call was made.
 
 ## Honest limits
 

@@ -30,8 +30,10 @@ Server: `python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype`
 
 The project is not version controlled. Exact proof hashes:
 
-- `prototype/index.html`: `029178e2c7148e67f21c3235e68757ff0514afa7b25a398c0d3b32756e958142`
-- `prototype/styles.css`: `029d33be4cf77d4a1668bc14c7773c46e52dc94eb4779131c5dbb37c136b59d2`
-- `prototype/app.js`: `f709536a5e65cea68d6bd58490554bad7df3e0b3bcf6e8ba5921fc9ba72929e3`
+- `docs/evidence/frontend/approved-static-proof/index.html`: `029178e2c7148e67f21c3235e68757ff0514afa7b25a398c0d3b32756e958142`
+- `docs/evidence/frontend/approved-static-proof/styles.css`: `029d33be4cf77d4a1668bc14c7773c46e52dc94eb4779131c5dbb37c136b59d2`
+- `docs/evidence/frontend/approved-static-proof/app.js`: `f709536a5e65cea68d6bd58490554bad7df3e0b3bcf6e8ba5921fc9ba72929e3`
 
-Credential/network residue scan over `prototype/` returned no matches for external request primitives, OAuth/token handling, private ChatGPT paths, approval controls, Java source, or harness source.
+The static proof used local deterministic data only. Its executable files
+contained no credential handling, external requests, approval controls, Java
+source, or harness source.

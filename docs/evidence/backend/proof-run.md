@@ -20,8 +20,8 @@ Command:
 
 ```sh
 docker run --rm --pull=never \
-  -v /tmp/enrola-java-backend-spec-m2:/root/.m2 \
-  -v /Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype:/workspace \
+  -v enrola-maven-cache:/root/.m2 \
+  -v "$PWD":/workspace \
   -w /workspace/backend \
   maven:3.9.11-eclipse-temurin-21 \
   mvn --batch-mode test
@@ -137,8 +137,8 @@ meaningful response fields were visually inspected in the terminal.
 
 - Durable SQL persistence, optimistic concurrency, transaction behavior, or
   restart recovery.
-- A real model, evaluator validity, Codex App Server integration, SMS/CRM
-  delivery, authentication, or deployment.
+- Real model generation, evaluator validity, external delivery, user identity,
+  or deployment.
 - Network failure behavior, idempotency, provider retry semantics, throughput,
   security hardening, or production readiness.
 - The final React-to-Spring integration; no frontend source was modified.

@@ -233,7 +233,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
         <article class="claim"><span class="mark proved">Proved</span><b>The approved client shape crosses HTTP.</b><p>Maya’s lead, six messages, course-chat outcome, six quality signals, and evaluator provenance remained legible.</p></article>
         <article class="claim"><span class="mark partial">Partly proved</span><b>Quality is independent from generation.</b><p>Ports, invocation, source, version, snapshots, and authority are separate. Evaluator validity and calibration are not proved.</p></article>
         <article class="claim"><span class="mark proposed">Proposed</span><b>SQL can replace memory behind the same domain.</b><p>PostgreSQL, migrations, concurrency, transactions, and restart recovery remain Build work.</p></article>
-        <article class="claim"><span class="mark proposed">Proposed</span><b>A local model can preserve the credential boundary.</b><p>A later adapter may use only the official Codex App Server and managed device-code auth. No model or auth call was made.</p></article>
+        <article class="claim"><span class="mark proposed">Proposed</span><b>A real model can remain non-authoritative.</b><p>The interface accepts structured proposals only. The proved implementation is deterministic and local; real generation was not exercised.</p></article>
       </div>
     </section>
 
@@ -332,8 +332,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
         <summary>Exact reproducible test command</summary>
         <div>
 <pre>docker run --rm --pull=never \
-  -v /tmp/enrola-java-backend-spec-m2:/root/.m2 \
-  -v /Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype:/workspace \
+  -v enrola-maven-cache:/root/.m2 \
+  -v "$PWD":/workspace \
   -w /workspace/backend \
   maven:3.9.11-eclipse-temurin-21 \
   mvn --batch-mode test</pre>
@@ -343,7 +343,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
       <details>
         <summary>What the proof does not establish</summary>
         <div>
-          <p>It does not establish PostgreSQL persistence, transaction or restart behavior, real generator or evaluator quality, Codex App Server integration, SMS or CRM delivery, authentication, concurrency, provider retries, security hardening, deployment, or production readiness. The React client has not yet called Spring.</p>
+          <p>It does not establish PostgreSQL persistence, transaction or restart behavior, real generator or evaluator quality, external delivery, user identity, concurrency, provider retries, security hardening, deployment, or production readiness. The React client has not yet called Spring.</p>
         </div>
       </details>
     </section>
@@ -363,13 +363,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
       <details>
         <summary>Exact clean-transition deletion contract</summary>
         <div>
-          <p><strong>Delete in the same Build:</strong> <code>src/data/scenario.ts</code>, <code>src/lib/session.ts</code>, <code>src/lib/session.test.ts</code>, the proof-profile selector, and proof-only HTTP routes outside the local test runtime. Preserve the approved root Spec and evidence as historical records. Residue scans must show no parallel state reducer, fixture gateway, approval command, or durable-only compatibility path.</p>
+          <p><strong>Delete in the same Build:</strong> the former <code>frontend/src/data/scenario.ts</code>, <code>frontend/src/lib/session.ts</code>, <code>frontend/src/lib/session.test.ts</code>, the proof-profile selector, and proof-only HTTP routes outside the local test runtime. Preserve the design and evidence records under <code>docs/</code>. Residue scans must show no parallel state reducer, fixture gateway, approval command, or durable-only compatibility path.</p>
         </div>
       </details>
       <details>
-        <summary>Future local model boundary</summary>
+        <summary>Model boundary</summary>
         <div>
-          <p>A later, separately authorized adapter may use only the official local Codex App Server over documented stdio JSON-RPC, with its initialize handshake, structured output schema, and managed <code>chatgptDeviceCode</code> authentication. Java and browser code must never read, copy, store, expose, or log OAuth tokens. No undocumented private ChatGPT endpoint or browser-to-App-Server connection is allowed.</p>
+          <p>The application depends on a narrow <code>ConversationModelGateway</code>. Its only implementation is deterministic and local, it returns structured proposals rather than commands, and the repository contains no credentials or external model calls.</p>
         </div>
       </details>
     </section>
@@ -407,7 +407,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
         <li>Persistence and restart behavior are proposed.</li>
         <li>React-to-Spring integration is proposed.</li>
         <li>Evaluator validity and calibration are proposed.</li>
-        <li>Real model and App Server calls were not attempted.</li>
+        <li>Real model generation and evaluation were not attempted.</li>
         <li>SMS, CRM, auth, deployment, and production services are out of scope.</li>
         <li>The API proof was observed over direct HTTP, not in the blocked browser surface.</li>
       </ul>
@@ -417,8 +417,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
   </main>
 
   <footer>
-    <p><strong>Reviewed Spec:</strong> <code>backend-spec/SPEC.md</code> · <strong>Contract:</strong> <code>backend-spec/contract/conversation-api.yaml</code> · <strong>Proof:</strong> <code>backend-spec/evidence/proof-run.md</code> · <strong>Review:</strong> <code>backend-spec/evidence/spec-review.md</code></p>
-    <p>Standalone and credential-free. No remote assets, analytics, forms, external calls, or token handling.</p>
+    <p><strong>Reviewed Spec:</strong> <code>docs/spec/backend.md</code> · <strong>Contract:</strong> <code>docs/spec/backend-contract/conversation-api.yaml</code> · <strong>Proof:</strong> <code>docs/evidence/backend/proof-run.md</code> · <strong>Review:</strong> <code>docs/evidence/backend/spec-review.md</code></p>
+    <p>Standalone and credential-free. No remote assets, analytics, forms, external calls, or credential handling.</p>
   </footer>
 </div>
 
@@ -437,8 +437,8 @@ const architectureModel = {
     {id:"gateway",title:"Frontend API gateway",body:"Replace local session commands with the stable HTTP contract.",change:"modify",views:["modify"]},
     {id:"pace",title:"Import interaction",body:"Change two-click import/start into one import-and-send action.",change:"modify",views:["modify"]},
     {id:"docs",title:"Commands, tests, docs",body:"Update the project truth alongside the backend Build.",change:"modify",views:["modify"]},
-    {id:"scenario",title:"src/data/scenario.ts",body:"Remove as runtime authority; retain scenarios only in tests.",change:"delete",views:["delete"]},
-    {id:"session",title:"src/lib/session.ts + test",body:"Remove reducer path rather than wrap or preserve it.",change:"delete",views:["delete"]},
+    {id:"scenario",title:"frontend/src/data/scenario.ts",body:"Remove as runtime authority; retain scenarios only in tests.",change:"delete",views:["delete"]},
+    {id:"session",title:"frontend/src/lib/session.ts + test",body:"Remove reducer path rather than wrap or preserve it.",change:"delete",views:["delete"]},
     {id:"proofroutes",title:"Proof-only runtime controls",body:"Remove fixture profile and proof routes outside local test use.",change:"delete",views:["delete"]}
   ],
   edges: [

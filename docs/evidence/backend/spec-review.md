@@ -5,8 +5,7 @@ Verdict: `ready for human Spec Gate`
 
 ## Immutable review target
 
-- Repository:
-  `/Users/isaac/Documents/Codex/2026-07-28/enrola-java-prototype`
+- Repository: `isaacasamoah/enrola-java-prototype`
 - Branch: `codex/enrola-java-backend-spec`
 - Spec revision: `bcf4de3b99ede595fafafd47d59f7dd143125cb6`
 - Proof revision: `d153c1c0e949eb315de4b8b942acb06c92a7b9ce`
@@ -20,13 +19,12 @@ source was unchanged between them.
 The independent reviewer read:
 
 - the complete governing backend brief;
-- the approved frontend `SPEC.md`, root `spec.html`, implementation, tests,
+- the frontend design record, HTML design gate, implementation, tests,
   deterministic Maya scenario, and evidence;
-- `backend-spec/SPEC.md`;
+- `docs/spec/backend.md`;
 - the proposed OpenAPI contract and observed example view;
 - the proof source, full-context tests, and proof record;
-- the primary Spring Boot, Java 21, and Codex App Server references cited by
-  the Spec.
+- the primary Spring Boot and Java 21 references cited by the Spec.
 
 The reviewer independently ran the four deterministic Spring scenarios from a
 temporary Git archive outside the working tree. All four passed.

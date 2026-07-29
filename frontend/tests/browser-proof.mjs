@@ -1,8 +1,7 @@
 import { chromium } from "playwright";
 
 const url = process.env.ENROLA_URL ?? "http://127.0.0.1:4175/";
-const executablePath = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const browser = await chromium.launch({ executablePath, headless: true });
+const browser = await chromium.launch({ headless: true });
 let failed = false;
 
 async function assert(condition, message) {
