@@ -1,0 +1,172 @@
+package com.enrola.conversation.adapter.in.http;
+
+import com.enrola.conversation.application.ConversationService;
+import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.EvaluationSnapshot;
+import com.enrola.conversation.domain.Lead;
+import com.enrola.conversation.domain.Message;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Instant;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1")
+public class ConversationController {
+
+    private final ConversationService service;
+
+    public ConversationController(ConversationService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/proof/scenarios/maya/import")
+    @ResponseStatus(HttpStatus.CREATED)
+    ConversationView importMaya() {
+        return ConversationView.from(service.importMayaAndStart());
+    }
+
+    @PostMapping("/proof/conversations/{conversationId}/replies")
+    ConversationView receiveProofReply(
+            @PathVariable String conversationId,
+            @RequestBody ReplyRequest request
+    ) {
+        return ConversationView.from(service.receiveReply(conversationId, request.text()));
+    }
+
+    @GetMapping("/conversations/{conversationId}")
+    ConversationView getConversation(@PathVariable String conversationId) {
+        return ConversationView.from(service.get(conversationId));
+    }
+
+    public record ReplyRequest(String text) {
+    }
+
+    public record ConversationView(
+            String conversationId,
+            LeadView lead,
+            ConsentView consent,
+            String status,
+            BookingIntentView bookingIntent,
+            List<MessageView> messages,
+            List<EvaluationView> evaluations,
+            EvaluationView latestEvaluation,
+            String nextAction
+    ) {
+        static ConversationView from(Conversation conversation) {
+            List<EvaluationView> evaluations = conversation.evaluations().stream()
+                    .map(EvaluationView::from)
+                    .toList();
+            EvaluationView latest = evaluations.isEmpty() ? null : evaluations.getLast();
+            return new ConversationView(
+                    conversation.id(),
+                    LeadView.from(conversation.lead()),
+                    new ConsentView(
+                            conversation.consentStatus().name(),
+                            conversation.consentStatus() == Conversation.ConsentStatus.ACTIVE,
+                            conversation.optedOutAt().orElse(null)
+                    ),
+                    conversation.status().name(),
+                    new BookingIntentView(
+                            conversation.bookingStatus().name(),
+                            conversation.bookingCompletedAt().orElse(null)
+                    ),
+                    conversation.messages().stream().map(MessageView::from).toList(),
+                    evaluations,
+                    latest,
+                    nextAction(conversation)
+            );
+        }
+
+        private static String nextAction(Conversation conversation) {
+            return switch (conversation.status()) {
+                case READY_TO_SEND -> "PROCESS_NEXT_ACTION";
+                case AWAITING_REPLY -> "WAIT_FOR_LEAD_REPLY";
+                case BOOKING_COMPLETE -> "COURSE_CHAT_ACCEPTED";
+                case OPTED_OUT -> "DO_NOT_SEND";
+            };
+        }
+    }
+
+    public record LeadView(
+            String id,
+            String name,
+            String course,
+            String situation,
+            String studyPreference
+    ) {
+        static LeadView from(Lead lead) {
+            return new LeadView(
+                    lead.id(),
+                    lead.name(),
+                    lead.course(),
+                    lead.situation(),
+                    lead.studyPreference()
+            );
+        }
+    }
+
+    public record ConsentView(String status, boolean active, Instant optedOutAt) {
+    }
+
+    public record BookingIntentView(String status, Instant completedAt) {
+    }
+
+    public record MessageView(
+            String id,
+            String direction,
+            String body,
+            String deliveryStatus,
+            String sendMode,
+            Instant occurredAt
+    ) {
+        static MessageView from(Message message) {
+            return new MessageView(
+                    message.id(),
+                    message.direction().name(),
+                    message.body(),
+                    message.deliveryStatus().name(),
+                    message.sendMode() == null ? null : message.sendMode().name(),
+                    message.occurredAt()
+            );
+        }
+    }
+
+    public record EvaluationView(
+            String id,
+            String outboundMessageId,
+            String source,
+            String evaluatorVersion,
+            int score,
+            String summary,
+            String explanation,
+            List<SignalView> signals,
+            Instant assessedAt
+    ) {
+        static EvaluationView from(EvaluationSnapshot snapshot) {
+            return new EvaluationView(
+                    snapshot.id(),
+                    snapshot.outboundMessageId(),
+                    snapshot.source(),
+                    snapshot.evaluatorVersion(),
+                    snapshot.score(),
+                    snapshot.summary(),
+                    snapshot.explanation(),
+                    snapshot.signals().entrySet().stream()
+                            .map(entry -> new SignalView(entry.getKey(), entry.getValue()))
+                            .toList(),
+                    snapshot.assessedAt()
+            );
+        }
+    }
+
+    public record SignalView(String name, int score) {
+    }
+}
