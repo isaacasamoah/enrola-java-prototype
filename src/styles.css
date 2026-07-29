@@ -7,3 +7,10 @@
 .intro { width:100%; }
 .intro > p:last-child, .empty-state p { overflow-wrap:anywhere; }
 .empty-state { width:100%; }
+
+@media (min-width:901px) {
+  .masthead { height:68px; }
+  .intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,420px); gap:40px; align-items:end; max-width:none; padding:32px 0 28px; }
+  .intro h1 { margin:12px 0 0; font-size:clamp(42px,4.5vw,62px); }
+  .intro > p:last-child { margin:0 0 4px; }
+}

@@ -11,6 +11,14 @@ npm run dev
 
 Open the loopback address Vite prints. No account, credential, service, browser storage, or network integration is used.
 
+## Share one file
+
+```sh
+npm run share
+```
+
+This creates `share/enrola-demo.html`, a single self-contained file with the demo’s CSS and JavaScript embedded. Open it directly in a browser from disk or send that one file to someone else; it needs no server, install step, account, credential, network connection, or external asset.
+
 ## What the demo proves
 
 1. Import the mocked Maya Chen lead.
@@ -34,6 +42,7 @@ The future integration boundary remains intentionally unimplemented: a frontend 
 
 ```sh
 npm run check
+npm run test:share
 ```
 
-Build and browser evidence for this implementation are recorded in `evidence/build-verification.md`. The approved design remains in `SPEC.md` and `spec.html`.
+Build and browser evidence for this implementation are recorded in `evidence/build-verification.md`. Sharing-artifact proof and its focused review are in `evidence/share-verification.md` and `evidence/share-implementation-review.md`. The approved design remains in `SPEC.md` and `spec.html`.
