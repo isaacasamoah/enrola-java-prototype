@@ -45,8 +45,9 @@ under [`docs/`](docs/).
 
 ## Five-minute quickstart
 
-You need Docker and Node.js 20.19 or newer. The commands below run Java, Maven,
-and PostgreSQL in containers, so no local Java installation is required.
+You need Docker and either Node.js 20.19–20.x or Node.js 22.12 and newer. The
+commands below run Java, Maven, and PostgreSQL in containers, so no local Java
+installation is required.
 
 Clone the repository:
 

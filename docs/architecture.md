@@ -29,8 +29,9 @@ LeadConversationService  <---- transaction boundary
 ```
 
 The Vite development server listens on port `4175` and proxies `/api` to Spring
-Boot on port `4186`. PostgreSQL is exposed on `55432` only by the verification
-setup; application code sees an ordinary JDBC connection string.
+Boot on port `4186`. The quickstart reaches PostgreSQL over its Docker network;
+the test suite uses a dynamic Testcontainers port. Application code sees only
+the configured JDBC connection string.
 
 ## Ownership
 

@@ -2,7 +2,15 @@
 
 Surface: Chrome selected by the installed browser-control runtime  
 URL: `http://127.0.0.1:4173/`  
-Server: `python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype`
+Historical server command:
+`python3 -m http.server 4173 --bind 127.0.0.1 --directory prototype`
+
+The preserved proof now runs from the repository root with:
+
+```sh
+python3 -m http.server 4173 --bind 127.0.0.1 \
+  --directory docs/evidence/frontend/approved-static-proof
+```
 
 ## Observed desktop interaction
 
