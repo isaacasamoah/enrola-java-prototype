@@ -2,7 +2,7 @@
 
 Date: 2026-07-29
 Author: Codex goal side quest
-Status: ready for focused Spec Review
+Status: ready for human Spec Gate
 Governing brief:
 `/Users/isaac/Documents/Codex/2026-07-28/realtime-voice-chat/work/enrola-java-backend-spec-brief.md`
 Approved client Spec:
@@ -907,7 +907,35 @@ approved product still feels right.
 
 ## Spec Review
 
-Pending one independent focused Spec Review of the governing brief, intent,
-current-state research, alternatives, architecture, contract, and observed
-proof. The gate HTML will not be rendered until the verdict is
-`ready for human Spec Gate` or `human decision required`.
+**Verdict:** `ready for human Spec Gate`.
+
+The independent focused review examined the governing brief, approved frontend
+Spec and implementation, backend Spec, contracts, proof source, and proof
+record at immutable Spec revision
+`bcf4de3b99ede595fafafd47d59f7dd143125cb6`. It independently reproduced the
+four deterministic Spring scenarios from proof revision
+`d153c1c0e949eb315de4b8b942acb06c92a7b9ce`.
+
+It found no material intent, architecture, proof, or clean-transition gap. In
+particular, the reviewed design keeps state and sending authority in Java,
+makes STOP terminal, sends eligible outbound messages without approval, bounds
+booking completion to the accepted course-chat handoff, and separates the
+generator and evaluator by invocation, configuration, version, persistence,
+and authority.
+
+The review retained these honest limitations:
+
+- PostgreSQL persistence, restart behavior, transaction boundaries,
+  evaluator-failure behavior, React integration, real generation, real
+  evaluation validity, and external delivery remain proposed rather than
+  proved.
+- The proof is a deterministic architectural slice, not the backend Build.
+- Import-triggered first send intentionally replaces the approved client's
+  current two-click import-then-start pacing with a one-step autonomous start.
+  The review considers this the cleaner expression of the brief, but Isaac
+  should knowingly accept that experience change at the gate.
+
+The exact gate decision is whether to approve this Java/Spring foundation and
+its one-step import-triggered automatic first send for Build, or return the
+Spec for rework. The full review record is
+`backend-spec/evidence/spec-review.md`.
