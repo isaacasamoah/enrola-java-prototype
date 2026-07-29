@@ -1,7 +1,7 @@
 # Enrola evaluator Spec proof — observed run
 
-Date: 2026-07-29  
-Proof source: `docs/evidence/evaluator/app-server-proof.mjs`  
+Date: 2026-07-29
+Proof source: `docs/evidence/evaluator/app-server-proof.mjs`
 Runtime: Codex CLI `0.145.0`, App Server over stdio
 
 ## Decision served

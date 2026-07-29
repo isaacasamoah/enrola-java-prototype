@@ -1,7 +1,7 @@
 # Real evaluator design record
 
-Date: 2026-07-29  
-Status: proposed — awaiting human Spec Gate  
+Date: 2026-07-29
+Status: proposed — awaiting human Spec Gate
 Scope: post-send deterministic guardrails plus an LLM judge
 
 ## Gate decision
