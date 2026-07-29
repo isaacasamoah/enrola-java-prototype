@@ -1,53 +1,93 @@
-import { useMemo, useRef, useState } from "react";
-import { lead, stages } from "./data/scenario";
-import { canGenerate, currentStage, initialSession, transition } from "./lib/session";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  conversationGateway,
+  type ConversationView
+} from "./lib/conversationGateway";
 import "./styles.css";
 
-type Message = { kind: "outbound" | "inbound"; copy: string; meta: string };
-
 export default function App() {
-  const [session, setSession] = useState(initialSession);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversation, setConversation] = useState<ConversationView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
-  const replyTimer = useRef<number | undefined>(undefined);
-  const quality = currentStage(session);
-  const finished = session.completedStages === stages.length && !session.isWaitingForReply;
-  const actionEnabled = canGenerate(session);
+  const thread = useRef<HTMLDivElement>(null);
+  const quality = conversation?.latestEvaluation ?? null;
+  const finished = conversation?.status === "BOOKING_COMPLETE";
+  const optedOut = conversation?.status === "OPTED_OUT";
+  const canAdvance = conversation?.status === "AWAITING_REPLY" && !busy;
+
+  useEffect(() => {
+    const conversationId = new URL(window.location.href).searchParams.get("conversation");
+    if (!conversationId) return;
+    setBusy(true);
+    conversationGateway.load(conversationId)
+      .then((view) => {
+        setConversation(view);
+        setLiveMessage("The durable conversation was restored from the Java backend.");
+      })
+      .catch((cause: unknown) => setError(messageFrom(cause)))
+      .finally(() => setBusy(false));
+  }, []);
+
+  useEffect(() => {
+    thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "smooth" });
+  }, [conversation?.messages.length]);
 
   const actionLabel = useMemo(() => {
-    if (!session.imported) return "Generate first message";
-    if (session.isWaitingForReply) return "Waiting for Maya…";
+    if (busy) return "Updating conversation…";
+    if (!conversation) return "Import lead to begin";
     if (finished) return "Conversation complete";
-    return session.completedStages === 0 ? "Generate first message" : "Generate next response";
-  }, [finished, session.completedStages, session.imported, session.isWaitingForReply]);
+    if (optedOut) return "Lead opted out";
+    return "Advance Maya’s reply";
+  }, [busy, conversation, finished, optedOut]);
 
-  function importLead() {
-    setSession((value) => transition(value, "imported"));
-    setLiveMessage("Maya Chen’s mocked CRM lead was imported. The first message is ready to generate.");
+  async function importLead() {
+    setBusy(true);
+    setError(null);
+    try {
+      const view = await conversationGateway.importMaya();
+      acceptView(view);
+      setLiveMessage("Maya was imported and the first outbound sent automatically.");
+    } catch (cause) {
+      setError(messageFrom(cause));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function generateNext() {
-    const next = stages[session.completedStages];
-    if (!next || !actionEnabled) return;
-    setMessages((value) => [...value, { kind: "outbound", copy: next.outbound, meta: "Sent automatically · just now" }]);
-    setSession((value) => transition(value, "outboundGenerated"));
-    setLiveMessage("The outbound message sent automatically. The independent quality read has updated.");
-    replyTimer.current = window.setTimeout(() => {
-      setMessages((value) => [...value, { kind: "inbound", copy: next.inbound, meta: "Maya · just now" }]);
-      setSession((value) => transition(value, "leadReplied"));
-      setLiveMessage("Maya replied. The next automatic response is ready.");
-    }, 450);
+  async function advanceReply() {
+    if (!conversation || !canAdvance) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const view = await conversationGateway.advanceMayaReply(conversation.conversationId);
+      acceptView(view);
+      setLiveMessage(
+        view.status === "BOOKING_COMPLETE"
+          ? "Maya accepted a short course chat. The durable conversation is complete."
+          : "Maya replied and Java sent the next eligible outbound automatically."
+      );
+    } catch (cause) {
+      setError(messageFrom(cause));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const nextAction = !session.imported
-    ? "Nothing sends until a lead is imported."
-    : session.isWaitingForReply
-      ? "Quality updated independently from generation."
+  function acceptView(view: ConversationView) {
+    setConversation(view);
+    const url = new URL(window.location.href);
+    url.searchParams.set("conversation", view.conversationId);
+    window.history.replaceState(null, "", url);
+  }
+
+  const nextAction = !conversation
+    ? "Importing the eligible lead sends the first outbound immediately."
+    : optedOut
+      ? "Maya opted out. No further message can send."
       : finished
         ? "Maya is ready for a short course chat."
-        : session.completedStages === 0
-          ? "The outbound message will send automatically."
-          : "Maya replied. The next response will send automatically.";
+        : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
 
   return (
     <main className="shell">
@@ -62,32 +102,47 @@ export default function App() {
         <p>Import a lead, let the conversation progress naturally, and see an independent quality read alongside every response.</p>
       </section>
 
+      {error && <p className="request-error" role="alert">{error}</p>}
+
       <section className="workspace" aria-label="Lead conversation workspace">
         <article className="conversation-card">
           <header className="lead-header">
             <div>
               <p className="section-label">Conversation</p>
-              <h2>{session.imported ? lead.name : "No lead imported"}</h2>
-              <p>{session.imported ? lead.detail : "A single mocked CRM record is ready."}</p>
+              <h2>{conversation?.lead.name ?? "No lead imported"}</h2>
+              <p>{conversation ? leadDetail(conversation) : "A single mocked CRM record is ready."}</p>
             </div>
-            <button className="primary" type="button" onClick={importLead} disabled={session.imported}> 
-              {session.imported ? "Lead imported" : "Import CRM lead"}
+            <button className="primary" type="button" onClick={importLead} disabled={conversation !== null || busy}>
+              {conversation ? "Lead imported" : busy ? "Importing…" : "Import CRM lead"}
             </button>
           </header>
 
-          {session.imported && <div className="facts" aria-label="Conversation policy facts"><span><i aria-hidden="true" />Active consent</span><span>Reply STOP to opt out</span></div>}
+          {conversation && (
+            <div className={`facts ${optedOut ? "opted-out" : ""}`} aria-label="Conversation policy facts">
+              <span><i aria-hidden="true" />{conversation.consent.active ? "Active consent" : "Opted out"}</span>
+              <span>{conversation.consent.active ? "Reply STOP to opt out" : "No further messages will send"}</span>
+            </div>
+          )}
 
-          <div className="thread" aria-live="polite">
-            {!session.imported ? <div className="empty-state"><span>01</span><p>Import Maya’s mocked lead record to begin.</p></div> : messages.length === 0 ? <div className="empty-state"><span>02</span><p>Maya is ready. Generate a personal first message.</p></div> : messages.map((message, index) => (
-              <article className={`message ${message.kind}`} key={`${message.kind}-${index}`}>
-                <p>{message.copy}</p><small>{message.meta}</small>
+          <div className="thread" ref={thread} aria-live="polite">
+            {!conversation ? (
+              <div className="empty-state"><span>01</span><p>Import Maya’s mocked lead record to begin.</p></div>
+            ) : conversation.messages.map((message) => (
+              <article
+                className={`message ${message.direction === "OUTBOUND" ? "outbound" : "inbound"}`}
+                key={message.id}
+              >
+                <p>{message.body}</p>
+                <small>{message.direction === "OUTBOUND" ? "Sent automatically" : "Maya"}</small>
               </article>
             ))}
           </div>
 
           <footer className="composer">
             <p>{nextAction}</p>
-            <button className="primary" type="button" onClick={generateNext} disabled={!actionEnabled}>{actionLabel}</button>
+            <button className="primary" type="button" onClick={advanceReply} disabled={!canAdvance}>
+              {actionLabel}
+            </button>
           </footer>
         </article>
 
@@ -97,11 +152,38 @@ export default function App() {
             <h2 id="quality-title">How the conversation is landing</h2>
             <p>Deterministic assessment, kept separate from message generation.</p>
           </header>
-          {!quality ? <div className="quality-empty"><div className="pulse" aria-hidden="true" /><p>Quality signals will appear after the first outbound message.</p></div> : (
+          {!quality ? (
+            <div className="quality-empty">
+              <div className="pulse" aria-hidden="true" />
+              <p>
+                {conversation?.qualityStatus === "UNAVAILABLE"
+                  ? "Quality is unavailable for the latest turn. The sent conversation remains authoritative."
+                  : "Quality signals will appear after the first outbound message."}
+              </p>
+            </div>
+          ) : (
             <div className="quality-content">
-              <section className="summary"><div className="score-ring" aria-label={`Overall quality score ${quality.score} out of 100`}><strong>{quality.score}</strong><span>/ 100</span></div><div><p className="section-label">Thread summary</p><p>{quality.summary}</p></div></section>
-              <div className="signals">{Object.entries(quality.signals).map(([label, score]) => <div className="signal" key={label}><span>{label}</span><div className="signal-track"><i style={{ width: `${score}%` }} /></div><strong>{score}</strong></div>)}</div>
-              <section className="explanation"><p className="section-label">Why this reads well</p><p>{quality.explanation}</p></section>
+              {conversation?.qualityStatus === "UNAVAILABLE" && (
+                <p className="quality-warning">The latest quality read is unavailable; this is the last valid independent snapshot.</p>
+              )}
+              <section className="summary">
+                <div className="score-ring" aria-label={`Overall quality score ${quality.score} out of 100`}>
+                  <strong>{quality.score}</strong><span>/ 100</span>
+                </div>
+                <div><p className="section-label">Thread summary</p><p>{quality.summary}</p></div>
+              </section>
+              <div className="signals">
+                {quality.signals.map((signal) => (
+                  <div className="signal" key={signal.name}>
+                    <span>{signal.name}</span>
+                    <div className="signal-track"><i style={{ width: `${signal.score}%` }} /></div>
+                    <strong>{signal.score}</strong>
+                  </div>
+                ))}
+              </div>
+              <section className="explanation">
+                <p className="section-label">Why this reads well</p><p>{quality.explanation}</p>
+              </section>
             </div>
           )}
         </aside>
@@ -109,4 +191,13 @@ export default function App() {
       <p className="sr-only" aria-live="polite">{liveMessage}</p>
     </main>
   );
+}
+
+function leadDetail(conversation: ConversationView) {
+  const { course, situation, studyPreference } = conversation.lead;
+  return `${course} · ${situation} · ${studyPreference}`;
+}
+
+function messageFrom(cause: unknown) {
+  return cause instanceof Error ? cause.message : "The conversation could not be updated.";
 }

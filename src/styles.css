@@ -7,3 +7,6 @@
 .intro { width:100%; }
 .intro > p:last-child, .empty-state p { overflow-wrap:anywhere; }
 .empty-state { width:100%; }
+.request-error { margin:0 0 18px; padding:13px 16px; border:1px solid #d8b9ad; border-radius:12px; background:#f4e6e0; color:#733f32; }
+.facts.opted-out i { background:#9b6759; }
+.quality-warning { margin:0 0 18px; padding:11px 13px; border:1px solid #c9d1cb; border-radius:10px; background:rgba(255,255,255,.5); color:var(--muted); font-size:12px; line-height:1.5; }

@@ -19,18 +19,21 @@ async function runJourney(viewport) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(url, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Import CRM lead" }).click();
-  await page.getByRole("button", { name: "Generate first message" }).click();
-  await page.waitForTimeout(500);
-  await page.getByRole("button", { name: "Generate next response" }).click();
-  await page.waitForTimeout(500);
-  await page.getByRole("button", { name: "Generate next response" }).click();
-  await page.waitForTimeout(500);
+  await page.getByText("Sent automatically").first().waitFor();
+  await assert((await page.getByLabel("Overall quality score 84 out of 100").count()) === 1, `${viewport.width}px shows the import-triggered first quality read`);
+  await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
+  await page.getByLabel("Overall quality score 89 out of 100").waitFor();
+  await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
+  await page.getByLabel("Overall quality score 93 out of 100").waitFor();
+  await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
+  await page.getByRole("button", { name: "Conversation complete" }).waitFor();
 
   const text = await page.locator("body").innerText();
   const metrics = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
-  await assert(text.includes("Sent automatically · just now"), `${viewport.width}px shows automatic send language`);
+  await assert(text.includes("Sent automatically"), `${viewport.width}px shows automatic send language`);
   await assert(text.includes("INDEPENDENT QUALITY READ") && text.includes("93"), `${viewport.width}px shows independent final quality`);
   await assert(text.includes("Maya is ready for a short course chat."), `${viewport.width}px reaches the next step`);
+  await assert(new URL(page.url()).searchParams.has("conversation"), `${viewport.width}px retains the durable conversation locator`);
   await assert(metrics.scrollWidth === metrics.clientWidth, `${viewport.width}px has no horizontal page overflow`);
   await assert(errors.length === 0, `${viewport.width}px has no browser errors: ${errors.join(" | ")}`);
 
