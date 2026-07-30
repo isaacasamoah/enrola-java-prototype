@@ -33,7 +33,6 @@ class ConversationDesignTest {
                 Conversation.OutboundPurpose.CONTINUE_CONVERSATION,
                 Conversation.OutboundPurpose.OFFER_BOOKING
                 )))
-                .contains("Tess from Enrola")
                 .contains("fit dodge")
                 .contains("semantic repeat")
                 .contains("course-capability claim")

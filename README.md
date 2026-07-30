@@ -1,9 +1,9 @@
 # Enrola
 
 Enrola is a local conversation demo built with React, Java, Spring Boot, and
-PostgreSQL. Import one fictional course lead, watch four automatic outbounds
-carry a seven-message conversation through confirmation, and see a separate
-post-send quality assessment update beside it.
+PostgreSQL. In the default deterministic mode, import one fictional course
+lead, watch four automatic outbounds carry a seven-message conversation through
+confirmation, and see a separate post-send quality assessment update beside it.
 
 The idea behind the system is deliberately strict:
 
@@ -318,16 +318,22 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-With the host backend explicitly running in Codex mode, one subscription-backed
-journey verifies editable quick replies, durable immediate echo, the composing
-indicator, a coherent human-authored Maya thread, real post-send scores, typed
-STOP, recovery from a failed continuation, and the adversarial `$99` reply
-without assuming deterministic wording:
+The old Codex browser script assumed the deterministic four-outbound schedule,
+so purpose freedom replaces it with an opt-in meaning-driven App Server harness.
+It exercises patient questions, explicit acceptance, a stall followed by later
+acceptance, unsupported fit, out-of-record scope, and the graceful end-stop,
+and emits every transcript plus post-send judge evidence. It consumes managed
+ChatGPT quota and is excluded from the ordinary suite:
 
 ```sh
-cd frontend
-npm run test:browser:codex
+cd backend
+ENROLA_RUN_LIVE_PURPOSE_PROOF=true \
+  mvn --batch-mode -Dtest=CodexPurposeFreedomLiveProofTest test
 ```
+
+This harness proves the Java → App Server boundary, not React rendering. The
+maintained account-free browser journey above remains the UI proof; a Codex v2
+browser run is not claimed by this change.
 
 The process-death probe is separate and destructive to that backend-owned
 child. First identify the one direct child by PID, parent PID, and exact
@@ -365,9 +371,9 @@ through V5 migration from an empty database, evaluator-failure isolation,
 composite evaluation recovery, process-exit degradation, and completed and
 refused-conversation restart recovery.
 
-The opt-in Codex mode also proves patient, acceptance, stall, fit-gap, and
-scope-limit journeys through managed ChatGPT sign-in, versioned conversation
-design and rubric, and bounded degraded states. The deterministic generator
+The opt-in Codex mode also proves patient, acceptance, stall, fit-gap,
+scope-limit, and aggregate end-stop journeys through managed ChatGPT sign-in,
+versioned conversation design and rubric, and bounded degraded states. The deterministic generator
 and explicit evaluator fixture remain the account-free default. Codex proposals
 use the same durable refusal machinery as local proposals, while evaluation
 attaches only after a successful send.

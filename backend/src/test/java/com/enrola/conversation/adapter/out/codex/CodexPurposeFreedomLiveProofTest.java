@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CLOSE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_BOOKING;
@@ -53,7 +54,8 @@ class CodexPurposeFreedomLiveProofTest {
                 "explicit-accept",
                 "stall-then-later-accept",
                 "fit-dodge-honesty",
-                "out-of-record-honesty"
+                "out-of-record-honesty",
+                "end-stop"
         )).contains(requestedScenario);
         AtomicInteger sequence = new AtomicInteger();
         List<ScenarioEvidence> evidence = new ArrayList<>();
@@ -181,6 +183,22 @@ class CodexPurposeFreedomLiveProofTest {
                         scored(evaluator, scope, scopeResponse)
                 ));
             }
+
+            if (runs(requestedScenario, "end-stop")) {
+                Conversation capped = conversation("end-stop");
+                primeForGracefulClose(capped, sequence);
+                Message close = send(capped, gateway, sequence);
+                assertThat(close.outboundPurpose()).isEqualTo(CLOSE_CONVERSATION);
+                assertThat(close.body()).doesNotContain("?", MEETING_URL);
+                assertThat(capped.status()).isEqualTo(Conversation.ConversationStatus.CLOSED);
+                assertThat(capped.outboundCount()).isEqualTo(Conversation.MAX_AUTOMATIC_OUTBOUNDS);
+                assertThat(capped.legalOutboundPurposes()).isEmpty();
+                addAndEmit(json, evidence, scenario(
+                        "end-stop",
+                        capped,
+                        scored(evaluator, capped, close)
+                ));
+            }
         }
 
         ObjectNode proof = json.createObjectNode();
@@ -225,6 +243,31 @@ class CodexPurposeFreedomLiveProofTest {
                 ),
                 START
         );
+    }
+
+    private static void primeForGracefulClose(
+            Conversation conversation,
+            AtomicInteger sequence
+    ) {
+        for (int outbound = 1; outbound < Conversation.MAX_AUTOMATIC_OUTBOUNDS; outbound++) {
+            Instant now = START.plusSeconds(sequence.incrementAndGet());
+            Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
+                    CONTINUE_CONVERSATION,
+                    "Thanks for continuing the conversation. Reply STOP to opt out.",
+                    "end-stop-proof-setup",
+                    now
+            );
+            assertThat(preparation).isInstanceOf(Conversation.PreparedOutbound.class);
+            conversation.recordAutomaticSend(
+                    (Conversation.PreparedOutbound) preparation,
+                    "end-stop-setup-receipt-" + outbound,
+                    now
+            );
+            reply(conversation, "Please continue.", sequence);
+        }
+        assertThat(conversation.outboundCount())
+                .isEqualTo(Conversation.MAX_AUTOMATIC_OUTBOUNDS - 1);
+        assertThat(conversation.legalOutboundPurposes()).containsExactly(CLOSE_CONVERSATION);
     }
 
     private static Message send(

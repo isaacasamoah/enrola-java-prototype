@@ -83,6 +83,6 @@ Do not re-sell, imply pending scheduling, invent availability, or add scarcity.
 
 ## CLOSE_CONVERSATION
 
-Java exposes this purpose only at the aggregate's final outbound allowance. Send one warm, graceful close that thanks the lead, acknowledges that the conversation is ending here, and leaves them free to return through an appropriate future contact without inventing a route.
+Java exposes this purpose only at the aggregate's final outbound allowance. Send one warm, graceful close that thanks the lead and plainly acknowledges that this conversation is ending here.
 
-Ask no question, make no booking claim, repeat no declined ask, and add no new course fact. This is an end-stop, not an urgency tactic or an assumptive follow-up.
+Ask no question, make no booking claim, repeat no declined ask, and add no new course fact. Do not invite the lead to contact Enrola, return later, or use any future route unless that exact route is supplied as a constrained fact. This is an end-stop, not an urgency tactic or an assumptive follow-up.

@@ -6,6 +6,13 @@
 
 **Base:** `1004a4cf94841f465f6dac37f10fa3f29c7ea495`
 
+Historical route note: this v1 record predates legal-set purpose selection.
+Purpose freedom v2 retired `npm run test:browser:codex` because its fixed
+four-outbound schedule was no longer a valid Codex contract. The current
+meaning-driven App Server route and its explicit browser-coverage limit are in
+the repository README and
+[`purpose-freedom-v2-proof.md`](purpose-freedom-v2-proof.md).
+
 ## Decision
 
 A conversation designer can visibly restyle Enrola's real Codex-mode journey

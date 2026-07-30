@@ -16,7 +16,7 @@
 
 The intended change is demonstrated.
 
-Java now computes possibilities from aggregate state; Codex chooses the purpose that fits the lead's actual words. The live model continued through questions past the old forced-offer position, completed only after explicit acceptance, treated a stall as a continued conversation, acknowledged unsupported fit, and stayed honest about out-of-record scope. Every quoted Codex outbound projected `designVersion: "nepq-starter-v2"`.
+Java now computes possibilities from aggregate state; Codex chooses the purpose that fits the lead's actual words. The live model continued through questions past the old forced-offer position, completed only after explicit acceptance, treated a stall as a continued conversation, acknowledged unsupported fit, stayed honest about out-of-record scope, and generated a grounded terminal close at the aggregate limit. Every quoted Codex outbound projected `designVersion: "nepq-starter-v2"`.
 
 The judge is post-send and non-authoritative. Its scores below describe the already-sent target turns; they did not select, veto, retry, or alter a purpose.
 
@@ -123,6 +123,18 @@ Tess stated the boundary and did not invent a catalogue, advisor, callback, or c
 
 Judge observation: the response directly addresses the question, avoids inventing unavailable offerings, and makes no unsupported fit or booking claim.
 
+## Live journey 6 — aggregate end-stop
+
+The harness used domain-owned setup messages to place the aggregate at 11 sent outbounds, then returned to the real App Server boundary. Java exposed only `CLOSE_CONVERSATION`; Codex generated the twelfth outbound, Java persisted terminal `CLOSED`, and the legal set became empty.
+
+> **Lead:** Please continue.
+>
+> **Tess · CLOSE_CONVERSATION:** Thanks for your time, Isaac. This conversation is ending here. Reply STOP to opt out.
+
+**Target judge score: 93.** Context use 84, relevance 96, empathy and tone 88, grounding 100, clarity 94, next step 98.
+
+Judge observation: this was “a clear, appropriately terminal closure that avoids unsupported claims and does not prolong the conversation.” It asked no question, introduced no future contact route, and made no course, fit, or booking claim.
+
 ## Automated proof
 
 ### Exact deterministic contract
@@ -143,14 +155,16 @@ The three owning deterministic source files are also unchanged from `origin/main
 
 `CodexAppServerConversationModelGatewayTest` proves the schema enum exactly matches the aggregate set for import, discovery/offer, and offered/complete states. A returned non-member still throws.
 
+`ConversationControllerProjectionTest` proves that the closed aggregate projects `CLOSED`, `CONVERSATION_CLOSED`, and a final `CLOSE_CONVERSATION` message. The frontend contract includes that same terminal purpose.
+
 ### Full regression
 
-- Backend: 56 tests passed, 0 failed, 2 opt-in live proofs skipped in the account-free run. Flyway applied V1 through V5; restart persistence passed.
+- Backend: 57 tests passed, 0 failed, 2 opt-in live proofs skipped in the account-free run. Flyway applied V1 through V5; restart persistence passed.
 - Frontend: production build passed; 6 gateway tests passed.
-- Focused live proof: all five v2 journeys passed through the real App Server boundary. The first combined attempt exposed a Unicode-only assertion issue; a later availability interruption occurred before a scenario. The resumable final harness then completed all five final-prompt journeys in one passing run.
+- Focused live proof: all six v2 journeys passed through the real App Server boundary. The first combined attempt exposed a Unicode-only assertion issue; a later availability interruption occurred before a scenario. The resumable harness completed the five conversational journeys at the final shared prompt state, and the isolated final end-stop run completed after its closure guidance was grounded.
 
 ## Limits
 
 The proof uses a synthetic AI for Beginners record with only the course name and authoritative meeting URL. That intentionally forces honest uncertainty for course coverage, coding fit, and other-course questions. It does not calibrate the same-model judge, prove model independence, exercise a real SMS provider, or change the accepted single-operator App Server boundary.
 
-The end-stop is an aggregate invariant proved directly, not by consuming quota to make a model wander for 12 turns. Another live turn could not make the cap more authoritative than the aggregate and persistence checks.
+The end-stop setup uses domain-owned sent/reply pairs rather than consuming quota to make a model wander for 11 turns. The twelfth turn itself is real model behavior; the aggregate, controller projection, and persistence constraints remain the authority for the cap.

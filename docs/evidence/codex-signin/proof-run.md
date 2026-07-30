@@ -3,6 +3,13 @@
 Date: 2026-07-30
 Status: restored-adapter evidence; signed out and cleaned up
 
+Historical route note: this record describes the earlier fixed four-outbound
+proof. Purpose freedom v2 retired `npm run test:browser:codex` because its turn
+schedule was no longer a valid Codex contract. The current meaning-driven
+App Server route and its explicit browser-coverage limit are documented in the
+repository README and
+[`purpose-freedom-v2-proof.md`](../conversation-design/purpose-freedom-v2-proof.md).
+
 ## Decision settled
 
 The restored official Codex App Server adapter can own managed ChatGPT login

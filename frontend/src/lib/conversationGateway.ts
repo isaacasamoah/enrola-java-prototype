@@ -56,6 +56,7 @@ export type ConversationView = {
       | "CONTINUE_CONVERSATION"
       | "OFFER_BOOKING"
       | "COMPLETE_BOOKING"
+      | "CLOSE_CONVERSATION"
       | null;
     designVersion: string | null;
     refusalReasons: Array<{
