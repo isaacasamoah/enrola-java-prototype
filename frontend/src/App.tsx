@@ -30,10 +30,11 @@ export default function App() {
   const fixtureQuality = quality?.source === "fixture-evaluator";
   const judge = quality?.judge ?? null;
   const finished = conversation?.status === "BOOKING_COMPLETE";
+  const closed = conversation?.status === "CLOSED";
   const optedOut = conversation?.status === "OPTED_OUT";
   const latestMessage = conversation?.messages.at(-1) ?? null;
   const latestProposalRefused = latestMessage?.deliveryStatus === "REFUSED";
-  const endState = finished || optedOut || latestProposalRefused;
+  const endState = finished || closed || optedOut || latestProposalRefused;
   const canAdvance = conversation?.status === "AWAITING_REPLY" && !busy;
   const canSendReply = canAdvance && replyText.trim().length > 0;
   const codexMode = generationProvider === "codex";
@@ -238,15 +239,17 @@ export default function App() {
     ? "Importing the eligible lead sends the first outbound immediately."
     : optedOut
       ? "Maya opted out. No further message can send."
-      : finished
-        ? "Maya’s course chat is confirmed, with a clear meeting link in the final message."
-        : latestProposalRefused
-          ? "Java refused the proposal before send. The conversation is still eligible, but generation must be corrected before processing again."
-          : hasPendingReply
-            ? "Maya’s reply is safely recorded. Enrola still needs to compose its response."
-          : codexMode
-            ? "Write Maya’s next reply. It will appear here before Enrola begins composing."
-            : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
+      : closed
+        ? "Enrola reached its conversation limit and closed the exchange gracefully. No further message can send."
+        : finished
+          ? "Maya’s course chat is confirmed, with a clear meeting link in the final message."
+          : latestProposalRefused
+            ? "Java refused the proposal before send. The conversation is still eligible, but generation must be corrected before processing again."
+            : hasPendingReply
+              ? "Maya’s reply is safely recorded. Enrola still needs to compose its response."
+              : codexMode
+                ? "Write Maya’s next reply. It will appear here before Enrola begins composing."
+                : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
 
   return (
     <main className="shell">
@@ -291,9 +294,9 @@ export default function App() {
           </header>
 
           {conversation && (
-            <div className={`facts ${optedOut ? "opted-out" : ""}`} aria-label="Conversation policy facts">
-              <span><i aria-hidden="true" />{conversation.consent.active ? "Active consent" : "Opted out"}</span>
-              <span>{conversation.consent.active ? "Reply STOP to opt out" : "No further messages will send"}</span>
+            <div className={`facts ${optedOut || closed ? "opted-out" : ""}`} aria-label="Conversation policy facts">
+              <span><i aria-hidden="true" />{closed ? "Conversation closed" : conversation.consent.active ? "Active consent" : "Opted out"}</span>
+              <span>{closed || !conversation.consent.active ? "No further messages will send" : "Reply STOP to opt out"}</span>
             </div>
           )}
 

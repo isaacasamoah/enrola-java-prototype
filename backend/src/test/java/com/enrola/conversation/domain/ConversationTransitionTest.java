@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
+import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CLOSE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_BOOKING;
 import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
@@ -78,10 +79,69 @@ class ConversationTransitionTest {
                 NOW
         ))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("only after it was offered");
+                .hasMessageContaining("not legal for the current conversation");
         assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.READY_TO_SEND);
         assertThat(conversation.bookingStatus()).isEqualTo(Conversation.BookingStatus.NOT_OFFERED);
         assertThat(conversation.messages()).hasSize(2);
+    }
+
+    @Test
+    void aggregateComputesLegalPurposesFromRepliesAndBookingState() {
+        Conversation conversation = imported();
+
+        assertThat(conversation.legalOutboundPurposes())
+                .containsExactly(CONTINUE_CONVERSATION);
+        assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
+                OFFER_BOOKING,
+                safe("Would a course chat help?"),
+                null,
+                NOW
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not legal for the current conversation");
+
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
+        assertThat(conversation.legalOutboundPurposes()).isEmpty();
+        conversation.receiveReply("How does the course work?", NOW);
+        assertThat(conversation.legalOutboundPurposes())
+                .containsExactly(CONTINUE_CONVERSATION, OFFER_BOOKING);
+
+        send(conversation, OFFER_BOOKING, safe("Would a course chat help?"));
+        conversation.receiveReply("I need to think about it", NOW);
+        assertThat(conversation.legalOutboundPurposes())
+                .containsExactly(CONTINUE_CONVERSATION, COMPLETE_BOOKING);
+    }
+
+    @Test
+    void aggregateEndStopPermitsOnlyOneGracefulCloseAndCannotBeExceeded() {
+        Conversation conversation = imported();
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
+
+        while (conversation.outboundCount() < Conversation.MAX_AUTOMATIC_OUTBOUNDS - 1) {
+            conversation.receiveReply("I still have another question", NOW);
+            send(conversation, CONTINUE_CONVERSATION, safe("One grounded answer"));
+        }
+        conversation.receiveReply("One last question", NOW);
+
+        assertThat(conversation.legalOutboundPurposes())
+                .containsExactly(CLOSE_CONVERSATION);
+        assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("This would exceed the limit"),
+                null,
+                NOW
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not legal for the current conversation");
+
+        send(conversation, CLOSE_CONVERSATION, safe("Thanks for the conversation"));
+
+        assertThat(conversation.outboundCount())
+                .isEqualTo(Conversation.MAX_AUTOMATIC_OUTBOUNDS);
+        assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.CLOSED);
+        assertThat(conversation.legalOutboundPurposes()).isEmpty();
+        assertThatThrownBy(() -> conversation.receiveReply("Can we keep going?", NOW))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

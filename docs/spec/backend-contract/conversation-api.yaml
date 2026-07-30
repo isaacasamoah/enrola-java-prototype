@@ -208,7 +208,7 @@ components:
           $ref: "#/components/schemas/Consent"
         status:
           type: string
-          enum: [READY_TO_SEND, AWAITING_REPLY, BOOKING_COMPLETE, OPTED_OUT]
+          enum: [READY_TO_SEND, AWAITING_REPLY, BOOKING_COMPLETE, CLOSED, OPTED_OUT]
         bookingIntent:
           $ref: "#/components/schemas/BookingIntent"
         messages:
@@ -228,7 +228,7 @@ components:
           enum: [PENDING, AVAILABLE, PARTIAL, UNAVAILABLE]
         nextAction:
           type: string
-          enum: [PROCESS_NEXT_ACTION, WAIT_FOR_LEAD_REPLY, COURSE_CHAT_ACCEPTED, DO_NOT_SEND]
+          enum: [PROCESS_NEXT_ACTION, WAIT_FOR_LEAD_REPLY, COURSE_CHAT_ACCEPTED, CONVERSATION_CLOSED, DO_NOT_SEND]
     Lead:
       type: object
       additionalProperties: false
@@ -297,7 +297,7 @@ components:
         outboundPurpose:
           oneOf:
             - type: string
-              enum: [CONTINUE_CONVERSATION, OFFER_BOOKING, COMPLETE_BOOKING]
+              enum: [CONTINUE_CONVERSATION, OFFER_BOOKING, COMPLETE_BOOKING, CLOSE_CONVERSATION]
             - type: "null"
           description: Present for every proposed outbound, whether sent or refused
         designVersion:

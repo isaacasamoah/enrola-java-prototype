@@ -72,8 +72,8 @@ class CodexEvaluatorLiveProofTest {
             assertThat(result.judge()).isPresent();
             assertThat(result.source()).isEqualTo(CodexConversationEvaluator.SOURCE);
             assertThat(result.evaluatorVersion()).contains(
-                    "design=nepq-starter-v1",
-                    "rubric=nepq-starter-v1",
+                    "design=nepq-starter-v2",
+                    "rubric=nepq-starter-v2",
                     "prompt-v1",
                     "model=" + model,
                     "effort=" + effort

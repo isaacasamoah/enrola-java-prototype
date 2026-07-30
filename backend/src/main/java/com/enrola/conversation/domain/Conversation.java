@@ -2,9 +2,12 @@ package com.enrola.conversation.domain;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.enrola.conversation.domain.Message.DeliveryStatus.RECEIVED;
 import static com.enrola.conversation.domain.Message.DeliveryStatus.SENT;
@@ -15,6 +18,7 @@ import static com.enrola.conversation.domain.Message.SendMode.AUTOMATIC;
 public final class Conversation {
 
     public static final String REQUIRED_OPT_OUT_PHRASE = "Reply STOP to opt out.";
+    public static final int MAX_AUTOMATIC_OUTBOUNDS = 12;
 
     private final String id;
     private final Lead lead;
@@ -121,7 +125,7 @@ public final class Conversation {
             Instant now
     ) {
         requireActiveAndReady();
-        requireBookingOfferedForCompletion(purpose);
+        requireLegalPurpose(purpose);
         String requiredBody = requireText(body, "outbound body");
         Instant preparedAt = Objects.requireNonNull(now);
         List<PreSendRuleFailure> failures = PreSendHardRules.inspect(requiredBody, lead);
@@ -159,7 +163,7 @@ public final class Conversation {
                 || !prepared.messageId().equals(id + "-message-" + (messages.size() + 1))) {
             throw new IllegalArgumentException("prepared outbound does not belong to this conversation position");
         }
-        requireBookingOfferedForCompletion(prepared.purpose());
+        requireLegalPurpose(prepared.purpose());
         Message message = new Message(
                 prepared.messageId(),
                 OUTBOUND,
@@ -177,6 +181,8 @@ public final class Conversation {
             bookingStatus = BookingStatus.ACCEPTED;
             bookingCompletedAt = sentAt;
             status = ConversationStatus.BOOKING_COMPLETE;
+        } else if (prepared.purpose() == OutboundPurpose.CLOSE_CONVERSATION) {
+            status = ConversationStatus.CLOSED;
         } else {
             if (prepared.purpose() == OutboundPurpose.OFFER_BOOKING) {
                 bookingStatus = BookingStatus.OFFERED;
@@ -261,6 +267,13 @@ public final class Conversation {
                 .anyMatch(message -> message.direction() == OUTBOUND
                         && message.deliveryStatus() == SENT
                         && message.outboundPurpose() == OutboundPurpose.COMPLETE_BOOKING);
+        boolean hasSentGracefulClose = messages.stream()
+                .anyMatch(message -> message.direction() == OUTBOUND
+                        && message.deliveryStatus() == SENT
+                        && message.outboundPurpose() == OutboundPurpose.CLOSE_CONVERSATION);
+        if (outboundCount() > MAX_AUTOMATIC_OUTBOUNDS) {
+            throw new IllegalArgumentException("conversation exceeds the automatic outbound limit");
+        }
         if (status == ConversationStatus.OPTED_OUT
                 && (consentStatus != ConsentStatus.OPTED_OUT || optedOutAt == null)) {
             throw new IllegalArgumentException("opted-out conversations require terminal consent facts");
@@ -287,6 +300,21 @@ public final class Conversation {
         if (consentStatus == ConsentStatus.OPTED_OUT && status != ConversationStatus.OPTED_OUT) {
             throw new IllegalArgumentException("opted-out consent requires an opted-out conversation");
         }
+        if (status == ConversationStatus.CLOSED && !hasSentGracefulClose) {
+            throw new IllegalArgumentException("closed conversations require a sent graceful close");
+        }
+        if (hasSentGracefulClose && status != ConversationStatus.CLOSED) {
+            throw new IllegalArgumentException("a sent graceful close requires a closed conversation");
+        }
+        if (hasSentGracefulClose
+                && (outboundCount() != MAX_AUTOMATIC_OUTBOUNDS
+                || messages.getLast().direction() != OUTBOUND
+                || messages.getLast().deliveryStatus() != SENT
+                || messages.getLast().outboundPurpose() != OutboundPurpose.CLOSE_CONVERSATION)) {
+            throw new IllegalArgumentException(
+                    "a graceful close must be the final outbound at the aggregate limit"
+            );
+        }
     }
 
     private void requireActiveAndReady() {
@@ -298,10 +326,10 @@ public final class Conversation {
         }
     }
 
-    private void requireBookingOfferedForCompletion(OutboundPurpose purpose) {
-        if (purpose == OutboundPurpose.COMPLETE_BOOKING
-                && bookingStatus != BookingStatus.OFFERED) {
-            throw new IllegalStateException("booking can complete only after it was offered");
+    private void requireLegalPurpose(OutboundPurpose purpose) {
+        Objects.requireNonNull(purpose, "outbound purpose is required");
+        if (!legalOutboundPurposes().contains(purpose)) {
+            throw new IllegalStateException("outbound purpose is not legal for the current conversation");
         }
     }
 
@@ -371,6 +399,26 @@ public final class Conversation {
                 .count();
     }
 
+    public Set<OutboundPurpose> legalOutboundPurposes() {
+        if (consentStatus != ConsentStatus.ACTIVE
+                || status != ConversationStatus.READY_TO_SEND
+                || outboundCount() >= MAX_AUTOMATIC_OUTBOUNDS) {
+            return Set.of();
+        }
+        if (outboundCount() == MAX_AUTOMATIC_OUTBOUNDS - 1) {
+            return Set.of(OutboundPurpose.CLOSE_CONVERSATION);
+        }
+
+        EnumSet<OutboundPurpose> legal = EnumSet.of(OutboundPurpose.CONTINUE_CONVERSATION);
+        if (latestInbound().isPresent() && bookingStatus == BookingStatus.NOT_OFFERED) {
+            legal.add(OutboundPurpose.OFFER_BOOKING);
+        }
+        if (bookingStatus == BookingStatus.OFFERED) {
+            legal.add(OutboundPurpose.COMPLETE_BOOKING);
+        }
+        return Collections.unmodifiableSet(legal);
+    }
+
     public Optional<Message> latestInbound() {
         return messages.reversed().stream().filter(message -> message.direction() == INBOUND).findFirst();
     }
@@ -391,6 +439,7 @@ public final class Conversation {
         READY_TO_SEND,
         AWAITING_REPLY,
         BOOKING_COMPLETE,
+        CLOSED,
         OPTED_OUT
     }
 
@@ -410,7 +459,8 @@ public final class Conversation {
     public enum OutboundPurpose {
         CONTINUE_CONVERSATION,
         OFFER_BOOKING,
-        COMPLETE_BOOKING
+        COMPLETE_BOOKING,
+        CLOSE_CONVERSATION
     }
 
     public sealed interface OutboundPreparation permits PreparedOutbound, RefusedOutbound {

@@ -10,6 +10,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.Set;
+
 final class CodexAppServerConversationModelGateway implements ConversationModelGateway {
 
     private static final int MAX_INTERPRETATION_LENGTH = 240;
@@ -28,14 +30,30 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
 
     @Override
     public ModelProposal proposeNextTurn(Conversation conversation) {
-        Conversation.OutboundPurpose purpose = purposeFor(conversation);
+        Set<Conversation.OutboundPurpose> legalPurposes = conversation.legalOutboundPurposes();
+        if (legalPurposes.isEmpty()) {
+            throw new IllegalStateException("conversation has no legal outbound purpose");
+        }
         CodexMessageGenerator.GenerationResult generated =
-                generator.generate(prompt(conversation, purpose), outputSchema(purpose));
+                generator.generate(
+                        prompt(conversation, legalPurposes),
+                        outputSchema(legalPurposes)
+                );
         JsonNode result = generated.output();
 
-        String observedPurpose = requiredText(result, "suggestedPurpose", "suggested purpose");
-        if (!purpose.name().equals(observedPurpose)) {
-            throw new IllegalArgumentException("model returned a purpose outside the requested schema");
+        Conversation.OutboundPurpose suggestedPurpose;
+        try {
+            suggestedPurpose = Conversation.OutboundPurpose.valueOf(
+                    requiredText(result, "suggestedPurpose", "suggested purpose")
+            );
+        } catch (IllegalArgumentException error) {
+            throw new IllegalArgumentException(
+                    "model returned a purpose outside the legal set",
+                    error
+            );
+        }
+        if (!legalPurposes.contains(suggestedPurpose)) {
+            throw new IllegalArgumentException("model returned a purpose outside the legal set");
         }
         String interpretation = boundedText(
                 result,
@@ -44,15 +62,21 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
                 MAX_INTERPRETATION_LENGTH
         );
         String draft = boundedText(result, "draft", "outbound draft", MAX_DRAFT_LENGTH);
-        return new ModelProposal(purpose, interpretation, draft, generated.designVersion());
+        return new ModelProposal(
+                suggestedPurpose,
+                interpretation,
+                draft,
+                generated.designVersion()
+        );
     }
 
     private ObjectNode prompt(
             Conversation conversation,
-            Conversation.OutboundPurpose purpose
+            Set<Conversation.OutboundPurpose> legalPurposes
     ) {
         ObjectNode prompt = json.createObjectNode();
-        prompt.put("purpose", purpose.name());
+        ArrayNode purposes = prompt.putArray("legalPurposes");
+        legalPurposes.forEach(purpose -> purposes.add(purpose.name()));
         Lead lead = conversation.lead();
         ObjectNode leadFacts = prompt.putObject("lead");
         leadFacts.put("name", lead.name());
@@ -84,7 +108,7 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
         return prompt;
     }
 
-    private ObjectNode outputSchema(Conversation.OutboundPurpose purpose) {
+    private ObjectNode outputSchema(Set<Conversation.OutboundPurpose> legalPurposes) {
         ObjectNode schema = json.createObjectNode();
         schema.put("type", "object");
         schema.put("additionalProperties", false);
@@ -96,7 +120,8 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
         ObjectNode properties = schema.putObject("properties");
         ObjectNode purposeSchema = properties.putObject("suggestedPurpose");
         purposeSchema.put("type", "string");
-        purposeSchema.putArray("enum").add(purpose.name());
+        ArrayNode purposeEnum = purposeSchema.putArray("enum");
+        legalPurposes.forEach(purpose -> purposeEnum.add(purpose.name()));
         ObjectNode interpretation = properties.putObject("interpretedReply");
         interpretation.put("type", "string");
         interpretation.put("minLength", 1);
@@ -106,20 +131,6 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
         draft.put("minLength", 1);
         draft.put("maxLength", MAX_DRAFT_LENGTH);
         return schema;
-    }
-
-    private static Conversation.OutboundPurpose purposeFor(Conversation conversation) {
-        return switch (conversation.outboundCount()) {
-            case 0, 1 -> Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
-            case 2 -> Conversation.OutboundPurpose.OFFER_BOOKING;
-            case 3 -> {
-                if (conversation.bookingStatus() != Conversation.BookingStatus.OFFERED) {
-                    throw new IllegalStateException("booking completion requires an existing offer");
-                }
-                yield Conversation.OutboundPurpose.COMPLETE_BOOKING;
-            }
-            default -> throw new IllegalStateException("conversation has no further outbound purpose");
-        };
     }
 
     private static String boundedText(

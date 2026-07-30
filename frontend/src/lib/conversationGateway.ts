@@ -10,12 +10,14 @@ export type ConversationStatus =
   | "READY_TO_SEND"
   | "AWAITING_REPLY"
   | "BOOKING_COMPLETE"
+  | "CLOSED"
   | "OPTED_OUT";
 
 export type NextAction =
   | "PROCESS_NEXT_ACTION"
   | "WAIT_FOR_LEAD_REPLY"
   | "COURSE_CHAT_ACCEPTED"
+  | "CONVERSATION_CLOSED"
   | "DO_NOT_SEND";
 
 export type QualityStatus = "PENDING" | "AVAILABLE" | "PARTIAL" | "UNAVAILABLE";

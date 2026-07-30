@@ -144,13 +144,22 @@ final class ConversationDesign {
         return version;
     }
 
-    String instructionsFor(Conversation.OutboundPurpose purpose) {
+    String instructionsFor(Set<Conversation.OutboundPurpose> purposes) {
+        if (purposes == null || purposes.isEmpty()) {
+            throw new IllegalArgumentException("at least one legal outbound purpose is required");
+        }
         StringBuilder selected = new StringBuilder();
         if (!voice.isBlank()) {
             selected.append("## Voice\n").append(voice).append("\n\n");
         }
-        selected.append("## ").append(purpose.name()).append('\n')
-                .append(purposeInstructions.get(purpose));
+        for (Conversation.OutboundPurpose purpose : Conversation.OutboundPurpose.values()) {
+            if (!purposes.contains(purpose)) {
+                continue;
+            }
+            selected.append("## ").append(purpose.name()).append('\n')
+                    .append(purposeInstructions.get(purpose))
+                    .append("\n\n");
+        }
         return selected.toString();
     }
 

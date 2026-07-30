@@ -132,14 +132,15 @@ LeadConversationService
 
 The model adapter proposes only:
 
-- the single outbound purpose already selected by Java;
+- one outbound purpose from the exact aggregate-computed legal set;
 - one bounded interpretation; and
 - one bounded draft.
 
 The developer instructions now preserve two explicit owners. Engineering's
-Java safety contract defines the untrusted-data boundary, each Java-selected
-purpose's structural minimum, factual grounding, exact ending, length, and
-question-count limits. In particular, `COMPLETE_BOOKING` must confirm the
+Java safety contract defines the untrusted-data boundary, each legal purpose's
+structural minimum, factual grounding, exact ending, length, and question-count
+limits. The schema enum is the current legal set, and both gateway and aggregate
+reject a non-member. In particular, `COMPLETE_BOOKING` must confirm the
 already accepted course chat, provide every supplied constrained URL fact as
 the meeting link to join, and must not ask for more scheduling details or
 describe the booking as pending. A live Test run exposed this as necessary: the
@@ -147,9 +148,11 @@ purpose enum alone produced a legal completion without the visible meeting
 link.
 
 After that governing contract, Enrola composes the optional shared `## Voice`
-section and only the selected purpose section from the designer-owned
-`conversation-design/default.md`. The document is trusted repository prose,
-never a runtime upload. `ENROLA_CONVERSATION_DESIGN` permits a local file
+section and each currently legal purpose section from the designer-owned
+`conversation-design/default.md`. The design guides pacing and the model's
+choice among legal possibilities; Java still owns possibility. The document is
+trusted repository prose, never a runtime upload.
+`ENROLA_CONVERSATION_DESIGN` permits a local file
 override for design iteration, but malformed, missing, empty, duplicate, or
 unknown sections fail Codex-mode context startup. The first-line version slug,
 or a SHA-256 content fallback, is stored and projected as `designVersion` for

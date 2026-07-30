@@ -37,7 +37,7 @@ class CodexConversationEvaluatorTest {
 
         assertThat(result.source()).isEqualTo(CodexConversationEvaluator.SOURCE);
         assertThat(result.evaluatorVersion())
-                .isEqualTo("guardrails-v1|design=nepq-starter-v1|rubric=nepq-starter-v1"
+                .isEqualTo("guardrails-v1|design=nepq-starter-v2|rubric=nepq-starter-v2"
                         + "|prompt-v1|model=test-model|effort=low");
         assertThat(result.judge().orElseThrow().score()).isEqualTo(85);
         assertThat(result.guardrails()).hasSize(5);
@@ -46,7 +46,7 @@ class CodexConversationEvaluatorTest {
                 .contains("\"id\":\"course.duration\"")
                 .doesNotContain("conversation-1", "lead-1", "crm-1", "receipt-1");
         assertThat(judge.rubric)
-                .contains("Designer-owned assessment rubric (nepq-starter-v1)")
+                .contains("Designer-owned assessment rubric (nepq-starter-v2)")
                 .contains("integer from 0 to 100")
                 .contains("warm, low-pressure");
         assertThat(judge.timeout).isEqualTo(Duration.ofSeconds(20));

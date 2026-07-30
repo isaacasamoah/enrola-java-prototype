@@ -5,8 +5,9 @@ This directory contains the Java 21 and Spring Boot conversation service.
 ## Ownership
 
 - `domain/Conversation` owns consent, STOP, legal state, booking progression,
-  automatic-send eligibility, message-text hard rules, durable refusal history,
-  outbound purpose, message invariants, and evaluation linkage.
+  automatic-send eligibility, the legal outbound-purpose set, the bounded
+  graceful-close end-stop, message-text hard rules, durable refusal history,
+  message invariants, and evaluation linkage.
 - `application/LeadConversationService` owns transactional orchestration,
   including the separate durable inbound and model-continuation operations used
   by the Codex-mode composer.
@@ -40,6 +41,14 @@ Outbound purpose is persisted so restart recovery can enforce that invariant.
 Migration V2 fails closed if it encounters a legacy silent completion; it does
 not invent a receipt or confirmation for a message that was never sent.
 
+Purpose selection is not a turn-count transition. While active and ready, the
+aggregate always permits `CONTINUE_CONVERSATION`; it permits
+`OFFER_BOOKING` only after a lead reply while booking is `NOT_OFFERED`, and
+`COMPLETE_BOOKING` only while booking is `OFFERED`. At 11 sent outbounds it
+permits only `CLOSE_CONVERSATION`; that twelfth sent outbound terminalizes the
+conversation. Codex chooses among the current legal purposes, and both the
+gateway and aggregate reject a non-member.
+
 Pre-send refusal is authoritative and separate from evaluation. The aggregate
 checks a proposed body against Java-owned lead/course facts and exact messaging
 policy. A failed proposal is recorded as a `REFUSED` outbound with typed
@@ -54,6 +63,7 @@ Run the repository-root backend command in [`README.md`](../README.md). The
 Testcontainers suite uses PostgreSQL 15 and covers:
 
 - pure aggregate transition invariants;
+- legal-purpose sets, non-member rejection, and the 12-outbound graceful close;
 - generic import and local-demo HTTP contracts;
 - backend-owned local/Codex mode reporting and the 480-character reply boundary;
 - the seven-message Maya transcript and unchanged fixture scores
@@ -75,14 +85,14 @@ Testcontainers suite uses PostgreSQL 15 and covers:
   unavailable, followed by successful continuation from that same durable
   reply;
 - Codex-mode boot failure for malformed conversation design;
-- selected-purpose prompt composition after the governing safety contract;
+- legal-purpose prompt and schema composition after the governing safety contract;
 - durable and projected `designVersion` on sent and refused Codex proposals;
 - refusal of the obsolete enrolment URL after the authoritative course fact
   moves to the course-chat meeting URL;
 - refusal of an unsafe completion confirmation without booking completion;
 - generated conversation text never entering the factual allowlist;
 - durable completed and refused recovery after restart;
-- Flyway V1 through V4 migration from an empty database;
+- Flyway V1 through V5 migration from an empty database;
 - composite evaluation persistence and restart recovery;
 - recovery in a fresh Spring application context.
 

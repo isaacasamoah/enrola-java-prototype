@@ -20,7 +20,8 @@ LeadConversationService  <---- transaction boundary
   |
   +--> Conversation aggregate
   |      consent, opt-out, message order, send eligibility,
-  |      outbound purpose, pre-send text rules, durable refusals,
+  |      legal purpose set, bounded graceful close,
+  |      pre-send text rules, durable refusals,
   |      booking progress, terminal-state rejection
   |
   +--> ConversationRepository ----> JdbcConversationRepository ----> PostgreSQL
@@ -44,8 +45,15 @@ port. Application code sees only the configured JDBC connection string.
 
 `Conversation` is the aggregate and the only place that decides whether an
 event is legal. It owns consent, STOP, conversation status, booking intent,
-message ordering, outbound purpose, automatic-send eligibility, and evaluation
-linkage.
+message ordering, the legal outbound-purpose set, automatic-send eligibility,
+the 12-outbound end-stop, and evaluation linkage.
+
+While active and ready, continued conversation is legal. A first booking offer
+becomes legal after a lead reply; completion becomes legal after a sent offer.
+At 11 sent outbounds, those normal purposes disappear and only one graceful
+close is legal. Sending it reaches the aggregate cap and terminal `CLOSED`
+state. This preserves a generous conversation window without allowing Codex
+mode to wander indefinitely.
 
 Completion and its confirmation are the same act. `BOOKING_COMPLETE` is legal
 only when the aggregate contains a sent `COMPLETE_BOOKING` outbound with a
@@ -98,11 +106,12 @@ and empty guardrails, so it cannot be mistaken for real analysis.
   provenance-bearing Java lead/course facts and applies the versioned message
   policy. Generated and inbound transcript text never expands that authority.
 - The Codex adapter owns one local App Server child and two separate tasks:
-  generation composes an engineering safety contract with the selected purpose
-  section; post-send evaluation composes the designer-owned assessment rubric
-  into a fresh read-only judge thread. Codex owns managed ChatGPT account state
-  and credentials. No domain, workflow, persistence, or HTTP type depends on
-  the App Server protocol.
+  generation composes an engineering safety contract with every currently
+  legal purpose section, then asks the model to choose one member; post-send
+  evaluation composes the designer-owned assessment rubric into a fresh
+  read-only judge thread. Codex owns managed ChatGPT account state and
+  credentials. No domain, workflow, persistence, or HTTP type depends on the
+  App Server protocol.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable.
 
@@ -127,6 +136,8 @@ deterministic and inbound messages leave it null.
 Flyway migration V4 changes evaluations to one composite: ordered guardrail
 rows plus an all-present or all-absent judge group. Existing fixture snapshots
 migrate as available judge results; no history is re-scored.
+Flyway migration V5 expands the persisted outbound-purpose constraint for the
+aggregate-owned graceful close; it changes no prior message or status.
 
 ## Generation selection
 
@@ -139,11 +150,17 @@ The Codex generation prompt is composed in this order:
 
 1. unchanged engineering `baseInstructions`: bounded generator, no tools, one
    schema object;
-2. the Java-owned engineering safety contract, including purpose semantics,
-   factual boundaries, exact ending, length, and question count;
-3. the shared `## Voice` guidance and only the Java-selected purpose section
+2. the Java-owned engineering safety contract, including the supplied
+   legal-purpose set, purpose semantics, factual boundaries, exact ending,
+   length, and question count;
+3. the shared `## Voice` guidance and every currently legal purpose section
    from `conversation-design/default.md`; and
 4. the unchanged application-owned JSON data turn.
+
+The schema enum is exactly the aggregate's legal set. The model reads the
+conversation and selects which member fits; the gateway validates membership
+again before returning the proposal, and the aggregate validates it once more
+before preparation.
 
 The safety contract explicitly governs any conflict. The design file is trusted
 repository prose: a conversation designer owns its content, while reviewed

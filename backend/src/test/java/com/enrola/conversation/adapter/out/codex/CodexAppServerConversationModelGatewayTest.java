@@ -5,6 +5,7 @@ import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.Lead;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -21,7 +22,7 @@ class CodexAppServerConversationModelGatewayTest {
     private final ObjectMapper json = new ObjectMapper();
 
     @Test
-    void sendsOnlyBoundedConversationFactsAndReturnsTheRequestedPurpose() {
+    void sendsOnlyBoundedConversationFactsAndReturnsAPurposeFromTheLegalSet() {
         AtomicReference<ObjectNode> observedPrompt = new AtomicReference<>();
         AtomicReference<ObjectNode> observedSchema = new AtomicReference<>();
         CodexMessageGenerator generator = (prompt, schema) -> {
@@ -53,6 +54,9 @@ class CodexAppServerConversationModelGatewayTest {
                 .size()).isEqualTo(1);
         assertThat(observedPrompt.get().path("messagePolicy").path("requiredEnding").asText())
                 .isEqualTo(Conversation.REQUIRED_OPT_OUT_PHRASE);
+        assertThat(observedPrompt.get().path("legalPurposes"))
+                .extracting(JsonNode::asText)
+                .containsExactly("CONTINUE_CONVERSATION");
         assertThat(observedPrompt.get().toString())
                 .doesNotContain("crm-proof", "lead-proof", "conversation-proof", "evaluation");
         assertThat(observedSchema.get()
@@ -64,7 +68,7 @@ class CodexAppServerConversationModelGatewayTest {
     }
 
     @Test
-    void rejectsAProposalOutsideTheSingleRequestedPurpose() {
+    void rejectsAProposalOutsideTheAggregateLegalSet() {
         CodexMessageGenerator generator = (prompt, schema) -> {
             ObjectNode result = json.createObjectNode();
             result.put("suggestedPurpose", "OFFER_BOOKING");
@@ -77,11 +81,44 @@ class CodexAppServerConversationModelGatewayTest {
 
         assertThatThrownBy(() -> gateway.proposeNextTurn(imported()))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("outside the requested schema");
+                .hasMessageContaining("outside the legal set");
     }
 
     @Test
-    void requestsCompletionOnlyAfterTheAggregateHasARecordedBookingOffer() {
+    void offersTheModelContinueOrOfferAfterALeadReply() {
+        AtomicReference<ObjectNode> observedSchema = new AtomicReference<>();
+        CodexMessageGenerator generator = (prompt, schema) -> {
+            observedSchema.set(schema);
+            ObjectNode result = json.createObjectNode();
+            result.put("suggestedPurpose", "CONTINUE_CONVERSATION");
+            result.put("interpretedReply", "The lead asked a course question.");
+            result.put(
+                    "draft",
+                    "The course takes 18 months. What would you like to understand next?"
+                            + Conversation.REQUIRED_OPT_OUT_PHRASE
+            );
+            return generated(result);
+        };
+        Conversation conversation = imported();
+        recordSent(conversation, Conversation.OutboundPurpose.CONTINUE_CONVERSATION, 1);
+        conversation.receiveReply("How long is the course?", NOW.plusSeconds(2));
+
+        ConversationModelGateway.ModelProposal proposal =
+                new CodexAppServerConversationModelGateway(json, generator)
+                        .proposeNextTurn(conversation);
+
+        assertThat(proposal.suggestedPurpose())
+                .isEqualTo(Conversation.OutboundPurpose.CONTINUE_CONVERSATION);
+        assertThat(observedSchema.get()
+                .path("properties")
+                .path("suggestedPurpose")
+                .path("enum"))
+                .extracting(JsonNode::asText)
+                .containsExactly("CONTINUE_CONVERSATION", "OFFER_BOOKING");
+    }
+
+    @Test
+    void offersTheModelContinueOrCompleteAfterTheAggregateHasARecordedBookingOffer() {
         AtomicReference<ObjectNode> observedSchema = new AtomicReference<>();
         CodexMessageGenerator generator = (prompt, schema) -> {
             observedSchema.set(schema);
@@ -112,9 +149,9 @@ class CodexAppServerConversationModelGatewayTest {
         assertThat(observedSchema.get()
                 .path("properties")
                 .path("suggestedPurpose")
-                .path("enum")
-                .get(0)
-                .asText()).isEqualTo("COMPLETE_BOOKING");
+                .path("enum"))
+                .extracting(JsonNode::asText)
+                .containsExactly("CONTINUE_CONVERSATION", "COMPLETE_BOOKING");
     }
 
     private static Conversation imported() {

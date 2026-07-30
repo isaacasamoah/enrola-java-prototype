@@ -103,17 +103,26 @@ be lifted before this becomes a multi-user, deployed, or production claim.
 ### Conversation design ownership
 
 Codex-mode instructions have two owners. Engineering keeps the safety contract
-in Java: application JSON remains quoted untrusted data, the selected purpose
-stays pinned, factual grounding and completion requirements stay bounded, and
-the exact opt-out ending, 480-character limit, and one-question maximum still
-govern. The conversation designer owns the generation style and assessment
-rubric in
+in Java: application JSON remains quoted untrusted data, the aggregate computes
+the exact legal-purpose set, every selected purpose must belong to it, factual
+grounding and completion requirements stay bounded, and the exact opt-out
+ending, 480-character limit, and one-question maximum still govern. The
+conversation designer owns pacing, the choice among legal purposes, generation
+style, and the assessment rubric in
 [`backend/src/main/resources/conversation-design/default.md`](backend/src/main/resources/conversation-design/default.md).
 That single versioned document supplies an optional shared `## Voice` section plus required
-`## CONTINUE_CONVERSATION`, `## OFFER_BOOKING`, and `## COMPLETE_BOOKING`
-sections for generation and a required `## Assessment rubric` for the judge.
-Only the selected purpose is composed after the generation safety contract;
-the rubric is composed into the separate post-send judge task.
+`## CONTINUE_CONVERSATION`, `## OFFER_BOOKING`, `## COMPLETE_BOOKING`, and
+`## CLOSE_CONVERSATION` sections for generation and a required
+`## Assessment rubric` for the judge. Only the currently legal purpose sections
+are composed after the generation safety contract; the rubric is composed into
+the separate post-send judge task.
+
+The aggregate always permits continued conversation while active. After at
+least one lead reply it may also permit a first booking offer, and after an
+offer it may permit completion. Those are possibilities, not a turn-count
+schedule: Codex reads the actual conversation and chooses which legal purpose
+fits. The aggregate caps automatic outbounds at 12 and reserves the twelfth for
+one graceful terminal close, so Codex mode cannot wander unbounded.
 
 The design document is trusted prose, not customer input. It changes only
 through a reviewed repository change; there is no runtime upload path. A local
@@ -131,9 +140,13 @@ intentional: the accepted course chat now carries the authoritative
 `https://meet.example.invalid/diploma-community-services-chat` meeting link
 instead of an enrolment link.
 
-The observed default-versus-variant browser transcripts and guard evidence are
-recorded in the
-[conversation-design proof](docs/evidence/conversation-design/proof-run.md).
+The Anna reference and v2 annotations are preserved in the
+[conversation-design evidence](docs/evidence/conversation-design/anna-reference.md).
+The legal-set rules, live transcripts, judge scores, deterministic byte
+contract, and end-stop evidence are in the
+[purpose-freedom v2 proof](docs/evidence/conversation-design/purpose-freedom-v2-proof.md).
+The earlier v1 default-versus-variant proof remains in
+[the v1 proof record](docs/evidence/conversation-design/proof-run.md).
 
 With Java 21, Maven, and `codex-cli 0.145.0` available on the host, use a fresh
 empty working directory and start the documented managed login from `backend/`:
@@ -348,12 +361,12 @@ cleanly in a small Java application and experienced through the real React →
 Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
 every supported stage, pre-send refusal and generated-text self-whitelisting,
 automatic sends, refused completion confirmation, ordered persistence, V1
-through V4 migration from an empty database, evaluator-failure isolation,
+through V5 migration from an empty database, evaluator-failure isolation,
 composite evaluation recovery, process-exit degradation, and completed and
 refused-conversation restart recovery.
 
-The opt-in Codex mode also proves complete four-outbound generation and
-evaluation journeys through managed ChatGPT sign-in, versioned conversation
+The opt-in Codex mode also proves patient, acceptance, stall, fit-gap, and
+scope-limit journeys through managed ChatGPT sign-in, versioned conversation
 design and rubric, and bounded degraded states. The deterministic generator
 and explicit evaluator fixture remain the account-free default. Codex proposals
 use the same durable refusal machinery as local proposals, while evaluation

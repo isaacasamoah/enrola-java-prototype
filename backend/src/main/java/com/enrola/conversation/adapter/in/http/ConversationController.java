@@ -108,6 +108,7 @@ public class ConversationController {
                 case READY_TO_SEND -> "PROCESS_NEXT_ACTION";
                 case AWAITING_REPLY -> "WAIT_FOR_LEAD_REPLY";
                 case BOOKING_COMPLETE -> "COURSE_CHAT_ACCEPTED";
+                case CLOSED -> "CONVERSATION_CLOSED";
                 case OPTED_OUT -> "DO_NOT_SEND";
             };
         }
