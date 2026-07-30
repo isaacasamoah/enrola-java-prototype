@@ -1,14 +1,20 @@
 # Codex sign-in proof run
 
 Date: 2026-07-30
-Status: observed, isolated, and cleaned up
+Status: real generation observed; token-blind gate failed; runtime cleaned up
 
-## Decision proved
+## What the run proved
 
 The official local Codex App Server can own a managed ChatGPT login while
 Enrola's Java backend asks it for one structured proposal through
 `ConversationModelGateway`. A real outbound can reach the existing React
-conversation without an Enrola API key or OAuth-token path.
+conversation without an explicit Enrola API key, OAuth exchange, or bearer
+transport.
+
+It did **not** prove the full gate decision. The App Server is a coding agent
+with built-in command tools. The spike's read-only turn did not structurally
+prevent those tools from reading the same local credential store App Server
+owns.
 
 ## Protected resources
 
@@ -84,8 +90,8 @@ Observed after a fresh browser import:
 - the Java backend remained alive;
 - no deterministic message appeared.
 
-This settles the configured fallback contract: fail closed with the existing
-503 dependency response and roll back the import.
+This settles the configured process-dead behavior: fail closed with the
+existing 503 dependency response and roll back the import.
 
 ## Regression evidence
 
@@ -101,7 +107,7 @@ The maintained journey intentionally used the deterministic default after the
 one real generation had settled feasibility; repeating full model turns at two
 viewports could not change the gate decision.
 
-## Token-blind observations
+## Token-blind observations and failure
 
 - The child process environment is cleared and rebuilt from a small
   non-credential allowlist.
@@ -113,6 +119,23 @@ viewports could not change the gate decision.
 - Raw protocol error messages are not returned through HTTP.
 - The isolated App Server home was never inspected.
 
+Those checks were necessary but insufficient. `readOnly` still permits
+filesystem reads by core command tools. The Java client accepted every App
+Server JSON message into a generic queue and rejected a command item only after
+`item/completed`; command-output deltas can arrive earlier. A prompt instruction
+not to use tools is not a structural boundary.
+
+No credential read was attempted. A later non-secret canary supplied the
+current documented restricted-read shape with only an empty proof directory as
+a readable root. Against exact binary `0.145.0`, two bounded `turn/start`
+attempts did not acknowledge or complete. No command ran and no denied canary
+appeared, but timeout cannot prove enforcement. The generated `0.145.0` schema
+also omits the documented restricted `access` field.
+
+The independent Spec Review therefore rejected the token-blind claim. The
+unsafe adapter, its configuration, tests, and proof-only Vite seam were removed
+from the retained branch rather than left as a dormant opt-in path.
+
 ## Cleanup
 
 The frontend and both backend runs were stopped. The isolated App Server
@@ -122,3 +145,6 @@ removed. Ports `4375`, `4386`, and `55456` were free afterward.
 The signed-out App Server home and temporary Java runtime were moved to macOS
 Trash, so that cleanup was recoverable. The live demo containers remained
 running on `enrola-demo`.
+
+The generated schema and non-secret canary files were also moved to Trash after
+the boundary review.

@@ -1,160 +1,153 @@
-# Managed ChatGPT generation design record
+# Managed ChatGPT generation decision record
 
 Date: 2026-07-30
-Status: proposed at Human Spec Gate
+Status: rejected after focused Spec Review
 Scope: local, single-operator Enrola prototype
 
 ## Gate decision
 
-Approve or reject this named design:
+Reject the current **Managed Codex App Server adapter** at installed
+`codex-cli 0.145.0`.
 
-> **Managed Codex App Server adapter** — the Java backend owns one local
-> `codex app-server` child, the App Server owns managed ChatGPT sign-in and the
-> complete credential lifecycle, and Enrola asks it for one closed
-> `ConversationModelGateway` proposal at a time.
+The decision is narrower than “App Server cannot generate Enrola messages.” It
+can, and did. The rejected claim is the conjunction the brief requires:
 
-Approval means this is the best justified direction for a later production
-implementation pass. It does not approve a merge, deployment, multi-user
-product, or release.
+> A real outbound is generated through the official local App Server **and**
+> Enrola can never receive, inspect, store, expose, or log a managed credential.
 
-The feasibility question is no longer hypothetical: the spike generated a real
-outbound through this exact path and rendered it in the existing browser
-conversation.
+Real generation passed. Structural token blindness did not.
 
-## Intended experience
+No private endpoint, OpenAI API key, direct bearer transport, or application
+token store was introduced as a workaround. The spike was removed after review.
 
-For the local operator:
+## What worked
 
-1. The credential-free deterministic demo remains the default.
-2. The operator explicitly selects Codex generation.
-3. If no managed account is connected, a local connection helper starts the
-   official App Server device-code flow.
-4. Enrola displays only the approval URL, one-time display code, and bounded
-   connection state.
-5. The operator approves at OpenAI.
-6. App Server reports connected; Enrola never receives an OAuth value.
-7. Importing or progressing a lead generates one warm outbound grounded only in
-   the supplied conversation facts.
-8. If account, quota, protocol, schema, or process state is unavailable, the
-   conversation does not advance and the UI says generation is unavailable.
+The official documented surface was enough to:
 
-The current spike proves steps 2–8 through a developer-only command-line login
-helper. A React connection screen is intentionally not part of this gate.
+1. spawn one local `codex app-server --stdio` child from Java;
+2. complete `initialize` / `initialized`;
+3. start managed `chatgptDeviceCode` login;
+4. let Isaac approve at OpenAI;
+5. observe `account/login/completed` and managed `chatgpt` account state;
+6. discover a model and supported reasoning effort;
+7. start an ephemeral, schema-constrained turn;
+8. return one proposal through `ConversationModelGateway`;
+9. render the generated outbound in the existing React conversation;
+10. preserve the separate deterministic evaluator;
+11. fail a fresh import with the existing 503 response after the owned App
+    Server process was stopped.
 
-## Architecture
+The visible real message was:
+
+> Hi Maya, thanks for your interest in the Diploma of Community Services. We
+> understand you’re changing careers while working full time and prefer evening
+> study. What would you most like to know about the course?
+
+This settles transport, managed login, subscription-backed generation, Java
+framing, the application attachment point, structured output, and process-dead
+transaction behavior.
+
+## The material failure
+
+App Server is a coding-agent runtime, not a tool-free text-completion endpoint.
+Its turns include built-in command tools.
+
+The spike used:
+
+- a `readOnly` sandbox;
+- `approvalPolicy: never`;
+- an empty dynamic-tool set;
+- disabled web search, MCP, apps, hooks, memories, remote plugins, and
+  multi-agent work;
+- developer instructions saying never to use tools;
+- rejection of unexpected item types at `item/completed`.
+
+That looks narrow but is not sufficient:
+
+1. `readOnly` prevents writes; its default access still permits filesystem
+   reads.
+2. Disabling optional integrations does not disable core command tools.
+3. Lead facts and prior messages are untrusted prompt input.
+4. A prompt-influenced command could attempt to read `HOME` or `CODEX_HOME`,
+   where App Server owns its managed account material.
+5. App Server streams command output to the Java host before the final
+   `item/completed`.
+6. Rejecting the item at completion is therefore too late to guarantee that
+   credential content never entered Enrola memory.
+
+No credential-reading reproduction was attempted. Doing that would itself
+violate the brief.
+
+## Why the documented restricted-read shape does not rescue this revision
+
+Current official App Server documentation describes the right kind of control:
+a `readOnly` turn can declare restricted access, curated platform defaults, and
+explicit `readableRoots`.
+
+The exact installed `0.145.0` generated schema does not advertise that `access`
+member. A non-secret canary supplied the documented shape with only an empty
+proof directory readable and a separate denied canary path. In two bounded
+attempts, `turn/start` neither acknowledged nor completed. No command ran and no
+denied canary appeared, but a timeout is not proof that a boundary is enforced.
+
+After the second same failure, the run stopped. Guessing a field works,
+depending on model obedience, or adding post-output filtering would all turn a
+hard invariant into hope.
+
+## Architecture judgment
+
+`ConversationModelGateway` remains the correct application attachment point:
 
 ```text
-React
-  |
-  | existing conversation HTTP contract
-  v
 LeadConversationService
-  |
-  +-- Conversation aggregate          state and send authority
-  +-- ConversationEvaluator           separate and independent
-  |
-  `-- ConversationModelGateway
-        |
-        +-- local deterministic adapter     default
-        |
-        `-- Codex App Server adapter        explicit opt-in
-              |
-              | stdio JSONL, exact v2 schema
-              v
-          codex app-server 0.145.0
-              |
-              `-- managed ChatGPT account owned by Codex
+    -> ConversationModelGateway
+        -> future compliant generator adapter
 ```
 
-The attachment point is `ConversationModelGateway` and nothing else. The
-aggregate, application service, controllers, persistence, and React
-conversation contract do not know that Codex exists. The separate
-`ConversationEvaluator` still runs after an already-sent outbound and retains
-no generation authority.
+Nothing learned in the proof requires changing the aggregate, application
+service, HTTP layer, persistence, or evaluator boundary. The application should
+still choose the only legal purpose, while the model returns a bounded
+interpretation and draft.
 
-## Authority and trust
+The rejected part is the local security boundary around the App Server turn,
+not the ports-and-adapters placement.
 
-- The aggregate still owns consent, STOP, legal status, booking movement, and
-  send eligibility.
-- The application still decides which purpose is legal before asking the
-  model.
-- The model returns data, not a command.
-- The output schema permits exactly one requested purpose and two bounded text
-  fields.
-- The adapter validates the parsed result again before returning it.
-- Any tool-like item, model reroute, invalid JSON, invalid schema, empty result,
-  timeout, account failure, rate-limit state, or child-process exit fails the
-  proposal.
-- No generation error changes domain state or silently selects another
-  generator.
+## Configuration judgment
 
-## Configuration surface
-
-The public clone remains deterministic:
+If a future exact binary proves restricted read enforcement, the smallest
+honest selection surface remains:
 
 ```text
-ENROLA_GENERATION_PROVIDER=local   # default
+ENROLA_GENERATION_PROVIDER=local   # credential-free default
+ENROLA_GENERATION_PROVIDER=codex   # explicit opt-in only after a new gate
 ```
 
-Codex is explicit:
+The future adapter would also pin the exact CLI version and accept only
+path-valued command/home configuration. It must not add an API-key, bearer,
+external-token, or private ChatGPT URL path.
 
-```text
-ENROLA_GENERATION_PROVIDER=codex
-ENROLA_CODEX_COMMAND=/absolute/path/to/codex
-ENROLA_CODEX_HOME=/path/owned/by/codex
-ENROLA_CODEX_EXPECTED_VERSION=0.145.0
-```
+That configuration is **not retained now**. The repository has only the
+deterministic local generator, so a public clone remains truthful and working.
 
-Optional model and effort overrides are validated against `model/list`:
+## Fallback judgment
 
-```text
-ENROLA_CODEX_MODEL=
-ENROLA_CODEX_EFFORT=
-```
+If a compliant Codex adapter is approved later, explicit Codex selection must
+fail closed:
 
-`ENROLA_CODEX_HOME` is a path, not a credential. App Server owns everything
-inside it; Enrola does not inspect that directory. Omitting it lets Codex use
-its normal local home.
+- no signed-in managed account → 503;
+- quota reached → 503;
+- unsupported binary/model/effort → 503;
+- timeout, invalid JSON, schema violation, reroute, tool attempt, or dead
+  process → 503;
+- transaction rolls back;
+- no deterministic fallback.
 
-Request and turn timeouts are backend properties (`10s` and `90s` in the
-spike), not secrets.
+The real process-dead proof established that behavior. It is preserved as
+design evidence, not executable configuration.
 
-There is deliberately no `OPENAI_API_KEY`, OAuth-token, authorization-header,
-external-token, or private ChatGPT URL configuration.
+## Prompt and output judgment
 
-## Login design
-
-The supported flow is only:
-
-1. spawn and initialize App Server;
-2. `account/login/start` with `chatgptDeviceCode`;
-3. surface the response's display-safe approval URL and one-time code;
-4. wait for the matching `account/login/completed`;
-5. confirm a `chatgpt` account through `account/read`;
-6. expose only connected, pending, expired/cancelled, or unavailable state to
-   Enrola;
-7. use `account/logout` for explicit sign-out.
-
-Codex persists and refreshes its managed credential. Enrola does not implement
-an exchange, refresh, token parser, token store, or bearer transport.
-
-The spike's command-line helper is proof machinery. A later Build may give the
-local developer a React connection surface, but that surface must preserve the
-same response boundary and add explicit cancellation/expiry presentation.
-
-## Generation request
-
-Before each proposal, the adapter:
-
-1. verifies the exact CLI version;
-2. initializes the long-lived App Server if needed;
-3. confirms a managed `chatgpt` account;
-4. reads current account rate-limit state;
-5. discovers and validates the selected model and effort;
-6. starts one ephemeral read-only thread;
-7. starts one turn with tools and integrations disabled.
-
-The application JSON contains only:
+The spike's proposed application JSON was appropriately small:
 
 ```json
 {
@@ -179,10 +172,10 @@ The application JSON contains only:
 }
 ```
 
-It excludes internal IDs, provider receipts, evaluations, prompt internals, and
-all account information.
+It excluded internal IDs, provider receipts, evaluations, account information,
+and prompt internals.
 
-The strict result is:
+The closed result shape also remains appropriate:
 
 ```json
 {
@@ -192,159 +185,92 @@ The strict result is:
 }
 ```
 
-`suggestedPurpose` is an enum containing only the purpose already selected by
-the application. The prompt asks for one concise, warm SMS, at most one
-question, and no invented price, date, schedule, promise, availability, or
-enrolment status.
+`suggestedPurpose` permits only the purpose already selected by Java. This
+protects workflow authority, but it cannot protect the App Server credential
+store from its own core tools.
 
-The adapter maps outbound counts to the existing closed purposes, including
-`COMPLETE_BOOKING` after an existing offer. That keeps the adapter compatible
-with the separately progressing seven-message completion work without coupling
-the quests.
+## Clean transition after rejection
 
-## Lifecycle and concurrency
+Classification: **TRANSITION**.
 
-One Java backend owns one long-lived App Server child:
+The first review target contained a working feasibility spike. Once review
+showed that it breached the required structural boundary, the final Spec branch
+removed:
 
-- access is serialized for this single-operator prototype;
-- each proposal gets an ephemeral thread;
-- stdout is parsed as JSONL;
-- stderr is discarded rather than copied into application logs;
-- shutdown closes stdin, waits briefly, then terminates only the owned child;
-- a dead child makes the client unavailable until backend restart;
-- there is no automatic respawn.
-
-This is proportionate to the gate. Production supervision, concurrency, queue
-policy, and per-user account isolation are not hidden inside the spike.
-
-## Failure and fallback contract
-
-When Codex is selected, all of these yield the existing HTTP 503 body
-`conversation generation is unavailable`:
-
-- App Server cannot start or is the wrong version;
-- no managed ChatGPT account is connected;
-- current account limits are reached;
-- configured model or effort is unavailable;
-- initialization or a request times out;
-- the child process exits;
-- App Server rejects or reroutes the turn;
-- the turn attempts a tool-like item;
-- the result is missing, malformed, or outside the schema.
-
-The transaction rolls back. There is no invented send, partial conversation, or
-deterministic fallback.
-
-The local generator remains a separately selected adapter, not a compatibility
-wrapper. To return to fixtures, the operator changes configuration and restarts
-the backend knowingly.
-
-## Clean-transition contract
-
-Classification: **TRANSITION**. The selection boundary reshapes the current
-single deterministic bean into two explicit adapters.
-
-### Add
-
-- App Server client and managed-login proof helper;
-- Codex `ConversationModelGateway` adapter;
+- the App Server client;
+- the Codex `ConversationModelGateway` adapter;
+- the managed-login proof helper;
+- provider configuration;
 - focused adapter tests;
-- research, proof, and gate records.
+- the proof-only Vite proxy override.
 
-### Modify
+The retained change is documentation only:
 
-- make the deterministic gateway conditional while preserving it as default;
-- add the explicit generation configuration surface;
-- allow the Vite development proxy target to be overridden for isolated proof;
-- correct repository documentation that previously said no real generator
-  existed.
+- official research, with documented / observed / inferred labels;
+- the real generation and failure evidence;
+- the focused review;
+- this rejection record and standalone gate.
 
-### Delete
+There is no wrapper, dormant provider, token-shaped DTO, API-key path, private
+endpoint, stale command, or frontend product change.
 
-- nothing. The deterministic adapter is an intentional supported default, not
-  legacy residue.
+## What would justify a new Spec
 
-### Residue checks
+A later attempt may reopen this only when all of these are true:
 
-- no private ChatGPT endpoint;
-- no OpenAI API-key path;
-- no OAuth access/refresh/ID-token DTO or persistence;
-- no domain, application-service, controller, HTTP-contract, or migration
-  dependency on Codex;
-- no duplicate evaluator path;
-- no automatic fallback or provider wrapper;
-- no proof-only frontend product redesign.
+1. an exact installed App Server version generates a schema that includes the
+   documented restricted read-access shape;
+2. the turn has an empty, purpose-owned working directory;
+3. the effective readable roots exclude the repository, user home, App Server
+   credential store, and every other application path;
+4. non-secret canaries prove an allowed read succeeds and denied reads fail
+   before any denied content reaches Java;
+5. command-output notifications are treated as a terminal failure without
+   storing their payload;
+6. managed login, one real browser message, process-dead behavior, and the
+   existing regression suite pass again at that exact version.
 
-## Frontend change
+If the official surface cannot enforce that boundary, the answer remains no.
+An OS wrapper, private endpoint, API key, token copy, encrypted Enrola store, or
+model-instruction-only promise is not an acceptable substitute.
 
-The approved frontend was not redesigned. `vite.config.ts` now accepts
-`ENROLA_BACKEND_URL` for the development proxy and retains
-`http://127.0.0.1:4186` as its default.
+## Proof and review
 
-That small proof-only seam was necessary to run the quest frontend on `4375`
-against the quest backend on `4386` without touching the live demo on `4186`.
-No React component, style, product copy, conversation state, or HTTP contract
-changed.
+- [Research record](../evidence/codex-signin/research.md)
+- [Observed proof run](../evidence/codex-signin/proof-run.md)
+- Focused Spec Review: review target `fc7b34c` found the token-read path
+  material; final reconciliation is recorded beside this Spec.
 
-## Proof summary
+Verification before review:
 
-The observed proof:
+- working spike backend: 13 tests passed;
+- frontend production build and 3 tests passed;
+- maintained deterministic browser journey passed at desktop and phone widths;
+- real App Server generation and process-dead failure passed.
 
-- completed managed sign-in through App Server;
-- generated a real first outbound through Java;
-- rendered it in the actual Enrola browser conversation;
-- preserved the separate deterministic evaluator;
-- stopped the owned App Server child;
-- visibly failed a fresh import with the generic unavailable result;
-- wrote no failed conversation and performed no fallback;
-- passed 13 backend tests;
-- passed the frontend production build and 3 tests;
-- passed the maintained deterministic browser journey at desktop and phone
-  widths;
-- signed out and removed the isolated runtime.
-
-Full evidence:
-
-- [Research](../evidence/codex-signin/research.md)
-- [Proof run](../evidence/codex-signin/proof-run.md)
-
-## Alternatives rejected
-
-- **OpenAI Platform API** — fails the subscription-meter and token-ownership
-  brief.
-- **Private ChatGPT backend** — undocumented, explicitly forbidden, and would
-  require an Enrola-owned bearer path.
-- **Voyager Shell transport** — useful interaction precedent, wrong credential
-  boundary.
-- **Per-conversation App Server process** — repeats lifecycle and initialization
-  without improving the single-account boundary.
-- **Silent deterministic fallback** — conceals failure and makes model proof
-  dishonest.
-- **Model-selected purpose** — gives a generator authority already owned by the
-  application and aggregate.
-- **Generation plus evaluation in one turn** — destroys the independent
-  evaluator boundary.
+Final retained branch verification returns to the base suite because the unsafe
+adapter and its two tests are deleted.
 
 ## Honest limits
 
-- The spike proves a local single-operator design, not multi-user identity or
-  account isolation. That cannot change whether the named local design is
-  feasible.
-- It proves one successful real message, not tone calibration across a corpus.
-  Calibration belongs to a later Build/Test decision and cannot invalidate the
-  transport or token boundary.
-- It did not exhaust real subscription quota or expire a live login. Official
-  rate-limit fields and account preflight are implemented, while the real
-  process-dead path proves the common fail-closed transaction behavior.
-- It does not prove production supervision, scale, retries, or deployment.
-  Those are explicitly outside this local prototype gate.
-- It does not add a React login screen. The Java helper proves the official
-  flow; productizing that interaction is a later approved implementation
-  choice.
-- Current plan inclusion and App Server protocol may change. A later Build must
-  reverify official terms and deliberately update the exact supported CLI
-  version.
+- No credential access was reproduced. That is a deliberate safety boundary,
+  not evidence that the path is safe.
+- The current documentation suggests a future official solution, but installed
+  `0.145.0` did not prove it. Version drift can change a later decision only
+  after exact schema and canary evidence.
+- One real message does not establish tone calibration. That question is
+  downstream of the rejected security boundary.
+- Multi-user identity, production supervision, scale, deployment, and real
+  delivery remain out of scope. None is needed to reject this exact design.
 
-None of these gaps requires a private endpoint, an Enrola token path, or a
-different attachment point. They therefore cannot change the decision at this
-gate.
+## Human Spec Gate
+
+The recommendation is **reject and stop**.
+
+Do not proceed to Build, PR, merge, release, or deployment from this spike.
+Approve only the recorded conclusion:
+
+> Official managed ChatGPT login and real generation work, but the exact
+> installed App Server does not prove Enrola's stricter token-blind invariant.
+> The unsafe adapter is removed. A future exact-version attempt must prove
+> restricted reads before it can return to this gate.

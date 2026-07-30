@@ -22,18 +22,16 @@ LeadConversationService  <---- transaction boundary
   |      booking progress, terminal-state rejection
   |
   +--> ConversationRepository ----> JdbcConversationRepository ----> PostgreSQL
-  +--> ConversationModelGateway -+-> deterministic local adapter (default)
-  |                              `-> Codex App Server adapter (opt-in)
+  +--> ConversationModelGateway --> LocalDemoScenario
   +--> ConversationEvaluator -----> deterministic local evaluator
   +--> OutboundMessagePort --------> deterministic local sender
   `--> IdentifierSource / Clock ---> deterministic local fixtures
 ```
 
 The Vite development server listens on port `4175` and proxies `/api` to Spring
-Boot on port `4186` by default. `ENROLA_BACKEND_URL` may override only that
-development proxy target for an isolated proof. The quickstart reaches
-PostgreSQL over its Docker network; the test suite uses a dynamic Testcontainers
-port. Application code sees only the configured JDBC connection string.
+Boot on port `4186`. The quickstart reaches PostgreSQL over its Docker network;
+the test suite uses a dynamic Testcontainers port. Application code sees only
+the configured JDBC connection string.
 
 ## Ownership
 
@@ -68,10 +66,6 @@ quality unavailable until a later successful evaluation appends a new snapshot.
 - Flyway owns the database schema.
 - Local-demo adapters provide deterministic lead facts, replies, message
   proposals, evaluator results, identifiers, and delivery.
-- The proposed Codex adapter supplies only message proposals. It owns one local
-  App Server child while Codex owns managed ChatGPT account state and
-  credentials. No domain, workflow, persistence, evaluator, or HTTP type
-  depends on Codex.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable.
 
@@ -86,19 +80,15 @@ is hand-checked against that contract and covered by focused tests.
 Local-demo fixture routes are active only under the `local-demo` Spring profile.
 They are test instruments, not proposed production interfaces.
 
-## Generation selection
-
-`ENROLA_GENERATION_PROVIDER=local` is the default and needs no ChatGPT account.
-`ENROLA_GENERATION_PROVIDER=codex` selects the Human-Spec-Gate adapter. When the
-opt-in adapter is unavailable, the existing dependency error reaches HTTP and
-the transaction rolls back; there is no silent deterministic fallback.
-
-The exact design and real proof are recorded in
-[`docs/spec/codex-signin.md`](spec/codex-signin.md).
-
 ## Deliberate limits
 
-The App Server spike proves one local single-operator generation path and its
-process-dead failure behavior. It does not prove calibration, multi-user
-identity or account isolation, production supervision, deployment, retries,
-scale, or delivery. Evaluation and sending remain local deterministic adapters.
+The current adapters are local and deterministic. The architecture leaves
+interfaces where real generation, evaluation, and delivery could later attach,
+but this repository makes no claim that those integrations, their quality, or
+their operational behavior have been built or proved.
+
+The separately recorded
+[Codex App Server feasibility gate](spec/codex-signin.md) generated a real
+message but rejected the integration because the exact installed binary could
+not enforce the required token-blind read boundary. Its spike was removed; no
+dormant provider or configuration path remains.
