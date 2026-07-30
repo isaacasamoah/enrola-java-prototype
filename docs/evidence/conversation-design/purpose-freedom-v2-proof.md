@@ -125,7 +125,7 @@ Judge observation: the response directly addresses the question, avoids inventin
 
 ## Live journey 6 — aggregate end-stop
 
-The harness used domain-owned setup messages to place the aggregate at 11 sent outbounds, then returned to the real App Server boundary. Java exposed only `CLOSE_CONVERSATION`; Codex generated the twelfth outbound, Java persisted terminal `CLOSED`, and the legal set became empty.
+The harness used domain-owned setup messages to place the aggregate at 11 sent outbounds, then returned to the real App Server boundary. Java exposed only `CLOSE_CONVERSATION`; Codex generated the twelfth outbound, the aggregate recorded terminal `CLOSED`, and the legal set became empty.
 
 > **Lead:** Please continue.
 >
@@ -167,4 +167,4 @@ The three owning deterministic source files are also unchanged from `origin/main
 
 The proof uses a synthetic AI for Beginners record with only the course name and authoritative meeting URL. That intentionally forces honest uncertainty for course coverage, coding fit, and other-course questions. It does not calibrate the same-model judge, prove model independence, exercise a real SMS provider, or change the accepted single-operator App Server boundary.
 
-The end-stop setup uses domain-owned sent/reply pairs rather than consuming quota to make a model wander for 11 turns. The twelfth turn itself is real model behavior; the aggregate, controller projection, and persistence constraints remain the authority for the cap.
+The end-stop setup uses domain-owned sent/reply pairs rather than consuming quota to make a model wander for 11 turns. The twelfth turn itself is real model behavior; the aggregate and controller projection remain the authority for what this focused proof claims. Flyway V5 admits the terminal purpose through the generic repository mapping, but this change does not claim a focused persisted-and-restarted `CLOSED` journey.
