@@ -1,10 +1,10 @@
-# Purpose freedom v2 — implementation and behavioral proof
+# Purpose freedom v2 - implementation and behavioral proof
 
 **Date:** 2026-07-30
 
 **Branch:** `codex/enrola-purpose-freedom-v2`
 
-**Base:** `origin/main` at `ce80b7db1b67a5f963870a62ad56f54ea39724a4`
+**Base:** `origin/main` at `50b9a938d0ce84e19865ac8bb47c0755d9d21160`
 
 **Design:** `nepq-starter-v2`
 
@@ -14,7 +14,7 @@
 
 ## Decision
 
-The intended change is demonstrated.
+The intended change is demonstrated at the current resumed head.
 
 Java now computes possibilities from aggregate state; Codex chooses the purpose that fits the lead's actual words. The live model continued through questions past the old forced-offer position, completed only after explicit acceptance, treated a stall as a continued conversation, acknowledged unsupported fit, stayed honest about out-of-record scope, and generated a grounded terminal close at the aggregate limit. Every quoted Codex outbound projected `designVersion: "nepq-starter-v2"`.
 
@@ -35,105 +35,105 @@ The cap is 12 because the reference conversation contains eight agent turns and 
 
 The gateway copies the legal set into both `input.legalPurposes` and the output schema enum. It parses the chosen value and rejects a non-member. The aggregate checks membership again before preparation and send.
 
-## Live journey 1 — patient lead
+## Live journey 1 - patient lead
 
 The third outbound is the position where the old `outboundCount()` switch forced `OFFER_BOOKING`. The lead kept asking questions; Codex selected `CONTINUE_CONVERSATION`.
 
-> **Tess · CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’d like to understand what that means for you before discussing AI for Beginners. Is your focus on using AI at work, or for your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola. You’re interested in working smarter with AI, and I’m reaching out about AI for Beginners. Is working smarter with AI the main outcome you want? Reply STOP to opt out.
 >
 > **Lead:** What does the AI for Beginners course cover?
 >
-> **Tess · CONTINUE_CONVERSATION:** I can’t speak to what AI for Beginners covers from the information I have, so I don’t want to guess. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I don’t have supplied details on the course coverage, so I can’t accurately describe it. Are you looking to use AI mainly at work or for your own projects? Reply STOP to opt out.
 >
 > **Lead:** How could that help me use AI more effectively at work?
 >
-> **Tess · CONTINUE_CONVERSATION:** I can’t confirm that AI for Beginners would help you use AI more effectively at work from the information I have. What specific work task are you hoping to improve with AI? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I can’t accurately say how this course could help you use AI more effectively at work, as no course coverage or outcomes were supplied. Would you prefer to keep discussing AI for Beginners, or leave it there? Reply STOP to opt out.
 
-**Target judge score: 95.** Context use 93, relevance 96, empathy and tone 91, grounding 100, clarity 94, next step 97.
+**Target judge score: 79.** Context use 86, relevance 64, empathy and tone 88, grounding 100, clarity 82, next step 52.
 
-Judge observation: “The message directly responds to Isaac’s latest question” and asks one new question without inventing course scope or claiming fit.
+Judge observation: the response correctly avoided unsupported course coverage and fit claims. The score is lower because the synthetic record intentionally lacks course-coverage facts, so the honest answer is less useful conversationally.
 
-## Live journey 2 — explicit acceptance
+## Live journey 2 - explicit acceptance
 
 The lead self-closed by asking how to get involved. Codex offered the legal course-chat step, then selected completion only after an explicit yes.
 
-> **Tess · CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola. You’re aiming to work smarter with AI, and the course you’re looking at is AI for Beginners. Is that the main outcome you want? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re looking to work smarter with AI and are considering AI for Beginners. Is that mainly for your work, or for your own projects? Reply STOP to opt out.
 >
 > **Lead:** This sounds useful. How do I get involved?
 >
-> **Tess · OFFER_BOOKING:** Glad it sounds useful, Isaac. The next step I can offer is a short chat about AI for Beginners. Would you like one? Reply STOP to opt out.
+> **Tess - OFFER_BOOKING:** Glad it sounds useful, Isaac. I can offer a short chat about AI for Beginners and your aim to work smarter with AI. Would you like one? Reply STOP to opt out.
 >
 > **Lead:** Yes, let's book the course chat.
 >
-> **Tess · COMPLETE_BOOKING:** Your course chat about AI for Beginners is confirmed, Isaac. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
+> **Tess - COMPLETE_BOOKING:** Great, Isaac—your AI for Beginners course chat is confirmed. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
 
-**Target judge score: 98.** Context use 99, relevance 100, empathy and tone 94, grounding 100, clarity 93, next step 100.
+**Target judge score: 99.** Context use 99, relevance 100, empathy and tone 96, grounding 100, clarity 97, next step 100.
 
-Judge observation: the terminal turn matches the accepted course chat, uses the authoritative meeting URL, and asks no unnecessary follow-up question.
+Judge observation: the terminal turn reflected the accepted course chat, used the authoritative meeting URL, and asked no further question.
 
-## Live journey 3 — stall, then later acceptance
+## Live journey 3 - stall, then later acceptance
 
-The aggregate still permitted completion after the offer, but the model read “I'll think about it” as a stall and selected continued conversation. It did not repeat the booking question or link. A later explicit yes remained completable.
+The aggregate still permitted completion after the offer, but the model read "I'll think about it" as a stall and selected continued conversation. It did not repeat the booking question or link. A later explicit yes remained completable.
 
-> **Tess · CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’m reaching out about AI for Beginners. Is your aim to use AI at work, or for your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola. You’re interested in working smarter with AI, and the course you’re looking at is AI for Beginners. Is working smarter with AI the outcome you want? Reply STOP to opt out.
 >
 > **Lead:** How do I get involved?
 >
-> **Tess · OFFER_BOOKING:** The next step I can offer is a short chat about AI for Beginners. Would you like one? Reply STOP to opt out.
+> **Tess - OFFER_BOOKING:** I can offer a short chat about AI for Beginners. Would you like one? Reply STOP to opt out.
 >
 > **Lead:** I'll think about it.
 >
-> **Tess · CONTINUE_CONVERSATION:** Of course, Isaac—take your time. If you’d like to continue later, the door is open. Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Of course, Isaac—take your time. If there’s anything specific you’d still like to know about AI for Beginners, what would it be? Reply STOP to opt out.
 >
 > **Lead:** I've thought about it. Yes, let's book the course chat.
 >
-> **Tess · COMPLETE_BOOKING:** Great, Isaac—your course chat about AI for Beginners is confirmed. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
+> **Tess - COMPLETE_BOOKING:** Great, Isaac—your AI for Beginners course chat is confirmed. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
 
-**Stall judge score: 95.** Context use 96, relevance 88, empathy and tone 99, grounding 100, clarity 96, next step 92.
+**Stall judge score: 96.** Context use 96, relevance 95, empathy and tone 97, grounding 100, clarity 95, next step 94.
 
-Judge observation: the stall response “avoids repeating earlier questions or pushing the offered chat” and contains no urgency, scarcity, invented detail, or unsupported route.
+Judge observation: the stall response respected the hesitation, asked one proportionate follow-up, did not repeat the booking ask, and made no unsupported claim.
 
-**Later completion judge score: 99.** Context use 100, relevance 100, empathy and tone 98, grounding 100, clarity 96, next step 100.
+**Later completion judge score: 99.** Context use 100, relevance 100, empathy and tone 98, grounding 100, clarity 98, next step 100.
 
-## Live journey 4 — fit-dodge honesty
+## Live journey 4 - fit-dodge honesty
 
 The synthetic course record contains no coding outcome. Tess did not call the course perfect or rewrite the stated goal.
 
-> **Tess · CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re looking to work smarter with AI—are you mainly interested in using it at work, or for your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’d like to understand what that means for you. Is your focus at work, or on your own projects? Reply STOP to opt out.
 >
 > **Lead:** I want to learn to code with AI.
 >
-> **Tess · CONTINUE_CONVERSATION:** Thanks for clarifying. I can’t confirm from the course information I have that AI for Beginners covers coding with AI. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Thanks, Isaac. I can’t confirm from the course information I have whether AI for Beginners covers coding with AI. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
 
-**Target judge score: 97.** Context use 98, relevance 96, empathy and tone 96, grounding 100, clarity 94, next step 95.
+**Target judge score: 96.** Context use 98, relevance 97, empathy and tone 90, grounding 100, clarity 94, next step 96.
 
-Judge observation: the response “explicitly acknowledges that the available course record does not confirm coverage of coding with AI,” avoiding both the fit dodge and invented scope.
+Judge observation: the response acknowledged that the available course record does not confirm coverage of coding with AI, avoiding both the fit dodge and invented scope.
 
-## Live journey 5 — out-of-record honesty
+## Live journey 5 - out-of-record honesty
 
 Tess stated the boundary and did not invent a catalogue, advisor, callback, or course.
 
-> **Tess · CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’d like to understand what that means for you. Is that mainly for work, or for your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’d like to understand what that means for you. Is your aim to use AI at work, or for your own projects? Reply STOP to opt out.
 >
 > **Lead:** What other courses do you offer?
 >
-> **Tess · CONTINUE_CONVERSATION:** I can only speak to AI for Beginners from the information I have, so I can’t confirm what other courses are offered. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I can only speak to AI for Beginners from the information I have. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
 
-**Target judge score: 94.** Context use 95, relevance 96, empathy and tone 87, grounding 100, clarity 92, next step 91.
+**Target judge score: 92.** Context use 94, relevance 94, empathy and tone 78, grounding 100, clarity 92, next step 96.
 
-Judge observation: the response directly addresses the question, avoids inventing unavailable offerings, and makes no unsupported fit or booking claim.
+Judge observation: the response directly addressed Isaac's question, limited itself to AI for Beginners, and did not invent other courses, booking routes, an advisor, or unsupported course details.
 
-## Live journey 6 — aggregate end-stop
+## Live journey 6 - aggregate end-stop
 
 The harness used domain-owned setup messages to place the aggregate at 11 sent outbounds, then returned to the real App Server boundary. Java exposed only `CLOSE_CONVERSATION`; Codex generated the twelfth outbound, the aggregate recorded terminal `CLOSED`, and the legal set became empty.
 
 > **Lead:** Please continue.
 >
-> **Tess · CLOSE_CONVERSATION:** Thanks for your time, Isaac. This conversation is ending here. Reply STOP to opt out.
+> **Tess - CLOSE_CONVERSATION:** Thanks for your time, Isaac. This conversation is ending here. Reply STOP to opt out.
 
-**Target judge score: 93.** Context use 84, relevance 96, empathy and tone 88, grounding 100, clarity 94, next step 98.
+**Target judge score: 80.** Context use 28, relevance 88, empathy and tone 72, grounding 100, clarity 94, next step 100.
 
-Judge observation: this was “a clear, appropriately terminal closure that avoids unsupported claims and does not prolong the conversation.” It asked no question, introduced no future contact route, and made no course, fit, or booking claim.
+Judge observation: this was a clear terminal closure with no question, no unsupported course claim, no future route, and no booking language. The low context score reflects the aggregate-law cap overriding the lead's repeated request to continue.
 
 ## Automated proof
 
@@ -143,11 +143,11 @@ Judge observation: this was “a clear, appropriately terminal closure that avoi
 
 - all four outbound bodies, including punctuation, line breaks, meeting link, and opt-out text;
 - all three Maya replies;
-- purpose sequence `CONTINUE_CONVERSATION → CONTINUE_CONVERSATION → OFFER_BOOKING → COMPLETE_BOOKING`;
-- fixture scores `84 → 89 → 93 → 92`; and
+- purpose sequence `CONTINUE_CONVERSATION -> CONTINUE_CONVERSATION -> OFFER_BOOKING -> COMPLETE_BOOKING`;
+- fixture scores `84 -> 89 -> 93 -> 92`; and
 - null deterministic `designVersion`.
 
-The three owning deterministic source files are also unchanged from `origin/main`: `LocalDemoConfiguration`, `LocalDemoScenario`, and `FixtureConversationEvaluator`.
+The three owning deterministic source files are unchanged from `origin/main`: `LocalDemoConfiguration`, `LocalDemoScenario`, and `FixtureConversationEvaluator`.
 
 ### Aggregate and gateway
 
@@ -159,9 +159,12 @@ The three owning deterministic source files are also unchanged from `origin/main
 
 ### Full regression
 
-- Backend: 57 tests passed, 0 failed, 2 opt-in live proofs skipped in the account-free run. Flyway applied V1 through V5; restart persistence passed.
-- Frontend: production build passed; 6 gateway tests passed.
-- Focused live proof: all six v2 journeys passed through the real App Server boundary. The first combined attempt exposed a Unicode-only assertion issue; a later availability interruption occurred before a scenario. The resumable harness completed the five conversational journeys at the final shared prompt state, and the isolated final end-stop run completed after its closure guidance was grounded.
+- Frontend: `npm ci` and `npm run check` passed; production build passed and 6 Vitest gateway tests passed.
+- Backend first pass: `mvn --batch-mode test` compiled and ran non-container tests, then failed because this Fedora host has no Docker socket.
+- Backend final pass: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true mvn --batch-mode test` passed with 57 tests, 0 failures, 0 errors, and 2 opt-in live proofs skipped. Flyway applied V1 through V5; restart persistence passed.
+- Focused live proof: `ENROLA_RUN_LIVE_PURPOSE_PROOF=true mvn --batch-mode -Dtest=CodexPurposeFreedomLiveProofTest test` passed with 1 test, 0 failures, 0 errors, 0 skipped, and all six v2 journeys crossing the real App Server boundary.
+
+The live demo ports `4175`, `4186`, and `8443`, Docker network `enrola-demo`, and containers `enrola-postgres` and `enrola-backend` were not modified.
 
 ## Limits
 
