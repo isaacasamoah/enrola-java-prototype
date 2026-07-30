@@ -2,9 +2,11 @@ package com.enrola.conversation.adapter.out.persistence;
 
 import com.enrola.conversation.application.ConversationRepository;
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.EvaluationSnapshot;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
+import com.enrola.conversation.domain.PreSendRuleFailure;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -67,6 +69,7 @@ public class JdbcConversationRepository implements ConversationRepository {
                 .query(this::mapConversationRow)
                 .optional();
         return row.map(value -> value.restore(
+                loadCourseFacts(value.leadId()),
                 loadMessages(conversationId),
                 loadEvaluations(conversationId)
         ));
@@ -84,10 +87,27 @@ public class JdbcConversationRepository implements ConversationRepository {
                 .param("id", lead.id())
                 .param("externalLeadId", lead.externalLeadId())
                 .param("name", lead.name())
-                .param("course", lead.course())
+                .param("course", lead.course().name())
                 .param("situation", lead.situation())
                 .param("studyPreference", lead.studyPreference())
                 .update();
+
+        int factOrder = 1;
+        for (CourseRecord.ConstrainedFact fact : lead.course().constrainedFacts()) {
+            jdbc.sql("""
+                            insert into course_constrained_fact (
+                                lead_id, fact_order, fact_id, fact_type, fact_value
+                            ) values (
+                                :leadId, :factOrder, :factId, :factType, :factValue
+                            )
+                            """)
+                    .param("leadId", lead.id())
+                    .param("factOrder", factOrder++)
+                    .param("factId", fact.id())
+                    .param("factType", fact.type().name())
+                    .param("factValue", fact.value())
+                    .update();
+        }
 
         jdbc.sql("""
                         insert into conversation (
@@ -163,7 +183,7 @@ public class JdbcConversationRepository implements ConversationRepository {
         List<Message> messages = conversation.messages();
         for (int index = 0; index < messages.size(); index++) {
             Message message = messages.get(index);
-            jdbc.sql("""
+            int inserted = jdbc.sql("""
                             insert into message (
                                 id, conversation_id, sequence_no, direction, body,
                                 delivery_status, send_mode, provider_receipt, outbound_purpose, occurred_at
@@ -186,6 +206,24 @@ public class JdbcConversationRepository implements ConversationRepository {
                             : message.outboundPurpose().name())
                     .param("occurredAt", dbTime(message.occurredAt()))
                     .update();
+            if (inserted == 0) {
+                continue;
+            }
+            int failureOrder = 1;
+            for (PreSendRuleFailure failure : message.refusalReasons()) {
+                jdbc.sql("""
+                                insert into pre_send_rule_failure (
+                                    message_id, failure_order, code, detail
+                                ) values (
+                                    :messageId, :failureOrder, :code, :detail
+                                )
+                                """)
+                        .param("messageId", message.id())
+                        .param("failureOrder", failureOrder++)
+                        .param("code", failure.code().name())
+                        .param("detail", failure.detail())
+                        .update();
+            }
         }
     }
 
@@ -252,7 +290,39 @@ public class JdbcConversationRepository implements ConversationRepository {
                         nullableSendMode(resultSet.getString("send_mode")),
                         resultSet.getString("provider_receipt"),
                         nullableOutboundPurpose(resultSet.getString("outbound_purpose")),
+                        loadPreSendRuleFailures(resultSet.getString("id")),
                         readInstant(resultSet, "occurred_at")
+                ))
+                .list();
+    }
+
+    private List<PreSendRuleFailure> loadPreSendRuleFailures(String messageId) {
+        return jdbc.sql("""
+                        select code, detail
+                          from pre_send_rule_failure
+                         where message_id = :messageId
+                         order by failure_order
+                        """)
+                .param("messageId", messageId)
+                .query((resultSet, rowNumber) -> new PreSendRuleFailure(
+                        PreSendRuleFailure.Code.valueOf(resultSet.getString("code")),
+                        resultSet.getString("detail")
+                ))
+                .list();
+    }
+
+    private List<CourseRecord.ConstrainedFact> loadCourseFacts(String leadId) {
+        return jdbc.sql("""
+                        select fact_id, fact_type, fact_value
+                          from course_constrained_fact
+                         where lead_id = :leadId
+                         order by fact_order
+                        """)
+                .param("leadId", leadId)
+                .query((resultSet, rowNumber) -> new CourseRecord.ConstrainedFact(
+                        resultSet.getString("fact_id"),
+                        CourseRecord.Type.valueOf(resultSet.getString("fact_type")),
+                        resultSet.getString("fact_value")
                 ))
                 .list();
     }
@@ -308,14 +378,12 @@ public class JdbcConversationRepository implements ConversationRepository {
                 Conversation.QualityStatus.valueOf(resultSet.getString("quality_status")),
                 readInstant(resultSet, "created_at"),
                 readInstant(resultSet, "updated_at"),
-                new Lead(
-                        resultSet.getString("lead_id"),
-                        resultSet.getString("external_lead_id"),
-                        resultSet.getString("name"),
-                        resultSet.getString("course"),
-                        resultSet.getString("situation"),
-                        resultSet.getString("study_preference")
-                ),
+                resultSet.getString("lead_id"),
+                resultSet.getString("external_lead_id"),
+                resultSet.getString("name"),
+                resultSet.getString("course"),
+                resultSet.getString("situation"),
+                resultSet.getString("study_preference"),
                 Conversation.BookingStatus.valueOf(resultSet.getString("booking_status")),
                 readInstant(resultSet, "booking_completed_at")
         );
@@ -347,17 +415,30 @@ public class JdbcConversationRepository implements ConversationRepository {
             Conversation.QualityStatus qualityStatus,
             Instant createdAt,
             Instant updatedAt,
-            Lead lead,
+            String leadId,
+            String externalLeadId,
+            String leadName,
+            String courseName,
+            String situation,
+            String studyPreference,
             Conversation.BookingStatus bookingStatus,
             Instant bookingCompletedAt
     ) {
         Conversation restore(
+                List<CourseRecord.ConstrainedFact> courseFacts,
                 List<Message> messages,
                 List<EvaluationSnapshot> evaluations
         ) {
             return Conversation.restore(
                     id,
-                    lead,
+                    new Lead(
+                            leadId,
+                            externalLeadId,
+                            leadName,
+                            new CourseRecord(courseName, courseFacts),
+                            situation,
+                            studyPreference
+                    ),
                     version,
                     consentStatus,
                     optedOutAt,

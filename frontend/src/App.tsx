@@ -14,6 +14,8 @@ export default function App() {
   const quality = conversation?.latestEvaluation ?? null;
   const finished = conversation?.status === "BOOKING_COMPLETE";
   const optedOut = conversation?.status === "OPTED_OUT";
+  const latestMessage = conversation?.messages.at(-1) ?? null;
+  const latestProposalRefused = latestMessage?.deliveryStatus === "REFUSED";
   const canAdvance = conversation?.status === "AWAITING_REPLY" && !busy;
 
   useEffect(() => {
@@ -38,8 +40,9 @@ export default function App() {
     if (!conversation) return "Import lead to begin";
     if (finished) return "Conversation complete";
     if (optedOut) return "Lead opted out";
+    if (latestProposalRefused) return "Message refused";
     return "Advance Maya’s reply";
-  }, [busy, conversation, finished, optedOut]);
+  }, [busy, conversation, finished, optedOut, latestProposalRefused]);
 
   async function importLead() {
     setBusy(true);
@@ -47,7 +50,25 @@ export default function App() {
     try {
       const view = await conversationGateway.importMaya();
       acceptView(view);
-      setLiveMessage("Maya was imported and the first outbound sent automatically.");
+      setLiveMessage(
+        view.messages.at(-1)?.deliveryStatus === "REFUSED"
+          ? "Maya was imported, but Java refused the proposed message before send."
+          : "Maya was imported and the first outbound sent automatically."
+      );
+    } catch (cause) {
+      setError(messageFrom(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showRefusedProposal() {
+    setBusy(true);
+    setError(null);
+    try {
+      const view = await conversationGateway.importRefusedPriceMaya();
+      acceptView(view);
+      setLiveMessage("Maya was imported, but Java refused the proposed message before send.");
     } catch (cause) {
       setError(messageFrom(cause));
     } finally {
@@ -87,6 +108,8 @@ export default function App() {
       ? "Maya opted out. No further message can send."
       : finished
         ? "Maya’s course chat is confirmed, with a clear enrolment link in the final message."
+        : latestProposalRefused
+          ? "Java refused the proposal before send. The conversation is still eligible, but generation must be corrected before processing again."
         : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
 
   return (
@@ -112,9 +135,16 @@ export default function App() {
               <h2>{conversation?.lead.name ?? "No lead imported"}</h2>
               <p>{conversation ? leadDetail(conversation) : "A single mocked CRM record is ready."}</p>
             </div>
-            <button className="primary" type="button" onClick={importLead} disabled={conversation !== null || busy}>
-              {conversation ? "Lead imported" : busy ? "Importing…" : "Import CRM lead"}
-            </button>
+            <div className="lead-actions">
+              <button className="primary" type="button" onClick={importLead} disabled={conversation !== null || busy}>
+                {conversation ? "Lead imported" : busy ? "Importing…" : "Import CRM lead"}
+              </button>
+              {!conversation && (
+                <button className="secondary" type="button" onClick={showRefusedProposal} disabled={busy}>
+                  Show refused proposal
+                </button>
+              )}
+            </div>
           </header>
 
           {conversation && (
@@ -129,11 +159,34 @@ export default function App() {
               <div className="empty-state"><span>01</span><p>Import Maya’s mocked lead record to begin.</p></div>
             ) : conversation.messages.map((message) => (
               <article
-                className={`message ${message.direction === "OUTBOUND" ? "outbound" : "inbound"}`}
+                className={`message ${
+                  message.deliveryStatus === "REFUSED"
+                    ? "refused"
+                    : message.direction === "OUTBOUND"
+                      ? "outbound"
+                      : "inbound"
+                }`}
                 key={message.id}
               >
                 <p>{message.body}</p>
-                <small>{message.direction === "OUTBOUND" ? "Sent automatically" : "Maya"}</small>
+                {message.deliveryStatus === "REFUSED" && (
+                  <div className="refusal" role="alert">
+                    <strong>Message refused before send</strong>
+                    <span>No message was sent. Java recorded why:</span>
+                    <ul>
+                      {message.refusalReasons.map((failure) => (
+                        <li key={`${message.id}-${failure.code}`}>{failure.detail}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <small>
+                  {message.deliveryStatus === "REFUSED"
+                    ? "Not sent · Java hard rule"
+                    : message.direction === "OUTBOUND"
+                      ? "Sent automatically"
+                      : "Maya"}
+                </small>
               </article>
             ))}
           </div>

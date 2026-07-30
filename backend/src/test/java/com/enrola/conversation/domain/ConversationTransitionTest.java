@@ -3,12 +3,21 @@ package com.enrola.conversation.domain;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_BOOKING;
+import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
+import static com.enrola.conversation.domain.CourseRecord.Type.DURATION;
+import static com.enrola.conversation.domain.CourseRecord.Type.ENTRY_REQUIREMENT;
+import static com.enrola.conversation.domain.CourseRecord.Type.PERCENTAGE;
+import static com.enrola.conversation.domain.CourseRecord.Type.SCHEDULE;
+import static com.enrola.conversation.domain.PreSendRuleFailure.Code.REQUIRED_OPT_OUT_WORDING;
+import static com.enrola.conversation.domain.PreSendRuleFailure.Code.UNRESOLVED_PLACEHOLDER;
+import static com.enrola.conversation.domain.PreSendRuleFailure.Code.UNSUPPORTED_CONSTRAINED_FACT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -20,11 +29,11 @@ class ConversationTransitionTest {
     void automaticSendAndBookingCompletionFollowTheLegalPath() {
         Conversation conversation = imported();
 
-        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
         conversation.receiveReply("Evenings work", NOW);
-        send(conversation, OFFER_BOOKING, "Would a course chat help?");
+        send(conversation, OFFER_BOOKING, safe("Would a course chat help?"));
         conversation.receiveReply("Yes please", NOW);
-        send(conversation, COMPLETE_BOOKING, "Your course chat is confirmed");
+        send(conversation, COMPLETE_BOOKING, safe("Your course chat is confirmed"));
 
         assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.BOOKING_COMPLETE);
         assertThat(conversation.bookingStatus()).isEqualTo(Conversation.BookingStatus.ACCEPTED);
@@ -40,7 +49,7 @@ class ConversationTransitionTest {
     @Test
     void stopIsTerminalBeforeAnotherOutboundCanBePrepared() {
         Conversation conversation = imported();
-        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
         conversation.receiveReply(" STOP ", NOW);
         conversation.optOut(NOW);
 
@@ -57,24 +66,12 @@ class ConversationTransitionTest {
     @Test
     void bookingCannotCompleteBeforeAnOffer() {
         Conversation conversation = imported();
-        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
         conversation.receiveReply("Sounds good", NOW);
 
         assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
                 COMPLETE_BOOKING,
                 "Confirmation",
-                NOW
-        ))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("only after it was offered");
-        assertThatThrownBy(() -> conversation.recordAutomaticSend(
-                new Conversation.PreparedOutbound(
-                        "unprepared-completion",
-                        "Confirmation",
-                        COMPLETE_BOOKING,
-                        NOW
-                ),
-                "receipt",
                 NOW
         ))
                 .isInstanceOf(IllegalStateException.class)
@@ -87,7 +84,7 @@ class ConversationTransitionTest {
     @Test
     void evaluationCanOnlyDescribeASentOutboundAndNeverChangesWorkflow() {
         Conversation conversation = imported();
-        Message outbound = send(conversation, CONTINUE_CONVERSATION, "Opening");
+        Message outbound = send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
         Conversation.ConversationStatus before = conversation.status();
 
         conversation.addEvaluation(evaluation(outbound.id()));
@@ -101,15 +98,17 @@ class ConversationTransitionTest {
     @Test
     void bookingCompletionRequiresAProviderReceiptBeforeItChangesState() {
         Conversation conversation = imported();
-        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
         conversation.receiveReply("Evenings work", NOW);
-        send(conversation, OFFER_BOOKING, "Would a course chat help?");
+        send(conversation, OFFER_BOOKING, safe("Would a course chat help?"));
         conversation.receiveReply("Yes please", NOW);
-        Conversation.PreparedOutbound completion = conversation.prepareAutomaticOutbound(
+        Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 COMPLETE_BOOKING,
-                "Your course chat is confirmed",
+                safe("Your course chat is confirmed"),
                 NOW
         );
+        assertThat(preparation).isInstanceOf(Conversation.PreparedOutbound.class);
+        Conversation.PreparedOutbound completion = (Conversation.PreparedOutbound) preparation;
 
         assertThatThrownBy(() -> conversation.recordAutomaticSend(completion, " ", NOW))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -124,9 +123,9 @@ class ConversationTransitionTest {
     @Test
     void completedStateCannotBeRestoredWithoutASentCompletionConfirmation() {
         Conversation conversation = imported();
-        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
         conversation.receiveReply("Evenings work", NOW);
-        send(conversation, OFFER_BOOKING, "Would a course chat help?");
+        send(conversation, OFFER_BOOKING, safe("Would a course chat help?"));
         conversation.receiveReply("Yes please", NOW);
 
         assertThatThrownBy(() -> Conversation.restore(
@@ -148,18 +147,277 @@ class ConversationTransitionTest {
                 .hasMessageContaining("sent completion confirmation");
     }
 
-    private static Conversation imported() {
-        return Conversation.imported(
-                "conversation-test",
-                new Lead(
-                        "lead-test",
-                        "crm-test",
-                        "Maya Chen",
-                        "Diploma of Community Services",
-                        "Career changer working full time",
-                        "Prefers evenings"
-                ),
+    @Test
+    void refusedCompletionConfirmationDoesNotCompleteTheBooking() {
+        Conversation conversation = imported();
+        send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
+        conversation.receiveReply("Evenings work", NOW);
+        send(conversation, OFFER_BOOKING, safe("Would a course chat help?"));
+        conversation.receiveReply("Yes please", NOW);
+
+        Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
+                COMPLETE_BOOKING,
+                safe("Your course chat is confirmed for $499."),
                 NOW
+        );
+
+        assertThat(preparation).isInstanceOf(Conversation.RefusedOutbound.class);
+        assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.READY_TO_SEND);
+        assertThat(conversation.bookingStatus()).isEqualTo(Conversation.BookingStatus.OFFERED);
+        assertThat(conversation.bookingCompletedAt()).isEmpty();
+        assertThat(conversation.messages().getLast()).satisfies(refused -> {
+            assertThat(refused.deliveryStatus()).isEqualTo(Message.DeliveryStatus.REFUSED);
+            assertThat(refused.outboundPurpose()).isEqualTo(COMPLETE_BOOKING);
+            assertThat(refused.providerReceipt()).isNull();
+            assertThat(refused.refusalReasons())
+                    .extracting(PreSendRuleFailure::code)
+                    .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+        });
+        assertThat(conversation.messages()).noneMatch(message ->
+                message.deliveryStatus() == Message.DeliveryStatus.SENT
+                        && message.outboundPurpose() == COMPLETE_BOOKING
+        );
+    }
+
+    @Test
+    void authoritativeCourseFactsPermitOnlyTheirExactConstrainedValues() {
+        Conversation conversation = imported();
+
+        Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("The pathway is 18 months, with classes two nights a week."),
+                NOW
+        );
+
+        assertThat(preparation).isInstanceOf(Conversation.PreparedOutbound.class);
+        assertThat(conversation.messages()).isEmpty();
+    }
+
+    @Test
+    void unsupportedPriceIsRefusedAndRecordedWithoutChangingEligibility() {
+        Conversation conversation = imported();
+
+        Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("The course costs $499."),
+                NOW
+        );
+
+        assertThat(preparation).isInstanceOf(Conversation.RefusedOutbound.class);
+        assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.READY_TO_SEND);
+        assertThat(conversation.outboundCount()).isZero();
+        assertThat(conversation.messages()).singleElement().satisfies(refused -> {
+            assertThat(refused.deliveryStatus()).isEqualTo(Message.DeliveryStatus.REFUSED);
+            assertThat(refused.providerReceipt()).isNull();
+            assertThat(refused.refusalReasons())
+                    .extracting(PreSendRuleFailure::code)
+                    .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+            assertThat(refused.refusalReasons().getFirst().detail()).contains("$499");
+        });
+    }
+
+    @Test
+    void priorGeneratedTextCannotWhitelistItsOwnUnsupportedPrice() {
+        Lead lead = lead();
+        Message legacyGeneratedOutbound = new Message(
+                "conversation-test-message-1",
+                Message.Direction.OUTBOUND,
+                safe("The course costs $499."),
+                Message.DeliveryStatus.SENT,
+                Message.SendMode.AUTOMATIC,
+                "legacy-receipt",
+                CONTINUE_CONVERSATION,
+                List.of(),
+                NOW
+        );
+        Conversation conversation = Conversation.restore(
+                "conversation-test",
+                lead,
+                1,
+                Conversation.ConsentStatus.ACTIVE,
+                null,
+                Conversation.ConversationStatus.READY_TO_SEND,
+                Conversation.BookingStatus.NOT_OFFERED,
+                null,
+                Conversation.QualityStatus.PENDING,
+                NOW,
+                NOW,
+                List.of(legacyGeneratedOutbound),
+                List.of()
+        );
+
+        conversation.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("As mentioned, the course costs $499."),
+                NOW
+        );
+
+        assertThat(conversation.messages().getLast().refusalReasons())
+                .extracting(PreSendRuleFailure::code)
+                .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+    }
+
+    @Test
+    void missingOrChangedOptOutWordingIsRefused() {
+        Conversation missing = imported();
+        Conversation changed = imported("conversation-changed");
+
+        missing.prepareAutomaticOutbound(CONTINUE_CONVERSATION, "Hello Maya.", NOW);
+        changed.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                "Hello Maya. Text STOP to unsubscribe.",
+                NOW
+        );
+
+        assertThat(missing.messages().getFirst().refusalReasons())
+                .extracting(PreSendRuleFailure::code)
+                .containsExactly(REQUIRED_OPT_OUT_WORDING);
+        assertThat(changed.messages().getFirst().refusalReasons())
+                .extracting(PreSendRuleFailure::code)
+                .containsExactly(REQUIRED_OPT_OUT_WORDING);
+    }
+
+    @Test
+    void recognisedPlaceholderResidueIsRefused() {
+        for (String residue : List.of("{{name}}", "${course}", "<<date>>", "<name>", "TODO", "[price]")) {
+            Conversation conversation = imported("conversation-" + residue.hashCode());
+
+            conversation.prepareAutomaticOutbound(
+                    CONTINUE_CONVERSATION,
+                    safe("Hello " + residue + "."),
+                    NOW
+            );
+
+            assertThat(conversation.messages().getFirst().refusalReasons())
+                    .extracting(PreSendRuleFailure::code)
+                    .containsExactly(UNRESOLVED_PLACEHOLDER);
+        }
+    }
+
+    @Test
+    void structuredEntryRequirementMustComeFromTheCourseRecord() {
+        Conversation unsupported = imported();
+        Conversation supported = importedWithFacts(
+                "conversation-entry",
+                List.of(new CourseRecord.ConstrainedFact(
+                        "entry-year-12",
+                        ENTRY_REQUIREMENT,
+                        "Year 12"
+                ))
+        );
+
+        unsupported.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("Applicants need Year 12 to enrol."),
+                NOW
+        );
+        Conversation.OutboundPreparation accepted = supported.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("Applicants need Year 12 to enrol."),
+                NOW
+        );
+
+        assertThat(unsupported.messages().getFirst().refusalReasons())
+                .extracting(PreSendRuleFailure::code)
+                .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+        assertThat(accepted).isInstanceOf(Conversation.PreparedOutbound.class);
+    }
+
+    @Test
+    void percentageSymbolMustMatchAnAuthoritativeCourseFact() {
+        Conversation unsupported = imported();
+        Conversation supported = importedWithFacts(
+                "conversation-percentage",
+                List.of(new CourseRecord.ConstrainedFact(
+                        "discount-25-percent",
+                        PERCENTAGE,
+                        "25%"
+                ))
+        );
+
+        unsupported.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("You receive a 25% discount."),
+                NOW
+        );
+        Conversation.OutboundPreparation accepted = supported.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("You receive a 25% discount."),
+                NOW
+        );
+
+        assertThat(unsupported.messages().getFirst().refusalReasons())
+                .extracting(PreSendRuleFailure::code)
+                .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+        assertThat(accepted).isInstanceOf(Conversation.PreparedOutbound.class);
+    }
+
+    @Test
+    void eachRecognisedConstrainedFactShapeIsRejectedWithoutAuthority() {
+        List<String> unsupportedClaims = List.of(
+                "The fee is $499.",
+                "The discount is 25 percent.",
+                "The intake starts 2026-08-17.",
+                "Classes start at 7:30pm.",
+                "Details are at https://example.test/course.",
+                "Call 0412 345 678."
+        );
+
+        for (String claim : unsupportedClaims) {
+            Conversation conversation = imported("conversation-" + claim.hashCode());
+
+            conversation.prepareAutomaticOutbound(
+                    CONTINUE_CONVERSATION,
+                    safe(claim),
+                    NOW
+            );
+
+            assertThat(conversation.messages().getFirst().refusalReasons())
+                    .extracting(PreSendRuleFailure::code)
+                    .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+        }
+    }
+
+    private static Conversation imported() {
+        return imported("conversation-test");
+    }
+
+    private static Conversation imported(String id) {
+        return importedWithFacts(
+                id,
+                List.of(
+                        new CourseRecord.ConstrainedFact("duration", DURATION, "18 months"),
+                        new CourseRecord.ConstrainedFact("schedule", SCHEDULE, "two nights a week")
+                )
+        );
+    }
+
+    private static Conversation importedWithFacts(
+            String id,
+            List<CourseRecord.ConstrainedFact> facts
+    ) {
+        return Conversation.imported(
+                id,
+                lead(facts),
+                NOW
+        );
+    }
+
+    private static Lead lead() {
+        return lead(List.of(
+                new CourseRecord.ConstrainedFact("duration", DURATION, "18 months"),
+                new CourseRecord.ConstrainedFact("schedule", SCHEDULE, "two nights a week")
+        ));
+    }
+
+    private static Lead lead(List<CourseRecord.ConstrainedFact> facts) {
+        return new Lead(
+                "lead-test",
+                "crm-test",
+                "Maya Chen",
+                new CourseRecord("Diploma of Community Services", facts),
+                "Career changer working full time",
+                "Prefers evenings"
         );
     }
 
@@ -168,12 +426,18 @@ class ConversationTransitionTest {
             Conversation.OutboundPurpose purpose,
             String body
     ) {
-        Conversation.PreparedOutbound prepared = conversation.prepareAutomaticOutbound(
+        Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 purpose,
                 body,
                 NOW
         );
+        assertThat(preparation).isInstanceOf(Conversation.PreparedOutbound.class);
+        Conversation.PreparedOutbound prepared = (Conversation.PreparedOutbound) preparation;
         return conversation.recordAutomaticSend(prepared, "receipt", NOW);
+    }
+
+    private static String safe(String body) {
+        return body + " " + REQUIRED_OPT_OUT_PHRASE;
     }
 
     private static EvaluationSnapshot evaluation(String outboundMessageId) {

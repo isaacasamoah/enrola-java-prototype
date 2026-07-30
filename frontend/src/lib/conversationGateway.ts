@@ -44,8 +44,15 @@ export type ConversationView = {
     id: string;
     direction: "INBOUND" | "OUTBOUND";
     body: string;
-    deliveryStatus: "RECEIVED" | "SENT";
+    deliveryStatus: "RECEIVED" | "SENT" | "REFUSED";
     sendMode: "AUTOMATIC" | null;
+    refusalReasons: Array<{
+      code:
+        | "UNSUPPORTED_CONSTRAINED_FACT"
+        | "REQUIRED_OPT_OUT_WORDING"
+        | "UNRESOLVED_PLACEHOLDER";
+      detail: string;
+    }>;
     occurredAt: string;
   }>;
   evaluations: EvaluationView[];
@@ -85,6 +92,12 @@ async function request(path: string, init?: RequestInit): Promise<ConversationVi
 export const conversationGateway = {
   importMaya() {
     return request("/api/v1/local-demo/scenarios/maya/import", { method: "POST" });
+  },
+  importRefusedPriceMaya() {
+    return request(
+      "/api/v1/local-demo/scenarios/maya/refused-price/import",
+      { method: "POST" }
+    );
   },
   load(conversationId: string) {
     return request(`/api/v1/conversations/${encodeURIComponent(conversationId)}`);

@@ -39,6 +39,16 @@ public class LocalDemoController {
         );
     }
 
+    @PostMapping("/scenarios/maya/refused-price/import")
+    @ResponseStatus(HttpStatus.CREATED)
+    ConversationController.ConversationView importMayaWithRefusedPrice() {
+        return ConversationController.ConversationView.from(
+                service.importLeadAndStart(
+                        scenario.mayaRefusedPriceImport(UUID.randomUUID().toString())
+                )
+        );
+    }
+
     @PostMapping("/conversations/{conversationId}/next-reply")
     ConversationController.ConversationView receiveNextReply(
             @PathVariable String conversationId

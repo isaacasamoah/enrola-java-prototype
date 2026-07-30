@@ -18,12 +18,11 @@ import java.util.UUID;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_BOOKING;
+import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 
 @Configuration
 @Profile("local-demo")
 public class LocalDemoConfiguration {
-
-    private static final String OPT_OUT_FOOTER = "Reply STOP to opt out.";
 
     @Bean
     Clock localDemoClock() {
@@ -42,7 +41,16 @@ public class LocalDemoConfiguration {
 
     @Bean
     ConversationModelGateway deterministicConversationModelGateway() {
-        return conversation -> switch (conversation.outboundCount()) {
+        return conversation -> {
+            if (conversation.outboundCount() == 0
+                    && conversation.lead().externalLeadId().startsWith("mock-crm-maya-refused-price-")) {
+                return proposal(
+                        CONTINUE_CONVERSATION,
+                        "unsafe price fixture requested",
+                        "Hi Maya — the course costs $499. " + REQUIRED_OPT_OUT_PHRASE
+                );
+            }
+            return switch (conversation.outboundCount()) {
             case 0 -> proposal(
                     CONTINUE_CONVERSATION,
                     "lead imported",
@@ -75,6 +83,7 @@ public class LocalDemoConfiguration {
                     )
             );
             default -> throw new IllegalStateException("local demo has no further model proposal");
+            };
         };
     }
 
@@ -136,7 +145,7 @@ public class LocalDemoConfiguration {
     }
 
     private static String withOptOutFooter(String message) {
-        return message + "\n" + OPT_OUT_FOOTER;
+        return message + "\n" + REQUIRED_OPT_OUT_PHRASE;
     }
 
     private static ConversationModelGateway.ModelProposal proposal(

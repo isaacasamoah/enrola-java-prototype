@@ -32,6 +32,10 @@ async function runJourney(viewport) {
   const metrics = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
   await assert((await page.locator(".message").count()) === 7, `${viewport.width}px shows the seven-message completed journey`);
   await assert(text.includes("Sent automatically"), `${viewport.width}px shows automatic send language`);
+  await assert(
+    text.match(/Reply STOP to opt out\./g)?.length >= 4,
+    `${viewport.width}px shows exact opt-out wording on every sent outbound`
+  );
   await assert(text.includes("INDEPENDENT QUALITY READ") && text.includes("92"), `${viewport.width}px shows independent final quality`);
   await assert(text.includes("your short course chat about evening study in the Diploma of Community Services is confirmed"), `${viewport.width}px shows the completion confirmation`);
   await assert(text.includes("https://enrol.example.invalid/diploma-community-services"), `${viewport.width}px shows the enrolment link`);
@@ -46,9 +50,32 @@ async function runJourney(viewport) {
   await page.close();
 }
 
+async function runRefusalJourney() {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  const errors = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Show refused proposal" }).click();
+
+  await page.getByText("Message refused before send").waitFor();
+  const text = await page.locator("body").innerText();
+  await assert(text.includes("the course costs $499"), "refusal view shows the proposed unsafe text");
+  await assert(text.includes("Unsupported price claim: $499"), "refusal view names the exact hard-rule failure");
+  await assert(text.includes("No message was sent"), "refusal view makes non-delivery explicit");
+  await assert(text.includes("Message refused"), "refusal leaves a coherent paused action");
+  await assert(
+    !text.includes("Sent automatically"),
+    "refused proposal is never presented as sent"
+  );
+  await assert(errors.length === 0, `refusal view has no browser errors: ${errors.join(" | ")}`);
+  await page.close();
+}
+
 try {
   await runJourney({ width: 1440, height: 960 });
   await runJourney({ width: 390, height: 844 });
+  await runRefusalJourney();
 } finally {
   await browser.close();
 }

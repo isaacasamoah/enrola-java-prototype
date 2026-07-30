@@ -1,6 +1,7 @@
 package com.enrola.conversation.application;
 
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.EvaluationSnapshot;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
@@ -110,11 +111,15 @@ public class LeadConversationService {
             Conversation conversation,
             ConversationModelGateway.ModelProposal proposal
     ) {
-        Conversation.PreparedOutbound prepared = conversation.prepareAutomaticOutbound(
+        Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 proposal.suggestedPurpose(),
                 proposal.draft(),
                 clock.instant()
         );
+        if (preparation instanceof Conversation.RefusedOutbound) {
+            return;
+        }
+        Conversation.PreparedOutbound prepared = (Conversation.PreparedOutbound) preparation;
         OutboundMessagePort.SendReceipt receipt;
         try {
             receipt = messagePort.sendAutomatically(conversation.id(), prepared);
@@ -156,7 +161,7 @@ public class LeadConversationService {
     public record LeadImportCommand(
             String externalLeadId,
             String name,
-            String course,
+            CourseRecord course,
             String situation,
             String studyPreference
     ) {

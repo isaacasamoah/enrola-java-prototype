@@ -2,8 +2,13 @@ package com.enrola.conversation.adapter.out.localdemo;
 
 import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 
 import java.util.List;
+
+import static com.enrola.conversation.domain.CourseRecord.Type.DURATION;
+import static com.enrola.conversation.domain.CourseRecord.Type.SCHEDULE;
+import static com.enrola.conversation.domain.CourseRecord.Type.URL;
 
 public final class LocalDemoScenario {
 
@@ -17,7 +22,17 @@ public final class LocalDemoScenario {
         return new LeadConversationService.LeadImportCommand(
                 "mock-crm-maya-" + runId,
                 "Maya Chen",
-                "Diploma of Community Services",
+                communityServicesCourse(),
+                "Career changer working full time",
+                "Prefers evenings"
+        );
+    }
+
+    public LeadConversationService.LeadImportCommand mayaRefusedPriceImport(String runId) {
+        return new LeadConversationService.LeadImportCommand(
+                "mock-crm-maya-refused-price-" + runId,
+                "Maya Chen",
+                communityServicesCourse(),
                 "Career changer working full time",
                 "Prefers evenings"
         );
@@ -31,5 +46,28 @@ public final class LocalDemoScenario {
             throw new IllegalStateException("local demo has no further inbound reply");
         }
         return REPLIES.get(replyIndex);
+    }
+
+    private static CourseRecord communityServicesCourse() {
+        return new CourseRecord(
+                "Diploma of Community Services",
+                List.of(
+                        new CourseRecord.ConstrainedFact(
+                                "standard-duration",
+                                DURATION,
+                                "18 months"
+                        ),
+                        new CourseRecord.ConstrainedFact(
+                                "weekly-evening-schedule",
+                                SCHEDULE,
+                                "two nights a week"
+                        ),
+                        new CourseRecord.ConstrainedFact(
+                                "enrolment-url",
+                                URL,
+                                "https://enrol.example.invalid/diploma-community-services"
+                        )
+                )
+        );
     }
 }

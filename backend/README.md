@@ -5,8 +5,8 @@ This directory contains the Java 21 and Spring Boot conversation service.
 ## Ownership
 
 - `domain/Conversation` owns consent, STOP, legal state, booking progression,
-  automatic-send eligibility, outbound purpose, message invariants, and
-  evaluation linkage.
+  automatic-send eligibility, message-text hard rules, durable refusal history,
+  outbound purpose, message invariants, and evaluation linkage.
 - `application/LeadConversationService` owns transactional orchestration.
 - `adapter/out/persistence/JdbcConversationRepository` maps the aggregate
   explicitly through Spring `JdbcClient`.
@@ -28,6 +28,14 @@ Outbound purpose is persisted so restart recovery can enforce that invariant.
 Migration V2 fails closed if it encounters a legacy silent completion; it does
 not invent a receipt or confirmation for a message that was never sent.
 
+Pre-send refusal is authoritative and separate from evaluation. The aggregate
+checks a proposed body against Java-owned lead/course facts and exact messaging
+policy. A failed proposal is recorded as a `REFUSED` outbound with typed
+reasons, the sender and evaluator are not called, and the conversation remains
+`READY_TO_SEND`. This applies to a `COMPLETE_BOOKING` confirmation too: a
+refused confirmation leaves the booking offered, not accepted. There is no
+automatic retry or terminal transition.
+
 ## Checks
 
 Run the repository-root backend command in [`README.md`](../README.md). The
@@ -40,7 +48,11 @@ Testcontainers suite uses PostgreSQL 15 and covers:
   hand-written evaluation turns;
 - exact STOP behavior at every supported conversation position;
 - evaluator failure isolation;
-- Flyway migration from an empty database;
+- unsupported-fact, opt-out-wording, and placeholder refusal before send;
+- refusal of an unsafe completion confirmation without booking completion;
+- generated conversation text never entering the factual allowlist;
+- durable completed and refused recovery after restart;
+- Flyway V1 and V2 migration from an empty database;
 - recovery in a fresh Spring application context.
 
 The Maven test container receives the Docker socket only to create and clean up

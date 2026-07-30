@@ -5,16 +5,19 @@ import com.enrola.conversation.application.ConversationRepository;
 import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.application.OutboundMessagePort;
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
+import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LocalDemoEvaluatorFallbackTest {
@@ -43,6 +46,7 @@ class LocalDemoEvaluatorFallbackTest {
                         CONTINUE_CONVERSATION,
                         "legal unscripted continuation",
                         "Unscripted outbound " + proposalNumber.incrementAndGet()
+                                + " " + REQUIRED_OPT_OUT_PHRASE
                 );
         AtomicInteger identifier = new AtomicInteger();
         LeadConversationService service = new LeadConversationService(
@@ -61,7 +65,7 @@ class LocalDemoEvaluatorFallbackTest {
                 new LeadConversationService.LeadImportCommand(
                         "crm-unscripted",
                         "Maya Chen",
-                        "Diploma of Community Services",
+                        new CourseRecord("Diploma of Community Services", List.of()),
                         "Career changer working full time",
                         "Prefers evenings"
                 )
