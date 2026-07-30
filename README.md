@@ -46,6 +46,29 @@ The fuller design is in [docs/architecture.md](docs/architecture.md). The
 reviewed frontend and backend design records, contracts, and proof records live
 under [`docs/`](docs/).
 
+## Run it in your browser
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/isaacasamoah/enrola-java-prototype?quickstart=1)
+
+This opens the repository in a hosted development container with Node.js and
+Docker-in-Docker. It does not start Enrola automatically: it is the same
+three-process demo, using the quickstart commands below unchanged. Skip the
+clone step because the codespace opens at the repository root, then continue
+from `docker network create enrola-demo`.
+
+When you reach terminal 3, run this Codespaces-only command in that same
+terminal before starting React. It allows Vite to accept this codespace's exact
+forwarded frontend host:
+
+```sh
+export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="${CODESPACE_NAME}-4175.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+```
+
+Then run the existing terminal 3 block unchanged. The first boot takes longer
+while Docker pulls the PostgreSQL and Maven images. When Vite is ready, open
+**Enrola frontend** from the codespace's **Ports** tab; GitHub serves the
+forwarded port at an authenticated HTTPS URL.
+
 ## Codex App Server demo mode
 
 **Your ChatGPT account, your machine, your quota.** Setting

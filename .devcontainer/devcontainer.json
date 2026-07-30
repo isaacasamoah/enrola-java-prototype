@@ -1,0 +1,23 @@
+{
+  "name": "Enrola",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "forwardPorts": [
+    4175,
+    4186
+  ],
+  "portsAttributes": {
+    "4175": {
+      "label": "Enrola frontend",
+      "onAutoForward": "openBrowser",
+      "protocol": "http"
+    },
+    "4186": {
+      "label": "Enrola backend API",
+      "onAutoForward": "silent",
+      "protocol": "http"
+    }
+  }
+}
