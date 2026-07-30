@@ -13,6 +13,7 @@ import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_
 import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 import static com.enrola.conversation.domain.CourseRecord.Type.DURATION;
 import static com.enrola.conversation.domain.CourseRecord.Type.ENTRY_REQUIREMENT;
+import static com.enrola.conversation.domain.CourseRecord.Type.PERCENTAGE;
 import static com.enrola.conversation.domain.CourseRecord.Type.SCHEDULE;
 import static com.enrola.conversation.domain.PreSendRuleFailure.Code.REQUIRED_OPT_OUT_WORDING;
 import static com.enrola.conversation.domain.PreSendRuleFailure.Code.UNRESOLVED_PLACEHOLDER;
@@ -232,6 +233,35 @@ class ConversationTransitionTest {
         Conversation.OutboundPreparation accepted = supported.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("Applicants need Year 12 to enrol."),
+                NOW
+        );
+
+        assertThat(unsupported.messages().getFirst().refusalReasons())
+                .extracting(PreSendRuleFailure::code)
+                .containsExactly(UNSUPPORTED_CONSTRAINED_FACT);
+        assertThat(accepted).isInstanceOf(Conversation.PreparedOutbound.class);
+    }
+
+    @Test
+    void percentageSymbolMustMatchAnAuthoritativeCourseFact() {
+        Conversation unsupported = imported();
+        Conversation supported = importedWithFacts(
+                "conversation-percentage",
+                List.of(new CourseRecord.ConstrainedFact(
+                        "discount-25-percent",
+                        PERCENTAGE,
+                        "25%"
+                ))
+        );
+
+        unsupported.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("You receive a 25% discount."),
+                NOW
+        );
+        Conversation.OutboundPreparation accepted = supported.prepareAutomaticOutbound(
+                CONTINUE_CONVERSATION,
+                safe("You receive a 25% discount."),
                 NOW
         );
 

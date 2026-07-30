@@ -30,7 +30,9 @@ final class PreSendHardRules {
                     "(?i)(?:[$£€]\\s?\\d+(?:[.,]\\d{1,2})?|\\b(?:AUD|USD|GBP|EUR)\\s?\\d+(?:[.,]\\d{1,2})?"
                             + "|\\b\\d+(?:[.,]\\d{1,2})?\\s?(?:AUD|USD|GBP|EUR|dollars?|pounds?|euros?)\\b)"
             )),
-            new Detector(PERCENTAGE, Pattern.compile("(?i)\\b\\d+(?:[.,]\\d+)?\\s?(?:%|percent)\\b")),
+            new Detector(PERCENTAGE, Pattern.compile(
+                    "(?i)\\b\\d+(?:[.,]\\d+)?\\s?(?:%(?!\\w)|percent\\b)"
+            )),
             new Detector(URL, Pattern.compile("(?i)\\b(?:https?://|www\\.)\\S+")),
             new Detector(PHONE, Pattern.compile(
                     "(?<!\\w)(?:\\+\\d{8,15}|\\(?\\d{2,4}\\)?[ .-]\\d{3,4}[ .-]\\d{3,4})(?!\\w)"
