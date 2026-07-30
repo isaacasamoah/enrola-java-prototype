@@ -6,6 +6,7 @@ import com.enrola.conversation.application.IdentifierSource;
 import com.enrola.conversation.application.OutboundMessagePort;
 import com.enrola.conversation.domain.Conversation;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -40,6 +41,12 @@ public class LocalDemoConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(
+            prefix = "enrola.generation",
+            name = "provider",
+            havingValue = "local",
+            matchIfMissing = true
+    )
     ConversationModelGateway deterministicConversationModelGateway() {
         return conversation -> {
             if (conversation.outboundCount() == 0

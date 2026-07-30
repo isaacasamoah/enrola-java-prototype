@@ -98,20 +98,23 @@ The reviewed contract and example projection are preserved in
 React treats the returned projection as authoritative. It cannot request an
 illegal state transition or reconstruct domain state locally.
 
-## Deterministic adapters
+## Adapters
 
-The current `ConversationModelGateway`, evaluator, sender, clock, identifiers,
+The default `ConversationModelGateway`, evaluator, sender, clock, identifiers,
 lead, and reply sequence are local fixtures. They make the full authority and
-persistence path repeatable. The repository contains no credentials or
-external model calls.
+persistence path repeatable without an account. An explicit
+`ENROLA_GENERATION_PROVIDER=codex` mode may replace only the model gateway with
+the official local App Server adapter. It does not replace the aggregate,
+sender, evaluator, persistence, or HTTP boundary.
 
 Evaluator turns one through four have hand-written local assessments. Every
 later legal outbound receives a truthful generic six-signal result rather than
 throwing because a fixture index is missing. Genuine evaluator failure remains
 separate and still produces `UNAVAILABLE`.
 
-These fixtures prove the shape of the boundary, not the quality or operational
-behavior of a future integration.
+These fixtures prove the shape of the boundary. The opt-in Codex adapter proves
+one real proposal path, not model calibration, structural read isolation at
+`0.145.0`, or production operating behavior.
 
 ## Pre-send hard-rule amendment
 
@@ -234,10 +237,15 @@ and PostgreSQL at desktop and phone widths.
 
 ## Honest limits
 
-The implementation does not prove real model generation, evaluator validity or
-calibration, real SMS/CRM/calendar delivery, user identity, multi-tenancy,
-deployment, scale, provider retries, security hardening, or production
-readiness.
+The implementation at this record's revision did not prove real model
+generation, evaluator validity or calibration, real SMS/CRM/calendar delivery,
+user identity, multi-tenancy, deployment, scale, provider retries, security
+hardening, or production readiness.
+
+A later decision record captures the original Codex rejection and Isaac's
+explicit single-user demo override without changing this record's authority
+model:
+[`docs/spec/codex-signin.md`](codex-signin.md).
 
 See the observed proof in
 [`docs/evidence/backend/build-verification.md`](../evidence/backend/build-verification.md)

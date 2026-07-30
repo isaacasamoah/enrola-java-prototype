@@ -14,6 +14,9 @@ This directory contains the Java 21 and Spring Boot conversation service.
 - `adapter/out/localdemo/` supplies deterministic generation, sending,
   evaluation, identifiers, clock, Maya facts, and replies under the
   `local-demo` profile.
+- `adapter/out/codex/` supplies explicit opt-in generation through the official
+  local Codex App Server. It implements only `ConversationModelGateway`;
+  managed account state and credentials remain owned by Codex.
 - `adapter/in/http/LocalDemoController` exposes profile-bound fixture drivers.
   Generic import and conversation queries remain separate.
 
@@ -49,6 +52,8 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - exact STOP behavior at every supported conversation position;
 - evaluator failure isolation;
 - unsupported-fact, opt-out-wording, and placeholder refusal before send;
+- refusal and persistence of an unsupported fact returned through the Codex
+  gateway, with zero sender attempts;
 - refusal of an unsafe completion confirmation without booking completion;
 - generated conversation text never entering the factual allowlist;
 - durable completed and refused recovery after restart;
@@ -60,7 +65,17 @@ its isolated PostgreSQL containers. The application has no Docker API access.
 
 ## Deliberate limits
 
-The model and evaluator boundaries have deterministic local implementations
-only. The repository contains no credentials or external model calls. Real
-SMS/CRM providers, user identity, deployment, and production policy are not
-implemented.
+The deterministic model and evaluator remain the default local implementations.
+The opt-in Codex adapter is accepted only for one user on their own machine and
+account. It proves one complete local generation path, not structural read
+isolation at `0.145.0`, calibrated model behavior, multi-user identity,
+production supervision, deployment, or scale. The repository contains no Enrola-owned
+credential or API-key path. Real SMS/CRM providers and production policy are
+not implemented. `ENROLA_CODEX_WORKING_DIRECTORY` should name a fresh empty
+purpose-owned directory for both the managed-login helper and the running
+backend; this narrows the demo boundary but does not prove structural read
+isolation.
+
+See [`docs/spec/codex-signin.md`](../docs/spec/codex-signin.md) for the original
+rejection, explicit demo override, fail-closed contract, and accepted residual
+risk.
