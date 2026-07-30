@@ -340,6 +340,7 @@ child. First identify the one direct child by PID, parent PID, and exact
 `codex app-server --stdio` command; stop only that verified PID. Then run:
 
 ```sh
+cd "$(git rev-parse --show-toplevel)/frontend"
 npm run test:browser:codex-unavailable
 ```
 
@@ -352,6 +353,7 @@ This browser proof routes synthetic backend projections only into the real
 React interface; it does not claim those projections traversed Java:
 
 ```sh
+cd "$(git rev-parse --show-toplevel)/frontend"
 npm run test:browser:evaluator-states
 ```
 
