@@ -6,7 +6,7 @@ public record Lead(
         String id,
         String externalLeadId,
         String name,
-        String course,
+        CourseRecord course,
         String situation,
         String studyPreference
 ) {
@@ -14,7 +14,7 @@ public record Lead(
         id = requireText(id, "lead id");
         externalLeadId = requireText(externalLeadId, "external lead id");
         name = requireText(name, "lead name");
-        course = requireText(course, "course");
+        Objects.requireNonNull(course, "course is required");
         situation = requireText(situation, "situation");
         studyPreference = requireText(studyPreference, "study preference");
     }

@@ -47,6 +47,22 @@ describe("conversation gateway", () => {
     );
   });
 
+  it("starts the visible refusal fixture through its local-demo boundary", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(view), {
+        status: 201,
+        headers: { "content-type": "application/json" }
+      })
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(conversationGateway.importRefusedPriceMaya()).resolves.toEqual(view);
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/local-demo/scenarios/maya/refused-price/import",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+
   it("surfaces the backend error without inventing progress", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ error: "conversation is terminal" }), {

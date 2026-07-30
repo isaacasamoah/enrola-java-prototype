@@ -3,7 +3,8 @@
 Enrola is a modular monolith with a React client. Its design is organized around
 one authority rule: Java owns durable facts and legal transitions; generation
 and evaluation can return proposals or observations but cannot change workflow
-state directly.
+state directly. Java also decides whether proposed message text satisfies the
+small deterministic rule set required before delivery.
 
 ## Runtime shape
 
@@ -19,7 +20,8 @@ LeadConversationService  <---- transaction boundary
   |
   +--> Conversation aggregate
   |      consent, opt-out, message order, send eligibility,
-  |      booking progress, terminal-state rejection
+  |      pre-send text rules, durable refusals, booking progress,
+  |      terminal-state rejection
   |
   +--> ConversationRepository ----> JdbcConversationRepository ----> PostgreSQL
   +--> ConversationModelGateway --> LocalDemoScenario
@@ -50,9 +52,16 @@ The aggregate does not know about HTTP, SQL, React, or any provider protocol.
 1. load or create the aggregate;
 2. ask the model boundary for a structured proposal;
 3. let the aggregate decide whether the proposal can become an outbound;
-4. cross the sender boundary;
-5. persist the authoritative state;
-6. invoke evaluation separately and append its snapshot if available.
+4. if refused, persist the proposed text and exact hard-rule failures while
+   remaining `READY_TO_SEND`;
+5. if accepted, cross the sender boundary and record the sent message;
+6. persist the authoritative state; and
+7. only after a send, invoke evaluation separately and append its snapshot if
+   available.
+
+The refusal path deliberately has no automatic regeneration loop. A refusal is
+visible in the existing conversation history rather than hidden in logs, and
+the model, sender, and evaluator gain no new authority from it.
 
 Evaluation failure is deliberately non-authoritative. A sent message remains
 sent and the legal conversation state remains unchanged. The projection marks
@@ -64,8 +73,8 @@ quality unavailable until a later successful evaluation appends a new snapshot.
 - `JdbcConversationRepository` maps the aggregate with explicit `JdbcClient`
   statements, ordered appends, and optimistic versions.
 - Flyway owns the database schema.
-- Local-demo adapters provide deterministic lead facts, replies, message
-  proposals, evaluator results, identifiers, and delivery.
+- Local-demo adapters provide deterministic lead and course records, replies,
+  message proposals, evaluator results, identifiers, and delivery.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable.
 

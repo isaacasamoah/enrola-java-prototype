@@ -21,7 +21,7 @@ paths:
               $ref: "#/components/schemas/LeadImport"
       responses:
         "201":
-          description: Conversation view after the automatic first send
+          description: Conversation view after Java either sends or durably refuses the first proposal
           content:
             application/json:
               schema:
@@ -48,6 +48,17 @@ paths:
       responses:
         "201":
           description: Fixture conversation after automatic first send
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+  /api/v1/local-demo/scenarios/maya/refused-price/import:
+    post:
+      summary: Start a deterministic unsafe-price fixture that Java must refuse before send
+      x-status: built-local-demo-only
+      responses:
+        "201":
+          description: Coherent ready conversation with a durable refused outbound and no evaluation
           content:
             application/json:
               schema:
@@ -227,7 +238,7 @@ components:
     Message:
       type: object
       additionalProperties: false
-      required: [id, direction, body, deliveryStatus, occurredAt]
+      required: [id, direction, body, deliveryStatus, refusalReasons, occurredAt]
       properties:
         id:
           type: string
@@ -238,15 +249,33 @@ components:
           type: string
         deliveryStatus:
           type: string
-          enum: [RECEIVED, SENT]
+          enum: [RECEIVED, SENT, REFUSED]
         sendMode:
           oneOf:
             - type: string
               const: AUTOMATIC
             - type: "null"
+        refusalReasons:
+          type: array
+          description: Empty unless Java refused this proposed outbound before send
+          items:
+            $ref: "#/components/schemas/PreSendRuleFailure"
         occurredAt:
           type: string
           format: date-time
+    PreSendRuleFailure:
+      type: object
+      additionalProperties: false
+      required: [code, detail]
+      properties:
+        code:
+          type: string
+          enum:
+            - UNSUPPORTED_CONSTRAINED_FACT
+            - REQUIRED_OPT_OUT_WORDING
+            - UNRESOLVED_PLACEHOLDER
+        detail:
+          type: string
     Evaluation:
       type: object
       additionalProperties: false

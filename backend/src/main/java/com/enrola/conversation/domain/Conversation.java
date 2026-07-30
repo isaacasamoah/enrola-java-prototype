@@ -14,6 +14,8 @@ import static com.enrola.conversation.domain.Message.SendMode.AUTOMATIC;
 
 public final class Conversation {
 
+    public static final String REQUIRED_OPT_OUT_PHRASE = "Reply STOP to opt out.";
+
     private final String id;
     private final Lead lead;
     private long version;
@@ -112,21 +114,49 @@ public final class Conversation {
         );
     }
 
-    public PreparedOutbound prepareAutomaticOutbound(OutboundPurpose purpose, String body, Instant now) {
+    public OutboundPreparation prepareAutomaticOutbound(
+            OutboundPurpose purpose,
+            String body,
+            Instant now
+    ) {
         requireActiveAndReady();
         if (purpose == OutboundPurpose.COMPLETE_BOOKING) {
             throw new IllegalStateException("booking completion cannot create an outbound message");
         }
+        String requiredBody = requireText(body, "outbound body");
+        Instant preparedAt = Objects.requireNonNull(now);
+        List<PreSendRuleFailure> failures = PreSendHardRules.inspect(requiredBody, lead);
+        if (!failures.isEmpty()) {
+            Message refused = new Message(
+                    id + "-message-" + (messages.size() + 1),
+                    OUTBOUND,
+                    requiredBody,
+                    Message.DeliveryStatus.REFUSED,
+                    null,
+                    null,
+                    failures,
+                    preparedAt
+            );
+            messages.add(refused);
+            updatedAt = preparedAt;
+            return new RefusedOutbound(refused);
+        }
         return new PreparedOutbound(
+                id,
                 id + "-message-" + (messages.size() + 1),
-                requireText(body, "outbound body"),
+                requiredBody,
                 purpose,
-                Objects.requireNonNull(now)
+                preparedAt
         );
     }
 
     public Message recordAutomaticSend(PreparedOutbound prepared, String providerReceipt, Instant sentAt) {
         requireActiveAndReady();
+        Objects.requireNonNull(prepared);
+        if (!prepared.conversationId().equals(id)
+                || !prepared.messageId().equals(id + "-message-" + (messages.size() + 1))) {
+            throw new IllegalArgumentException("prepared outbound does not belong to this conversation position");
+        }
         Message message = new Message(
                 prepared.messageId(),
                 OUTBOUND,
@@ -134,6 +164,7 @@ public final class Conversation {
                 SENT,
                 AUTOMATIC,
                 requireText(providerReceipt, "provider receipt"),
+                List.of(),
                 Objects.requireNonNull(sentAt)
         );
         messages.add(message);
@@ -157,6 +188,7 @@ public final class Conversation {
                 RECEIVED,
                 null,
                 null,
+                List.of(),
                 Objects.requireNonNull(receivedAt)
         );
         messages.add(message);
@@ -205,7 +237,8 @@ public final class Conversation {
     }
 
     public void markQualityUnavailable(Instant observedAt) {
-        if (messages.stream().noneMatch(message -> message.direction() == OUTBOUND)) {
+        if (messages.stream().noneMatch(message -> message.direction() == OUTBOUND
+                && message.deliveryStatus() == SENT)) {
             throw new IllegalStateException("quality cannot fail before an outbound exists");
         }
         qualityStatus = QualityStatus.UNAVAILABLE;
@@ -302,7 +335,10 @@ public final class Conversation {
     }
 
     public int outboundCount() {
-        return (int) messages.stream().filter(message -> message.direction() == OUTBOUND).count();
+        return (int) messages.stream()
+                .filter(message -> message.direction() == OUTBOUND
+                        && message.deliveryStatus() == SENT)
+                .count();
     }
 
     public Optional<Message> latestInbound() {
@@ -310,7 +346,10 @@ public final class Conversation {
     }
 
     public Optional<Message> latestOutbound() {
-        return messages.reversed().stream().filter(message -> message.direction() == OUTBOUND).findFirst();
+        return messages.reversed().stream()
+                .filter(message -> message.direction() == OUTBOUND
+                        && message.deliveryStatus() == SENT)
+                .findFirst();
     }
 
     public enum ConsentStatus {
@@ -343,11 +382,59 @@ public final class Conversation {
         COMPLETE_BOOKING
     }
 
-    public record PreparedOutbound(
-            String messageId,
-            String body,
-            OutboundPurpose purpose,
-            Instant preparedAt
-    ) {
+    public sealed interface OutboundPreparation permits PreparedOutbound, RefusedOutbound {
+    }
+
+    public static final class PreparedOutbound implements OutboundPreparation {
+        private final String conversationId;
+        private final String messageId;
+        private final String body;
+        private final OutboundPurpose purpose;
+        private final Instant preparedAt;
+
+        private PreparedOutbound(
+                String conversationId,
+                String messageId,
+                String body,
+                OutboundPurpose purpose,
+                Instant preparedAt
+        ) {
+            this.conversationId = conversationId;
+            this.messageId = messageId;
+            this.body = body;
+            this.purpose = purpose;
+            this.preparedAt = preparedAt;
+        }
+
+        public String conversationId() {
+            return conversationId;
+        }
+
+        public String messageId() {
+            return messageId;
+        }
+
+        public String body() {
+            return body;
+        }
+
+        public OutboundPurpose purpose() {
+            return purpose;
+        }
+
+        public Instant preparedAt() {
+            return preparedAt;
+        }
+    }
+
+    public record RefusedOutbound(
+            Message message
+    ) implements OutboundPreparation {
+        public RefusedOutbound {
+            Objects.requireNonNull(message);
+            if (message.deliveryStatus() != Message.DeliveryStatus.REFUSED) {
+                throw new IllegalArgumentException("refused outbound must reference refused history");
+            }
+        }
     }
 }

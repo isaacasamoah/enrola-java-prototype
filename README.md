@@ -12,9 +12,12 @@ The idea behind the system is deliberately strict:
 > what was sent.**
 
 That rule is visible in the code. Consent, opt-out, send eligibility, booking
-progress, messages, and evaluation linkage live in the Java domain. The React
-client renders the backend's projection and owns only browser concerns such as
-loading, focus, errors, and the conversation identifier in the URL.
+progress, message-text eligibility, messages, and evaluation linkage live in
+the Java domain. Before any automatic send, the aggregate rejects unsupported
+constrained facts, missing exact opt-out wording, and unresolved placeholders.
+The React client renders the backend's projection and owns only browser
+concerns such as loading, focus, errors, and the conversation identifier in the
+URL.
 
 ## Architecture at a glance
 
@@ -28,7 +31,7 @@ Spring MVC :4186
         v
 LeadConversationService
         |
-        +-- Conversation aggregate -------- facts + legal transitions
+        +-- Conversation aggregate -------- facts + transitions + pre-send rules
         +-- ConversationRepository port --- PostgreSQL adapter
         +-- ConversationModelGateway ------ deterministic local adapter
         +-- ConversationEvaluator --------- deterministic, independent adapter
@@ -96,10 +99,17 @@ npm run dev -- --port 4175
 ```
 
 Open [http://127.0.0.1:4175](http://127.0.0.1:4175) and choose **Import CRM
-lead**. Import is intentionally the start action: Java immediately sends the
-first eligible outbound. Each later control injects a deterministic reply at
-the local provider boundary; Java decides whether another send or a terminal
-transition is legal.
+lead**. Import is intentionally the start action: Java immediately processes
+the first eligible proposal and sends only after the aggregate accepts its
+text. Each later control injects a deterministic reply at the local provider
+boundary; Java decides whether another send or a terminal transition is legal.
+
+The local-demo route
+`POST /api/v1/local-demo/scenarios/maya/refused-price/import` makes the same
+boundary inspectable with a deliberately unsafe proposal. The returned
+conversation remains `READY_TO_SEND`; its history contains the unsent `$499`
+proposal as `REFUSED`, with the exact rule failure and no sender receipt or
+evaluation.
 
 The URL gains a `conversation` identifier. Refreshing reads that conversation
 from PostgreSQL. If you restart only Spring Boot while PostgreSQL keeps running,
@@ -149,8 +159,9 @@ npm run test:browser
 This repository proves that the intended authority boundaries can be expressed
 cleanly in a small Java application and experienced through the real React →
 Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
-every supported stage, automatic sends, ordered persistence, migration from an
-empty database, evaluator-failure isolation, and restart recovery.
+every supported stage, pre-send refusal and generated-text self-whitelisting,
+automatic sends, ordered persistence, migration from an empty database,
+evaluator-failure isolation, and restart recovery.
 
 It does **not** prove:
 

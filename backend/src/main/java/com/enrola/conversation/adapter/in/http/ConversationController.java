@@ -2,6 +2,7 @@ package com.enrola.conversation.adapter.in.http;
 
 import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.EvaluationSnapshot;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
@@ -55,7 +56,7 @@ public class ConversationController {
             return new LeadConversationService.LeadImportCommand(
                     externalLeadId,
                     name,
-                    course,
+                    new CourseRecord(course, List.of()),
                     situation,
                     studyPreference
             );
@@ -123,7 +124,7 @@ public class ConversationController {
                     lead.id(),
                     lead.externalLeadId(),
                     lead.name(),
-                    lead.course(),
+                    lead.course().name(),
                     lead.situation(),
                     lead.studyPreference()
             );
@@ -142,6 +143,7 @@ public class ConversationController {
             String body,
             String deliveryStatus,
             String sendMode,
+            List<PreSendRuleFailureView> refusalReasons,
             Instant occurredAt
     ) {
         static MessageView from(Message message) {
@@ -151,9 +153,18 @@ public class ConversationController {
                     message.body(),
                     message.deliveryStatus().name(),
                     message.sendMode() == null ? null : message.sendMode().name(),
+                    message.refusalReasons().stream()
+                            .map(failure -> new PreSendRuleFailureView(
+                                    failure.code().name(),
+                                    failure.detail()
+                            ))
+                            .toList(),
                     message.occurredAt()
             );
         }
+    }
+
+    public record PreSendRuleFailureView(String code, String detail) {
     }
 
     public record EvaluationView(

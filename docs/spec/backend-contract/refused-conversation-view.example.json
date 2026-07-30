@@ -1,0 +1,41 @@
+{
+  "conversationId": "conversation-refused-price",
+  "lead": {
+    "id": "lead-maya",
+    "externalLeadId": "mock-crm-maya-refused-price",
+    "name": "Maya Chen",
+    "course": "Diploma of Community Services",
+    "situation": "Career changer working full time",
+    "studyPreference": "Prefers evenings"
+  },
+  "consent": {
+    "status": "ACTIVE",
+    "active": true,
+    "optedOutAt": null
+  },
+  "status": "READY_TO_SEND",
+  "bookingIntent": {
+    "status": "NOT_OFFERED",
+    "completedAt": null
+  },
+  "messages": [
+    {
+      "id": "message-refused-price",
+      "direction": "OUTBOUND",
+      "body": "Hi Maya — the course costs $499. Reply STOP to opt out.",
+      "deliveryStatus": "REFUSED",
+      "sendMode": null,
+      "refusalReasons": [
+        {
+          "code": "UNSUPPORTED_CONSTRAINED_FACT",
+          "detail": "Unsupported price claim: $499"
+        }
+      ],
+      "occurredAt": "2026-07-30T00:00:00Z"
+    }
+  ],
+  "evaluations": [],
+  "latestEvaluation": null,
+  "qualityStatus": "PENDING",
+  "nextAction": "PROCESS_NEXT_ACTION"
+}

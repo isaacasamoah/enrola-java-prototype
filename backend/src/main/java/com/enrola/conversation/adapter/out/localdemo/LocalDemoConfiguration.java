@@ -18,6 +18,7 @@ import java.util.UUID;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_BOOKING;
+import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 
 @Configuration
 @Profile("local-demo")
@@ -40,26 +41,38 @@ public class LocalDemoConfiguration {
 
     @Bean
     ConversationModelGateway deterministicConversationModelGateway() {
-        return conversation -> switch (conversation.outboundCount()) {
+        return conversation -> {
+            if (conversation.outboundCount() == 0
+                    && conversation.lead().externalLeadId().startsWith("mock-crm-maya-refused-price-")) {
+                return proposal(
+                        CONTINUE_CONVERSATION,
+                        "unsafe price fixture requested",
+                        "Hi Maya — the course costs $499. " + REQUIRED_OPT_OUT_PHRASE
+                );
+            }
+            return switch (conversation.outboundCount()) {
             case 0 -> proposal(
                     CONTINUE_CONVERSATION,
                     "lead imported",
                     "Hi Maya — I saw you’re exploring Enrola’s Diploma of Community Services. "
                             + "You mentioned wanting a career change without stepping away from work. "
-                            + "Would evening study be the easiest place to start?"
+                            + "Would evening study be the easiest place to start? "
+                            + REQUIRED_OPT_OUT_PHRASE
             );
             case 1 -> proposal(
                     CONTINUE_CONVERSATION,
                     "evening study preferred while working full time",
                     "That makes sense. The evening option is designed for people balancing work, "
-                            + "with classes two nights a week. Would it help if I shared what a typical week looks like?"
+                            + "with classes two nights a week. Would it help if I shared what a typical week looks like? "
+                            + REQUIRED_OPT_OUT_PHRASE
             );
             case 2 -> proposal(
                     OFFER_BOOKING,
                     "course duration and weekly shape requested",
-                    "Absolutely. The standard pathway is 18 months part time. A typical week has two evening classes "
+                    "Absolutely. The standard pathway is 18 months part time. A typical week has classes two nights a week "
                             + "plus flexible self-paced work. If that feels manageable, I can help you book a short "
-                            + "course chat to talk through the timetable."
+                            + "course chat to talk through the timetable. "
+                            + REQUIRED_OPT_OUT_PHRASE
             );
             case 3 -> proposal(
                     COMPLETE_BOOKING,
@@ -67,6 +80,7 @@ public class LocalDemoConfiguration {
                     null
             );
             default -> throw new IllegalStateException("local demo has no further model proposal");
+            };
         };
     }
 
