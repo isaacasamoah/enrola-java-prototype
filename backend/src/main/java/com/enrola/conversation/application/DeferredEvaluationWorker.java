@@ -19,15 +19,18 @@ public class DeferredEvaluationWorker {
     private final ConversationRepository repository;
     private final PostSendEvaluationEngine evaluation;
     private final EvaluationResultPersistence persistence;
+    private final EvaluationShutdownSignal shutdown;
 
     public DeferredEvaluationWorker(
             ConversationRepository repository,
             PostSendEvaluationEngine evaluation,
-            EvaluationResultPersistence persistence
+            EvaluationResultPersistence persistence,
+            EvaluationShutdownSignal shutdown
     ) {
         this.repository = repository;
         this.evaluation = evaluation;
         this.persistence = persistence;
+        this.shutdown = shutdown;
     }
 
     public void evaluate(ConversationRepository.PendingEvaluation target) {
@@ -49,14 +52,13 @@ public class DeferredEvaluationWorker {
                     ));
             PostSendEvaluationEngine.EvaluationAttempt attempt =
                     evaluation.assess(snapshot, sent);
-            persistence.persist(target, attempt);
+            if (!shutdown.persistUnlessStopping(() ->
+                    persistence.persist(target, attempt))) {
+                logPendingAfterShutdown(target);
+            }
         } catch (RuntimeException error) {
-            if (Thread.currentThread().isInterrupted()) {
-                LOG.info(
-                        "Post-send evaluation interrupted; conversation {} outbound {} remains pending",
-                        target.conversationId(),
-                        target.outboundMessageId()
-                );
+            if (Thread.currentThread().isInterrupted() || shutdown.isStopping()) {
+                logPendingAfterShutdown(target);
                 return;
             }
             LOG.error(
@@ -67,4 +69,14 @@ public class DeferredEvaluationWorker {
         }
     }
 
+    private static void logPendingAfterShutdown(
+            ConversationRepository.PendingEvaluation target
+    ) {
+        LOG.info(
+                "Post-send evaluation stopped during shutdown; "
+                        + "conversation {} outbound {} remains pending",
+                target.conversationId(),
+                target.outboundMessageId()
+        );
+    }
 }

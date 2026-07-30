@@ -25,19 +25,26 @@ public class DeferredEvaluationQueue {
     private final ConversationRepository repository;
     private final DeferredEvaluationWorker worker;
     private final Executor executor;
+    private final EvaluationShutdownSignal shutdown;
 
     public DeferredEvaluationQueue(
             ConversationRepository repository,
             DeferredEvaluationWorker worker,
-            @Qualifier("postSendEvaluationExecutor") Executor executor
+            @Qualifier("postSendEvaluationExecutor") Executor executor,
+            EvaluationShutdownSignal shutdown
     ) {
         this.repository = repository;
         this.worker = worker;
         this.executor = executor;
+        this.shutdown = shutdown;
     }
 
     public void enqueueAfterCommit(ConversationRepository.PendingEvaluation target) {
-        Runnable enqueue = () -> executor.execute(() -> worker.evaluate(target));
+        Runnable enqueue = () -> {
+            if (!shutdown.isStopping()) {
+                executor.execute(() -> worker.evaluate(target));
+            }
+        };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {

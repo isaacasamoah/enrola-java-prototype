@@ -41,11 +41,13 @@ retry, regenerate, authorize, mutate, or roll back a send.
 ## Restart and failure semantics
 
 The selected restart meaning is **PENDING is re-evaluated**. Graceful shutdown
-interrupts the owned worker. Even if App Server failure handling returns a
-partial observation during that interruption, the engine discards it because
-shutdown cancellation is not an assessment verdict. The already committed
-turn remains `PENDING`. On startup, Enrola requeues every sent outbound without
-an evaluation in each pending conversation, in message order.
+marks a context-wide evaluation stop before singleton destruction closes either
+App Server client or the datasource. The worker serializes that marker against
+its short persistence step. If App Server failure handling returns a partial
+observation during shutdown, the worker therefore discards it because shutdown
+cancellation is not an assessment verdict. The already committed turn remains
+`PENDING`. On startup, Enrola requeues every sent outbound without an evaluation
+in each pending conversation, in message order.
 
 A normal judge-only failure still persists deterministic guardrails as
 `PARTIAL`. A normal total evaluator failure still persists the existing honest
@@ -69,49 +71,54 @@ response: prewarm logs the failure, Spring remains ready, and import returns
 the visible `conversation generation is unavailable` response rather than
 crashing boot.
 
-The real managed-login browser journey used the repository's accepted pinned
-`codex-cli 0.145.0` boundary and owned ports. Its first captured boot prewarm
-completed in **1,084 ms**.
+The final managed-login browser journey used the repository's accepted pinned
+`codex-cli 0.145.0` boundary, independent generation/evaluation clients, the
+shutdown signal, and owned ports. Generation prewarm completed in **765 ms**.
 
 For one real import, the browser observed:
 
-- sent message plus **Assessing…**: **7,386 ms** after click;
-- score 61: **17,278 ms** after click; and
-- visible assessment lag after the sent message: **9,892 ms**.
+- sent message plus **Assessing…**: **11,442 ms** after click;
+- score 96: **22,796 ms** after click; and
+- visible assessment lag after the sent message: **11,354 ms**.
 
 The backend log for that same turn split the work into:
 
-- generation: **7,292 ms**; and
-- evaluation: **9,460 ms**.
+- generation: **10,839 ms**; and
+- evaluation: **11,660 ms**.
 
 The message therefore became visible after generation while the independent
 judge was still running; its evaluation duration was absent from the import
 response path.
 
-A controlled rapid-reply regression holds the preceding evaluator blocked,
+A controlled application regression holds the preceding evaluator blocked,
 then submits Maya's next reply. The second generation starts and the sent
 response returns in under two seconds while the first evaluation latch remains
-blocked. This covers the separate-client boundary that the original deferred
-evaluation test could not expose.
+blocked. Separately, an exact Spring dependency-graph assertion proves that the
+gateway depends only on the generation client, the evaluator only on the
+evaluation client, and the prewarmer only on generation. Together with the
+distinct-client assertion, this makes the process-lane boundary enforceable
+without claiming the application fake itself exercises App Server stdio.
 
 ## Real restart observation
 
-A second real managed-Codex import returned in **10.139828 seconds** with a
+A second real managed-Codex import returned in **12.125621 seconds** with a
 `SENT` outbound, quality `PENDING`, and no evaluation snapshot. Its generation
-log was **10,067 ms**. The exact owned Spring listener was then terminated while
+log was **12,100 ms**. The exact owned Spring listener was then terminated while
 its evaluation was running.
 
-The worker logged that the outbound remained pending. On a fresh backend
-process against the same owned PostgreSQL database:
+Before the datasource closed, the worker explicitly logged that shutdown left
+the outbound pending; no partial or unavailable result was persisted. On a
+fresh backend process against the same owned PostgreSQL database:
 
-- prewarm completed in **905 ms**;
+- prewarm completed in **715 ms**;
 - startup found one pending post-send evaluation;
-- the recovered evaluation completed in **10,892 ms**; and
-- GET returned quality `AVAILABLE`, one evaluation, score 97, the original
+- the recovered evaluation completed in **11,950 ms**; and
+- GET returned quality `AVAILABLE`, one evaluation, score 96, the original
   `SENT` delivery state, and the original legal conversation status.
 
-This proves persistence and convergence across a real process restart, not only
-an in-process retry.
+The database also retained the same non-empty provider receipt. This proves
+persistence and convergence across a real process restart, not only an
+in-process retry.
 
 ## Fluid layout proof
 
@@ -156,10 +163,10 @@ quick-reply chips remain fully visible.
 ## Isolated resources and limits
 
 Proof used only owned frontend port `4275`, backend port `4286`, PostgreSQL host
-port `45539`, container `enrola-latency-layout-postgres`, isolated App Server
-working directory, and pinned CLI installation under `/tmp`. The live demo
-ports `4175`, `4186`, and `8443`, its containers and network, Fedora, and all
-live resources were untouched.
+port `45539`, explicitly named `enrola-latency-layout-*` containers, isolated
+App Server working directories, and pinned CLI installations under `/tmp`. The
+live demo ports `4175`, `4186`, and `8443`, its containers and network, Fedora,
+and all live resources were untouched.
 
 The timings are observed examples, not service-level guarantees. Generation
 still dominates the response and can vary with model, account, quota, and

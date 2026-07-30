@@ -63,6 +63,21 @@ class CodexPrewarmLoginAbsentIntegrationTest {
                             "evaluationCodexAppServerClient",
                             CodexAppServerClient.class
                     ));
+            assertThat(application.getBeanFactory().getDependenciesForBean(
+                    "codexConversationModelGateway"
+            ))
+                    .contains("generationCodexAppServerClient")
+                    .doesNotContain("evaluationCodexAppServerClient");
+            assertThat(application.getBeanFactory().getDependenciesForBean(
+                    "codexConversationEvaluator"
+            ))
+                    .contains("evaluationCodexAppServerClient")
+                    .doesNotContain("generationCodexAppServerClient");
+            assertThat(application.getBeanFactory().getDependenciesForBean(
+                    "codexAppServerPrewarmer"
+            ))
+                    .contains("generationCodexAppServerClient")
+                    .doesNotContain("evaluationCodexAppServerClient");
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(
                             "http://127.0.0.1:" + port

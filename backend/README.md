@@ -44,13 +44,16 @@ outbound before assessing and persists through the same aggregate repository.
 Workflow writes and the short evaluation append take the same conversation-row
 lock, so a fast lead reply cannot race the assessment into an optimistic
 conflict. The expensive assessment itself runs before that lock is taken.
-Graceful shutdown interruption deliberately leaves `PENDING`, and application
-startup requeues every unevaluated sent outbound in a pending conversation in
-message order. A normal evaluator failure remains the existing honest
-`UNAVAILABLE` result. This recovery policy never retries or changes delivery.
+Context close marks evaluation shutdown before client and datasource
+destruction, so any in-flight result is discarded and deliberately leaves
+`PENDING`. Application startup requeues every unevaluated sent outbound in a
+pending conversation in message order. A normal evaluator failure remains the
+existing honest `UNAVAILABLE` result. This recovery policy never retries or
+changes delivery.
 The account-free fixture remains synchronous because it is immediate.
 
-Codex mode also pre-warms the App Server and one disposable thread during boot.
+Codex mode also pre-warms the generation App Server and one disposable thread
+during boot. Evaluation owns a separate lazily started App Server client.
 Prewarm failure never prevents Spring from becoming ready; the request path
 still exposes the existing bounded dependency-unavailable response. Structured
 turn logs record generation and evaluation `durationMs` independently.
@@ -115,6 +118,8 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - Flyway V1 through V5 migration from an empty database;
 - composite evaluation persistence and restart recovery;
 - ordered recovery of multiple interrupted pending evaluations after restart;
+- context-close signaling that leaves an in-flight assessment pending before
+  App Server and datasource destruction;
 - Codex-mode request completion before deferred evaluation;
 - a rapid lead reply returning while the preceding evaluation remains blocked,
   with separate generation and evaluation App Server clients;

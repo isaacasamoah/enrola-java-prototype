@@ -105,11 +105,11 @@ mutations and this short append lock the same conversation row, while the slow
 assessment remains outside the lock.
 That prevents a fast reply from losing an optimistic race with evaluation.
 Completion for an older outbound cannot replace the `PENDING` state of a newer
-outbound. On graceful shutdown, interrupted
-assessment output is discarded and the durable row remains `PENDING`; startup
-queries all unevaluated sent outbounds belonging to pending conversations and
-requeues them in message order. Normal evaluator failure still converges to
-`UNAVAILABLE`, while judge-only failure remains `PARTIAL`.
+outbound. On graceful shutdown, the context-close marker prevents in-flight
+assessment output from entering persistence and the durable row remains
+`PENDING`; startup queries all unevaluated sent outbounds belonging to pending
+conversations and requeues them in message order. Normal evaluator failure
+still converges to `UNAVAILABLE`, while judge-only failure remains `PARTIAL`.
 
 ### Adapters
 
@@ -135,6 +135,10 @@ requeues them in message order. Normal evaluator failure still converges to
   and a disposable thread. Prewarm never creates an Enrola conversation.
   Failure is logged without crashing boot, leaving requests to expose the
   existing dependency-unavailable boundary.
+- Context close marks evaluation shutdown before App Server or datasource
+  destruction. That marker is serialized with the worker's short persistence
+  step, so a judge result returned because its process is closing cannot become
+  a terminal assessment. The sent turn remains `PENDING` for startup recovery.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable. While
   the newest sent outbound is `PENDING`, React polls the projection and renders
