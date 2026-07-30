@@ -33,6 +33,7 @@ alter table message
     check (
         (
             direction = 'OUTBOUND'
+            and outbound_purpose is not null
             and outbound_purpose in (
                 'CONTINUE_CONVERSATION',
                 'OFFER_BOOKING',
