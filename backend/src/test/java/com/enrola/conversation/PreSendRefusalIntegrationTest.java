@@ -53,6 +53,7 @@ class PreSendRefusalIntegrationTest {
                 .andExpect(jsonPath("$.messages.length()").value(1))
                 .andExpect(jsonPath("$.messages[0].deliveryStatus").value("REFUSED"))
                 .andExpect(jsonPath("$.messages[0].sendMode").doesNotExist())
+                .andExpect(jsonPath("$.messages[0].outboundPurpose").value("CONTINUE_CONVERSATION"))
                 .andExpect(jsonPath("$.messages[0].body").value(
                         "Hi Maya — the course costs $499. Reply STOP to opt out."
                 ))

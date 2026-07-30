@@ -25,6 +25,7 @@
       "body": "Hi Maya — the course costs $499. Reply STOP to opt out.",
       "deliveryStatus": "REFUSED",
       "sendMode": null,
+      "outboundPurpose": "CONTINUE_CONVERSATION",
       "refusalReasons": [
         {
           "code": "UNSUPPORTED_CONSTRAINED_FACT",

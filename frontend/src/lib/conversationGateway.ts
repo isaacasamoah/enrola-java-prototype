@@ -46,6 +46,11 @@ export type ConversationView = {
     body: string;
     deliveryStatus: "RECEIVED" | "SENT" | "REFUSED";
     sendMode: "AUTOMATIC" | null;
+    outboundPurpose:
+      | "CONTINUE_CONVERSATION"
+      | "OFFER_BOOKING"
+      | "COMPLETE_BOOKING"
+      | null;
     refusalReasons: Array<{
       code:
         | "UNSUPPORTED_CONSTRAINED_FACT"

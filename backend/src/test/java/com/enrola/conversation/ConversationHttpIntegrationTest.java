@@ -71,6 +71,7 @@ class ConversationHttpIntegrationTest {
                 .andExpect(jsonPath("$.messages[6].direction").value("OUTBOUND"))
                 .andExpect(jsonPath("$.messages[6].deliveryStatus").value("SENT"))
                 .andExpect(jsonPath("$.messages[6].sendMode").value("AUTOMATIC"))
+                .andExpect(jsonPath("$.messages[6].outboundPurpose").value("COMPLETE_BOOKING"))
                 .andExpect(jsonPath("$.messages[6].body").value(
                         "Great, Maya — your short course chat about evening study in the Diploma of Community "
                                 + "Services is confirmed. Enrol here: "

@@ -238,7 +238,7 @@ components:
     Message:
       type: object
       additionalProperties: false
-      required: [id, direction, body, deliveryStatus, refusalReasons, occurredAt]
+      required: [id, direction, body, deliveryStatus, outboundPurpose, refusalReasons, occurredAt]
       properties:
         id:
           type: string
@@ -255,6 +255,12 @@ components:
             - type: string
               const: AUTOMATIC
             - type: "null"
+        outboundPurpose:
+          oneOf:
+            - type: string
+              enum: [CONTINUE_CONVERSATION, OFFER_BOOKING, COMPLETE_BOOKING]
+            - type: "null"
+          description: Present for every proposed outbound, whether sent or refused
         refusalReasons:
           type: array
           description: Empty unless Java refused this proposed outbound before send
