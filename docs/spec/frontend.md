@@ -68,6 +68,9 @@ provenance without implying authority over the conversation.
 - Importing the lead starts the first eligible send.
 - Every outbound is labelled as sent automatically.
 - Replies and messages remain in backend-defined order.
+- Booking completion visibly includes the sent confirmation and its enrolment
+  link; the terminal state never replaces that outbound with silent status
+  copy.
 - The quality panel identifies an independent source.
 - Quality failure leaves sent messages and conversation progress intact.
 - STOP produces a terminal client state with no progression control.
@@ -86,7 +89,8 @@ provenance without implying authority over the conversation.
 The original browser proof settled the visual hierarchy, automatic-send
 language, responsive stacking, and independent quality presentation. The
 finished client then exercised the real React → Spring → PostgreSQL path at
-desktop and phone widths.
+desktop and phone widths. The maintained journey now finishes with seven
+messages, the sent booking confirmation, and its fourth quality snapshot.
 
 See:
 

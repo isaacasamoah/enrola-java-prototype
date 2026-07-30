@@ -23,10 +23,15 @@ enough real persistence to make refresh and restart behavior honest.
 4. Java checks consent, STOP, terminal state, and send eligibility before
    producing another outbound.
 5. A separate evaluator appends a quality snapshot after a sent turn.
-6. Acceptance of a course chat completes the bounded booking intent.
+6. Acceptance of a course chat produces a confirmation with one enrolment link.
+7. Only the provider-receipted confirmation send completes the bounded booking
+   intent.
 
 “Booking complete” means the lead accepted a course-chat handoff. It does not
 claim that a calendar event was created.
+
+> **Completion and its confirmation are the same act. A booking cannot be
+> recorded as accepted unless the confirming message was sent.**
 
 ## Architecture decision
 
@@ -62,6 +67,8 @@ evaluation, and delivery as replaceable adapters.
 - A model proposal is data, not a command.
 - Evaluation is linked to an already sent outbound.
 - Evaluation failure cannot roll back or alter delivery.
+- `BOOKING_COMPLETE` requires a sent `COMPLETE_BOOKING` outbound with a provider
+  receipt; completion is not available as a separate method or transition.
 - Completed and opted-out conversations reject later replies.
 - Ordered messages and immutable evaluation snapshots survive application
   restart.
@@ -74,7 +81,7 @@ The repository stores:
 - lead facts and consent;
 - conversation status, version, and booking intent;
 - ordered inbound and outbound messages;
-- delivery status and send mode;
+- delivery status, send mode, and outbound purpose;
 - immutable evaluation snapshots with source and evaluator version.
 
 It deliberately does not persist framework objects, provider-specific protocol
@@ -97,6 +104,11 @@ lead, and reply sequence are local fixtures. They make the full authority and
 persistence path repeatable. The repository contains no credentials or
 external model calls.
 
+Evaluator turns one through four have hand-written local assessments. Every
+later legal outbound receives a truthful generic six-signal result rather than
+throwing because a fixture index is missing. Genuine evaluator failure remains
+separate and still produces `UNAVAILABLE`.
+
 These fixtures prove the shape of the boundary, not the quality or operational
 behavior of a future integration.
 
@@ -118,10 +130,14 @@ referenced by build scripts.
 Structural checks cover:
 
 - the aggregate transition matrix;
+- the impossibility of restoring or recording `BOOKING_COMPLETE` without a sent
+  completion confirmation;
 - STOP at every supported non-terminal position;
-- full-context import, progression, completion, and terminal rejection;
+- the seven-message import, progression, confirmation, completion, and terminal
+  rejection journey;
 - PostgreSQL migration from empty;
-- ordered persistence and restart recovery;
+- ordered persistence and completed-conversation restart recovery;
+- populated `AVAILABLE` quality for an unscripted fifth legal outbound;
 - evaluator failure followed by independent recovery;
 - frontend contract calls and backend error handling.
 

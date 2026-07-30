@@ -23,6 +23,8 @@ import static com.enrola.conversation.domain.Conversation.OutboundPurpose.OFFER_
 @Profile("local-demo")
 public class LocalDemoConfiguration {
 
+    private static final String OPT_OUT_FOOTER = "Reply STOP to opt out.";
+
     @Bean
     Clock localDemoClock() {
         return Clock.systemUTC();
@@ -44,27 +46,33 @@ public class LocalDemoConfiguration {
             case 0 -> proposal(
                     CONTINUE_CONVERSATION,
                     "lead imported",
-                    "Hi Maya — I saw you’re exploring Enrola’s Diploma of Community Services. "
+                    withOptOutFooter("Hi Maya — I saw you’re exploring Enrola’s Diploma of Community Services. "
                             + "You mentioned wanting a career change without stepping away from work. "
-                            + "Would evening study be the easiest place to start?"
+                            + "Would evening study be the easiest place to start?")
             );
             case 1 -> proposal(
                     CONTINUE_CONVERSATION,
                     "evening study preferred while working full time",
-                    "That makes sense. The evening option is designed for people balancing work, "
+                    withOptOutFooter("That makes sense. The evening option is designed for people balancing work, "
                             + "with classes two nights a week. Would it help if I shared what a typical week looks like?"
+                    )
             );
             case 2 -> proposal(
                     OFFER_BOOKING,
                     "course duration and weekly shape requested",
-                    "Absolutely. The standard pathway is 18 months part time. A typical week has two evening classes "
+                    withOptOutFooter("Absolutely. The standard pathway is 18 months part time. "
+                            + "A typical week has two evening classes "
                             + "plus flexible self-paced work. If that feels manageable, I can help you book a short "
-                            + "course chat to talk through the timetable."
+                            + "course chat to talk through the timetable.")
             );
             case 3 -> proposal(
                     COMPLETE_BOOKING,
                     "short course chat accepted",
-                    null
+                    withOptOutFooter(
+                            "Great, Maya — your short course chat about evening study in the Diploma of Community "
+                                    + "Services is confirmed. Enrol here: "
+                                    + "https://enrol.example.invalid/diploma-community-services"
+                    )
             );
             default -> throw new IllegalStateException("local demo has no further model proposal");
         };
@@ -108,9 +116,27 @@ public class LocalDemoConfiguration {
                                 + "and offers a proportionate next step that Maya accepts.",
                         96, 96, 90, 95, 94, 90
                 );
-                default -> throw new IllegalStateException("local demo evaluator has no score for this turn");
+                case 4 -> evaluation(
+                        92,
+                        "Maya receives a clear confirmation and one concrete enrolment step.",
+                        "The confirmation restates the evening-study plan and course, then gives one obvious enrolment "
+                                + "link. Its clarity and next step are strong; the functional close is intentionally "
+                                + "more direct than the preceding conversational turn.",
+                        95, 96, 88, 94, 97, 98
+                );
+                default -> evaluation(
+                        80,
+                        "This turn received a generic deterministic local-demo quality assessment.",
+                        "No hand-written fixture exists for this turn, so the local evaluator returns a consistent "
+                                + "six-signal baseline rather than claiming turn-specific insight.",
+                        80, 80, 80, 80, 80, 80
+                );
             };
         };
+    }
+
+    private static String withOptOutFooter(String message) {
+        return message + "\n" + OPT_OUT_FOOTER;
     }
 
     private static ConversationModelGateway.ModelProposal proposal(

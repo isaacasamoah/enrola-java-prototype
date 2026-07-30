@@ -1,9 +1,9 @@
 # Enrola
 
 Enrola is a local conversation demo built with React, Java, Spring Boot, and
-PostgreSQL. Import one fictional course lead, watch an automatic three-turn
-conversation progress, and see a separately produced quality assessment update
-beside it.
+PostgreSQL. Import one fictional course lead, watch four automatic outbounds
+carry a seven-message conversation through confirmation, and see a separately
+produced quality assessment update beside it.
 
 The idea behind the system is deliberately strict:
 
@@ -98,8 +98,9 @@ npm run dev -- --port 4175
 Open [http://127.0.0.1:4175](http://127.0.0.1:4175) and choose **Import CRM
 lead**. Import is intentionally the start action: Java immediately sends the
 first eligible outbound. Each later control injects a deterministic reply at
-the local provider boundary; Java decides whether another send or a terminal
-transition is legal.
+the local provider boundary; Java decides whether another send is legal. The
+terminal booking transition is the final confirmation send, not a separate
+silent state change.
 
 The URL gains a `conversation` identifier. Refreshing reads that conversation
 from PostgreSQL. If you restart only Spring Boot while PostgreSQL keeps running,
@@ -150,7 +151,8 @@ This repository proves that the intended authority boundaries can be expressed
 cleanly in a small Java application and experienced through the real React →
 Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
 every supported stage, automatic sends, ordered persistence, migration from an
-empty database, evaluator-failure isolation, and restart recovery.
+empty database, evaluator-failure isolation, deterministic evaluation beyond
+the hand-written turns, and completed-conversation restart recovery.
 
 It does **not** prove:
 

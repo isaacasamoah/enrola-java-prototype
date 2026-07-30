@@ -22,7 +22,7 @@
     {
       "id": "message-1",
       "direction": "OUTBOUND",
-      "body": "Hi Maya — I saw you’re exploring Enrola’s Diploma of Community Services. You mentioned wanting a career change without stepping away from work. Would evening study be the easiest place to start?",
+      "body": "Hi Maya — I saw you’re exploring Enrola’s Diploma of Community Services. You mentioned wanting a career change without stepping away from work. Would evening study be the easiest place to start?\nReply STOP to opt out.",
       "deliveryStatus": "SENT",
       "sendMode": "AUTOMATIC",
       "occurredAt": "2026-07-29T02:30:00Z"

@@ -10,6 +10,7 @@ public record Message(
         DeliveryStatus deliveryStatus,
         SendMode sendMode,
         String providerReceipt,
+        Conversation.OutboundPurpose outboundPurpose,
         Instant occurredAt
 ) {
     public Message {
@@ -23,9 +24,11 @@ public record Message(
                 throw new IllegalArgumentException("outbound messages must be sent automatically");
             }
             providerReceipt = requireText(providerReceipt, "provider receipt");
+            Objects.requireNonNull(outboundPurpose, "outbound purpose is required");
         } else if (deliveryStatus != DeliveryStatus.RECEIVED
                 || sendMode != null
-                || providerReceipt != null) {
+                || providerReceipt != null
+                || outboundPurpose != null) {
             throw new IllegalArgumentException("inbound messages must be received without send metadata");
         }
     }
