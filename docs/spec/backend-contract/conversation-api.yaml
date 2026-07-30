@@ -3,9 +3,9 @@ info:
   title: Enrola lead conversation API
   version: 1.0.0-build
   description: >
-    Built React/Spring contract for the bounded deterministic demo. Routes under
-    /local-demo are profile-bound fixture drivers and are not production
-    integration surfaces.
+    Built React/Spring contract for the bounded local demo. Routes under
+    /local-demo are profile-bound deterministic or Codex demo drivers and are
+    not production integration surfaces.
 servers:
   - url: http://127.0.0.1:4186
 paths:
@@ -41,6 +41,17 @@ paths:
                 $ref: "#/components/schemas/ConversationView"
         "404":
           description: Conversation not found
+  /api/v1/local-demo/configuration:
+    get:
+      summary: Report the backend-owned generation mode used by the demo UI
+      x-status: built-local-demo-only
+      responses:
+        "200":
+          description: Active local-demo generation provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoConfiguration"
   /api/v1/local-demo/scenarios/maya/import:
     post:
       summary: Start the deterministic Maya fixture and automatically send its opening
@@ -80,7 +91,7 @@ paths:
           description: The fixture or inbound event is illegal in the current state
   /api/v1/local-demo/conversations/{conversationId}/replies:
     post:
-      summary: Inject an explicit deterministic inbound reply such as STOP
+      summary: Record one explicit Maya reply before any model generation begins
       x-status: built-local-demo-only
       parameters:
         - $ref: "#/components/parameters/ConversationId"
@@ -96,15 +107,35 @@ paths:
                 text:
                   type: string
                   minLength: 1
+                  maxLength: 480
       responses:
         "200":
-          description: Updated view after Java applies the legal transition and any automatic send
+          description: Durable view containing the received inbound, or terminal opt-out after exact STOP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationView"
+        "400":
+          description: Reply is blank, longer than 480 characters, or malformed
+        "409":
+          description: The inbound event is illegal in the current conversation state
+  /api/v1/local-demo/conversations/{conversationId}/next-action:
+    post:
+      summary: Generate, hard-check, send when eligible, and evaluate after a recorded reply
+      x-status: built-local-demo-only
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      responses:
+        "200":
+          description: Updated view containing a sent compliant outbound or a visible refused proposal
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ConversationView"
         "409":
-          description: The inbound event is illegal in the current conversation state
+          description: The conversation has no pending next action
+        "503":
+          description: Required generation or delivery dependency is unavailable
   /api/v1/local-demo/conversations/{conversationId}/evaluations:
     post:
       summary: Re-run the configured post-send evaluator for the latest sent outbound
@@ -129,6 +160,14 @@ components:
       schema:
         type: string
   schemas:
+    DemoConfiguration:
+      type: object
+      additionalProperties: false
+      required: [generationProvider]
+      properties:
+        generationProvider:
+          type: string
+          enum: [local, codex]
     LeadImport:
       type: object
       additionalProperties: false

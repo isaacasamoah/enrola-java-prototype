@@ -66,14 +66,28 @@ public class LeadConversationService {
     @Transactional
     public Conversation receiveReply(String conversationId, String text) {
         Conversation conversation = get(conversationId);
-        Instant receivedAt = clock.instant();
-        conversation.receiveReply(text, receivedAt);
-
-        if (isImmediateOptOut(text)) {
-            conversation.optOut(receivedAt);
+        recordReplyTransition(conversation, text);
+        if (conversation.status() == Conversation.ConversationStatus.OPTED_OUT) {
             return repository.save(conversation);
         }
 
+        applyModelProposal(conversation, requireProposal(conversation));
+        return repository.save(conversation);
+    }
+
+    @Transactional
+    public Conversation recordReply(String conversationId, String text) {
+        Conversation conversation = get(conversationId);
+        recordReplyTransition(conversation, text);
+        return repository.save(conversation);
+    }
+
+    @Transactional
+    public Conversation processNextAction(String conversationId) {
+        Conversation conversation = get(conversationId);
+        if (conversation.status() != Conversation.ConversationStatus.READY_TO_SEND) {
+            throw new IllegalStateException("the conversation has no pending next action");
+        }
         applyModelProposal(conversation, requireProposal(conversation));
         return repository.save(conversation);
     }
@@ -150,6 +164,14 @@ public class LeadConversationService {
         } catch (RuntimeException error) {
             conversation.markQualityUnavailable(clock.instant());
             LOG.warn("Post-send evaluation unavailable for conversation {}", conversation.id());
+        }
+    }
+
+    private void recordReplyTransition(Conversation conversation, String text) {
+        Instant receivedAt = clock.instant();
+        conversation.receiveReply(text, receivedAt);
+        if (isImmediateOptOut(text)) {
+            conversation.optOut(receivedAt);
         }
     }
 

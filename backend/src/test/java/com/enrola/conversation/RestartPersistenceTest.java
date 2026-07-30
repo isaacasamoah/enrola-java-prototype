@@ -34,6 +34,8 @@ class RestartPersistenceTest {
         String conversationId;
         String refusedConversationId;
         String partialConversationId;
+        String typedReplyConversationId;
+        String typedStopConversationId;
         try (ConfigurableApplicationContext first = startApplication()) {
             LeadConversationService service = first.getBean(LeadConversationService.class);
             LocalDemoScenario scenario = first.getBean(LocalDemoScenario.class);
@@ -45,6 +47,12 @@ class RestartPersistenceTest {
             );
             Conversation partial = service.importLeadAndStart(
                     scenario.mayaImport("partial-restart-proof")
+            );
+            Conversation typedReply = service.importLeadAndStart(
+                    scenario.mayaImport("typed-reply-restart-proof")
+            );
+            Conversation typedStop = service.importLeadAndStart(
+                    scenario.mayaImport("typed-stop-restart-proof")
             );
             Message partialOutbound = partial.latestOutbound().orElseThrow();
             partial.addEvaluation(new EvaluationSnapshot(
@@ -65,6 +73,13 @@ class RestartPersistenceTest {
             conversationId = imported.id();
             refusedConversationId = refused.id();
             partialConversationId = partial.id();
+            typedReplyConversationId = typedReply.id();
+            typedStopConversationId = typedStop.id();
+            service.recordReply(
+                    typedReplyConversationId,
+                    "How long does it take?"
+            );
+            service.recordReply(typedStopConversationId, " sToP ");
             service.receiveReply(conversationId, "Yes, evenings would be ideal. I’m working full time at the moment.");
             service.receiveReply(conversationId, "That would help. I’m also wondering how long the course takes.");
             Conversation completed = service.receiveReply(
@@ -121,6 +136,26 @@ class RestartPersistenceTest {
                         .extracting(GuardrailCheckResult::detail)
                         .isEqualTo("Fabricated or unsupported concrete claim: $499.");
             });
+
+            Conversation restoredTypedReply = second.getBean(LeadConversationService.class)
+                    .get(typedReplyConversationId);
+            assertThat(restoredTypedReply.status())
+                    .isEqualTo(Conversation.ConversationStatus.READY_TO_SEND);
+            assertThat(restoredTypedReply.messages()).hasSize(2);
+            assertThat(restoredTypedReply.messages().getLast()).satisfies(reply -> {
+                assertThat(reply.direction()).isEqualTo(Message.Direction.INBOUND);
+                assertThat(reply.deliveryStatus()).isEqualTo(Message.DeliveryStatus.RECEIVED);
+                assertThat(reply.body()).isEqualTo("How long does it take?");
+            });
+
+            Conversation restoredTypedStop = second.getBean(LeadConversationService.class)
+                    .get(typedStopConversationId);
+            assertThat(restoredTypedStop.status())
+                    .isEqualTo(Conversation.ConversationStatus.OPTED_OUT);
+            assertThat(restoredTypedStop.consentStatus())
+                    .isEqualTo(Conversation.ConsentStatus.OPTED_OUT);
+            assertThat(restoredTypedStop.messages()).hasSize(2);
+            assertThat(restoredTypedStop.messages().getLast().body()).isEqualTo(" sToP ");
         }
     }
 

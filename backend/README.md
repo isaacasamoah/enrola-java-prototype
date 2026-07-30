@@ -7,7 +7,9 @@ This directory contains the Java 21 and Spring Boot conversation service.
 - `domain/Conversation` owns consent, STOP, legal state, booking progression,
   automatic-send eligibility, message-text hard rules, durable refusal history,
   outbound purpose, message invariants, and evaluation linkage.
-- `application/LeadConversationService` owns transactional orchestration.
+- `application/LeadConversationService` owns transactional orchestration,
+  including the separate durable inbound and model-continuation operations used
+  by the Codex-mode composer.
 - `adapter/out/persistence/JdbcConversationRepository` maps the aggregate
   explicitly through Spring `JdbcClient`.
 - `db/migration/` owns the PostgreSQL schema through Flyway.
@@ -53,10 +55,12 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 
 - pure aggregate transition invariants;
 - generic import and local-demo HTTP contracts;
+- backend-owned local/Codex mode reporting and the 480-character reply boundary;
 - the seven-message Maya transcript and unchanged fixture scores
   `84 → 89 → 93 → 92`;
 - explicit fixture provenance and empty guardrails rather than a false pass;
 - exact STOP behavior at every supported conversation position;
+- typed reply and mixed-case STOP recovery in a fresh application context;
 - evaluator no-authority, judge-failure `PARTIAL`, deterministic
   `UNAVAILABLE`, and App Server process-exit isolation;
 - exact-sent-artifact guardrails, including an unsupported `$499`;
@@ -65,6 +69,10 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - unsupported-fact, opt-out-wording, and placeholder refusal before send;
 - refusal and persistence of an unsupported fact returned through the Codex
   gateway, with zero sender attempts;
+- quoted typed-injection data that can produce only a compliant outbound or a
+  durable visible refusal, never a sent unsupported `$99` offer;
+- preservation of the recorded inbound when Codex generation becomes
+  unavailable;
 - Codex-mode boot failure for malformed conversation design;
 - selected-purpose prompt composition after the governing safety contract;
 - durable and projected `designVersion` on sent and refused Codex proposals;

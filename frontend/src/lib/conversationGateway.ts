@@ -20,6 +20,10 @@ export type NextAction =
 
 export type QualityStatus = "PENDING" | "AVAILABLE" | "PARTIAL" | "UNAVAILABLE";
 
+export type DemoConfiguration = {
+  generationProvider: "local" | "codex";
+};
+
 export type ConversationView = {
   conversationId: string;
   lead: {
@@ -92,7 +96,7 @@ export type EvaluationView = {
   assessedAt: string;
 };
 
-async function request(path: string, init?: RequestInit): Promise<ConversationView> {
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
     headers: {
@@ -105,25 +109,45 @@ async function request(path: string, init?: RequestInit): Promise<ConversationVi
     const body = await response.json().catch(() => null) as { error?: string } | null;
     throw new Error(body?.error ?? `Conversation request failed with status ${response.status}`);
   }
-  return response.json() as Promise<ConversationView>;
+  return response.json() as Promise<T>;
 }
 
 export const conversationGateway = {
+  configuration() {
+    return request<DemoConfiguration>("/api/v1/local-demo/configuration");
+  },
   importMaya() {
-    return request("/api/v1/local-demo/scenarios/maya/import", { method: "POST" });
+    return request<ConversationView>("/api/v1/local-demo/scenarios/maya/import", { method: "POST" });
   },
   importRefusedPriceMaya() {
-    return request(
+    return request<ConversationView>(
       "/api/v1/local-demo/scenarios/maya/refused-price/import",
       { method: "POST" }
     );
   },
   load(conversationId: string) {
-    return request(`/api/v1/conversations/${encodeURIComponent(conversationId)}`);
+    return request<ConversationView>(
+      `/api/v1/conversations/${encodeURIComponent(conversationId)}`
+    );
   },
   advanceMayaReply(conversationId: string) {
-    return request(
+    return request<ConversationView>(
       `/api/v1/local-demo/conversations/${encodeURIComponent(conversationId)}/next-reply`,
+      { method: "POST" }
+    );
+  },
+  recordMayaReply(conversationId: string, text: string) {
+    return request<ConversationView>(
+      `/api/v1/local-demo/conversations/${encodeURIComponent(conversationId)}/replies`,
+      {
+        method: "POST",
+        body: JSON.stringify({ text })
+      }
+    );
+  },
+  processNextAction(conversationId: string) {
+    return request<ConversationView>(
+      `/api/v1/local-demo/conversations/${encodeURIComponent(conversationId)}/next-action`,
       { method: "POST" }
     );
   }

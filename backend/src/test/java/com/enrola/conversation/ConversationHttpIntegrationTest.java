@@ -31,6 +31,13 @@ class ConversationHttpIntegrationTest {
     private MockMvc http;
 
     @Test
+    void localDemoReportsTheConfiguredGenerationMode() throws Exception {
+        http.perform(get("/api/v1/local-demo/configuration"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generationProvider").value("local"));
+    }
+
+    @Test
     void genericImportValidatesAndAutomaticallySends() throws Exception {
         http.perform(post("/api/v1/leads/imports")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -113,6 +120,53 @@ class ConversationHttpIntegrationTest {
             http.perform(post("/api/v1/local-demo/conversations/{conversationId}/next-reply", conversationId))
                     .andExpect(status().isConflict());
         }
+    }
+
+    @Test
+    void explicitReplyIsRecordedBeforeTheNextActionAndBoundedLikeSms() throws Exception {
+        String conversationId = importMaya();
+        String mayaReply = "Evenings work best — what does a typical week look like?";
+
+        http.perform(post("/api/v1/local-demo/conversations/{conversationId}/replies", conversationId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"" + mayaReply + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READY_TO_SEND"))
+                .andExpect(jsonPath("$.messages.length()").value(2))
+                .andExpect(jsonPath("$.messages[1].direction").value("INBOUND"))
+                .andExpect(jsonPath("$.messages[1].deliveryStatus").value("RECEIVED"))
+                .andExpect(jsonPath("$.messages[1].body").value(mayaReply))
+                .andExpect(jsonPath("$.evaluations.length()").value(1));
+
+        http.perform(post(
+                        "/api/v1/local-demo/conversations/{conversationId}/next-action",
+                        conversationId
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AWAITING_REPLY"))
+                .andExpect(jsonPath("$.messages.length()").value(3))
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(89));
+
+        String blankConversation = importMaya();
+        http.perform(post("/api/v1/local-demo/conversations/{conversationId}/replies", blankConversation)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"   \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("request validation failed"));
+
+        String oversizedConversation = importMaya();
+        http.perform(post("/api/v1/local-demo/conversations/{conversationId}/replies", oversizedConversation)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"" + "x".repeat(481) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("request validation failed"));
+
+        String maximumConversation = importMaya();
+        http.perform(post("/api/v1/local-demo/conversations/{conversationId}/replies", maximumConversation)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"" + "x".repeat(480) + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages[1].body").value("x".repeat(480)));
     }
 
     @Test

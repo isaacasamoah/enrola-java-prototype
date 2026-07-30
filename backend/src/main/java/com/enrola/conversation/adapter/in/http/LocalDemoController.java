@@ -4,8 +4,11 @@ import com.enrola.conversation.adapter.out.localdemo.LocalDemoScenario;
 import com.enrola.conversation.application.LeadConversationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,15 +23,25 @@ import java.util.UUID;
 @RequestMapping("/api/v1/local-demo")
 public class LocalDemoController {
 
+    static final int MAX_REPLY_LENGTH = 480;
+
     private final LeadConversationService service;
     private final LocalDemoScenario scenario;
+    private final String generationProvider;
 
     public LocalDemoController(
             LeadConversationService service,
-            LocalDemoScenario scenario
+            LocalDemoScenario scenario,
+            @Value("${enrola.generation.provider:local}") String generationProvider
     ) {
         this.service = service;
         this.scenario = scenario;
+        this.generationProvider = generationProvider;
+    }
+
+    @GetMapping("/configuration")
+    DemoConfiguration configuration() {
+        return new DemoConfiguration(generationProvider);
     }
 
     @PostMapping("/scenarios/maya/import")
@@ -65,7 +78,16 @@ public class LocalDemoController {
             @Valid @RequestBody ReplyRequest request
     ) {
         return ConversationController.ConversationView.from(
-                service.receiveReply(conversationId, request.text())
+                service.recordReply(conversationId, request.text())
+        );
+    }
+
+    @PostMapping("/conversations/{conversationId}/next-action")
+    ConversationController.ConversationView processNextAction(
+            @PathVariable String conversationId
+    ) {
+        return ConversationController.ConversationView.from(
+                service.processNextAction(conversationId)
         );
     }
 
@@ -78,6 +100,13 @@ public class LocalDemoController {
         );
     }
 
-    public record ReplyRequest(@NotBlank String text) {
+    public record DemoConfiguration(String generationProvider) {
+    }
+
+    public record ReplyRequest(
+            @NotBlank
+            @Size(max = MAX_REPLY_LENGTH)
+            String text
+    ) {
     }
 }

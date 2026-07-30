@@ -13,6 +13,23 @@ afterEach(() => {
 });
 
 describe("conversation gateway", () => {
+  it("reads the backend-owned generation mode", async () => {
+    const configuration = { generationProvider: "codex" };
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(configuration), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      })
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(conversationGateway.configuration()).resolves.toEqual(configuration);
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/local-demo/configuration",
+      expect.any(Object)
+    );
+  });
+
   it("imports through the backend-owned local demo boundary", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(view), {
@@ -60,6 +77,30 @@ describe("conversation gateway", () => {
     expect(fetch).toHaveBeenCalledWith(
       "/api/v1/local-demo/scenarios/maya/refused-price/import",
       expect.objectContaining({ method: "POST" })
+    );
+  });
+
+  it("records Maya before asking Java to process the next action", async () => {
+    const fetch = vi.fn().mockImplementation(() => Promise.resolve(
+      new Response(JSON.stringify(view), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      })
+    ));
+    vi.stubGlobal("fetch", fetch);
+
+    await conversationGateway.recordMayaReply("conversation/a", "Evenings work best");
+    await conversationGateway.processNextAction("conversation/a");
+
+    expect(fetch.mock.calls[0][0]).toBe(
+      "/api/v1/local-demo/conversations/conversation%2Fa/replies"
+    );
+    expect(fetch.mock.calls[0][1]).toEqual(expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ text: "Evenings work best" })
+    }));
+    expect(fetch.mock.calls[1][0]).toBe(
+      "/api/v1/local-demo/conversations/conversation%2Fa/next-action"
     );
   });
 

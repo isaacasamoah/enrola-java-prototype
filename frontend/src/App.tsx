@@ -1,16 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   conversationGateway,
+  type DemoConfiguration,
   type ConversationView
 } from "./lib/conversationGateway";
 import "./styles.css";
 
+const MAX_REPLY_LENGTH = 480;
+const QUICK_REPLIES = [
+  "Evenings would work best",
+  "How long does it take?",
+  "Yes, let’s book a chat"
+];
+
 export default function App() {
   const [conversation, setConversation] = useState<ConversationView | null>(null);
+  const [generationProvider, setGenerationProvider] =
+    useState<DemoConfiguration["generationProvider"] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [liveMessage, setLiveMessage] = useState("");
+  const [replyText, setReplyText] = useState("");
   const thread = useRef<HTMLDivElement>(null);
+  const replyInput = useRef<HTMLTextAreaElement>(null);
   const quality = conversation?.latestEvaluation ?? null;
   const fixtureQuality = quality?.source === "fixture-evaluator";
   const judge = quality?.judge ?? null;
@@ -19,6 +32,14 @@ export default function App() {
   const latestMessage = conversation?.messages.at(-1) ?? null;
   const latestProposalRefused = latestMessage?.deliveryStatus === "REFUSED";
   const canAdvance = conversation?.status === "AWAITING_REPLY" && !busy;
+  const canSendReply = canAdvance && replyText.trim().length > 0;
+  const codexMode = generationProvider === "codex";
+
+  useEffect(() => {
+    conversationGateway.configuration()
+      .then((configuration) => setGenerationProvider(configuration.generationProvider))
+      .catch((cause: unknown) => setError(messageFrom(cause)));
+  }, []);
 
   useEffect(() => {
     const conversationId = new URL(window.location.href).searchParams.get("conversation");
@@ -35,7 +56,7 @@ export default function App() {
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "smooth" });
-  }, [conversation?.messages.length]);
+  }, [conversation?.messages.length, composing]);
 
   const actionLabel = useMemo(() => {
     if (busy) return "Updating conversation…";
@@ -97,6 +118,48 @@ export default function App() {
     }
   }
 
+  async function sendReply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!conversation || !canSendReply) return;
+
+    const submittedReply = replyText;
+    setBusy(true);
+    setError(null);
+    try {
+      const recorded = await conversationGateway.recordMayaReply(
+        conversation.conversationId,
+        submittedReply
+      );
+      acceptView(recorded);
+      setReplyText("");
+      setLiveMessage("Maya’s reply was recorded.");
+
+      if (recorded.status === "OPTED_OUT") {
+        setLiveMessage("Maya opted out. No further message can send.");
+        return;
+      }
+
+      setComposing(true);
+      const view = await conversationGateway.processNextAction(recorded.conversationId);
+      acceptView(view);
+      setLiveMessage(
+        view.messages.at(-1)?.deliveryStatus === "REFUSED"
+          ? "Maya’s reply remains recorded, but Java refused the proposed response before send."
+          : "Maya’s reply remains recorded and Enrola sent its response."
+      );
+    } catch (cause) {
+      setError(messageFrom(cause));
+    } finally {
+      setComposing(false);
+      setBusy(false);
+    }
+  }
+
+  function chooseQuickReply(text: string) {
+    setReplyText(text);
+    window.requestAnimationFrame(() => replyInput.current?.focus());
+  }
+
   function acceptView(view: ConversationView) {
     setConversation(view);
     const url = new URL(window.location.href);
@@ -112,7 +175,9 @@ export default function App() {
         ? "Maya’s course chat is confirmed, with a clear meeting link in the final message."
         : latestProposalRefused
           ? "Java refused the proposal before send. The conversation is still eligible, but generation must be corrected before processing again."
-        : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
+          : codexMode
+            ? "Write Maya’s next reply. It will appear here before Enrola begins composing."
+            : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
 
   return (
     <main className="shell">
@@ -191,13 +256,63 @@ export default function App() {
                 </small>
               </article>
             ))}
+            {composing && (
+              <article className="message outbound typing-indicator" aria-label="Enrola is typing">
+                <p aria-hidden="true"><i /><i /><i /></p>
+                <small>Enrola is typing…</small>
+              </article>
+            )}
           </div>
 
           <footer className="composer">
-            <p>{nextAction}</p>
-            <button className="primary" type="button" onClick={advanceReply} disabled={!canAdvance}>
-              {actionLabel}
-            </button>
+            {generationProvider === null ? (
+              <p>Loading the reply mode…</p>
+            ) : codexMode ? (
+              <>
+                <p>{nextAction}</p>
+                {conversation?.status === "AWAITING_REPLY" && (
+                  <form className="reply-form" onSubmit={sendReply}>
+                    <div className="quick-replies" aria-label="Quick replies">
+                      {QUICK_REPLIES.map((reply) => (
+                        <button
+                          type="button"
+                          className="quick-reply"
+                          onClick={() => chooseQuickReply(reply)}
+                          disabled={busy}
+                          key={reply}
+                        >
+                          {reply}
+                        </button>
+                      ))}
+                    </div>
+                    <label htmlFor="maya-reply">Reply as Maya</label>
+                    <div className="reply-row">
+                      <textarea
+                        id="maya-reply"
+                        ref={replyInput}
+                        value={replyText}
+                        onChange={(event) => setReplyText(event.target.value)}
+                        maxLength={MAX_REPLY_LENGTH}
+                        rows={2}
+                        disabled={busy}
+                        placeholder="Type what Maya says next…"
+                      />
+                      <button className="primary" type="submit" disabled={!canSendReply}>
+                        Send reply
+                      </button>
+                    </div>
+                    <small>{replyText.length} / {MAX_REPLY_LENGTH}</small>
+                  </form>
+                )}
+              </>
+            ) : (
+              <>
+                <p>{nextAction}</p>
+                <button className="primary" type="button" onClick={advanceReply} disabled={!canAdvance}>
+                  {actionLabel}
+                </button>
+              </>
+            )}
           </footer>
         </article>
 

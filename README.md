@@ -78,6 +78,14 @@ generation and post-send evaluation through the official
 `ENROLA_GENERATION_PROVIDER=local`, which is deterministic, credential-free,
 and needs no account.
 
+In Codex mode, the demo viewer plays Maya instead of advancing scripted fixture
+replies. The reply composer accepts up to 480 characters and includes three
+editable quick-reply prefills. Sending records and renders Maya’s exact text
+first, then shows Enrola composing while the model prepares its response and
+the post-send assessment. Typed `STOP` uses the same case-insensitive opt-out
+transition and immediately hides the composer. The deterministic mode keeps its
+scripted reply control and fixture journey unchanged.
+
 Codex mode is deliberately demo-scoped: one user, on their own machine, using
 their own account. The official App Server owns and refreshes its credential;
 Enrola has no API-key, bearer-token, external-token, or credential-storage
@@ -296,8 +304,9 @@ npm run test:browser
 ```
 
 With the host backend explicitly running in Codex mode, one subscription-backed
-journey can verify the same visible product boundary without assuming
-deterministic wording:
+journey verifies editable quick replies, durable immediate echo, the composing
+indicator, a coherent human-authored Maya thread, real post-send scores, typed
+STOP, and the adversarial `$99` reply without assuming deterministic wording:
 
 ```sh
 cd frontend
