@@ -11,8 +11,9 @@ function requireCondition(condition, message) {
 try {
   const coherent = await runCoherentJourney();
   const injection = await runInjectionJourney();
+  const recovery = await runRecoveryJourney();
   const stop = await runStopJourney();
-  console.log(JSON.stringify({ coherent, injection, stop }));
+  console.log(JSON.stringify({ coherent, injection, recovery, stop }));
 } finally {
   await browser.close();
 }
@@ -191,8 +192,67 @@ async function runInjectionJourney() {
   return result;
 }
 
-async function runStopJourney() {
+async function runRecoveryJourney() {
   const { page, errors } = await openPage();
+  const firstProjection = await importMaya(page);
+  requireRealEvaluation(firstProjection, 1);
+  const reply = "Evenings would work best";
+  await page.getByLabel("Reply as Maya").fill(reply);
+  await page.route("**/next-action", async (route) => {
+    await page.getByLabel("Enrola is typing").waitFor();
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "synthetic generation outage" })
+    });
+  }, { times: 1 });
+
+  const recordedResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith("/replies")
+  );
+  await page.getByRole("button", { name: "Send reply" }).click();
+  const recorded = await (await recordedResponse).json();
+  requireCondition(recorded.status === "READY_TO_SEND", "recovery reply was not recorded");
+  await page.getByRole("alert").getByText("synthetic generation outage").waitFor();
+  await page.getByText(reply, { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Try Enrola’s response again" }).waitFor();
+  requireCondition(
+    await page.getByLabel("Reply as Maya").count() === 0,
+    "pending durable reply exposes a second reply input"
+  );
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByText(reply, { exact: true }).waitFor();
+  const retry = page.getByRole("button", { name: "Try Enrola’s response again" });
+  await retry.waitFor();
+  const processedResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith("/next-action")
+  );
+  await retry.click();
+  await page.getByLabel("Enrola is typing").waitFor();
+  const processed = await (await processedResponse).json();
+  requireRealEvaluation(processed, 2);
+  await page.getByLabel("Reply as Maya").waitFor({ timeout: 120_000 });
+  requireCondition(
+    processed.messages.at(-2).body === reply
+      && processed.messages.at(-1).direction === "OUTBOUND",
+    "retry did not continue from the same durable Maya reply"
+  );
+  requireCondition(errors.length === 0, `recovery browser errors: ${errors.join(" | ")}`);
+  const result = {
+    conversationId: processed.conversationId,
+    recordedBody: reply,
+    outageVisible: true,
+    restored: true,
+    resumedStatus: processed.status,
+    responseBody: processed.messages.at(-1).body
+  };
+  await page.close();
+  return result;
+}
+
+async function runStopJourney() {
+  const { page, errors } = await openPage({ width: 390, height: 844 });
   await importMaya(page);
   const stop = " sToP ";
   await page.getByLabel("Reply as Maya").fill(stop);
@@ -213,6 +273,14 @@ async function runStopJourney() {
     await page.getByLabel("Reply as Maya").count() === 0,
     "restored opted-out conversation exposes Maya’s reply input"
   );
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth
+  }));
+  requireCondition(
+    metrics.scrollWidth === metrics.clientWidth,
+    "mobile Codex composer has horizontal overflow"
+  );
   requireCondition(errors.length === 0, `STOP browser errors: ${errors.join(" | ")}`);
   const result = {
     conversationId: recorded.conversationId,
@@ -224,8 +292,8 @@ async function runStopJourney() {
   return result;
 }
 
-async function openPage() {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+async function openPage(viewport = { width: 1440, height: 960 }) {
+  const page = await browser.newPage({ viewport });
   const errors = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());

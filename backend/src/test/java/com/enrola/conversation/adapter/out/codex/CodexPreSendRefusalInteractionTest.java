@@ -235,6 +235,18 @@ class CodexPreSendRefusalInteractionTest {
                 .andExpect(jsonPath("$.messages[1].direction").value("INBOUND"))
                 .andExpect(jsonPath("$.messages[1].body").value("Evenings work best"));
         assertThat(ProbeConfiguration.SEND_ATTEMPTS.get()).isOne();
+
+        ProbeConfiguration.MODE.set(ProbeConfiguration.DraftMode.SAFE);
+        http.perform(post(
+                        "/api/v1/local-demo/conversations/{conversationId}/next-action",
+                        conversationId
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AWAITING_REPLY"))
+                .andExpect(jsonPath("$.messages.length()").value(3))
+                .andExpect(jsonPath("$.messages[2].direction").value("OUTBOUND"))
+                .andExpect(jsonPath("$.messages[2].deliveryStatus").value("SENT"));
+        assertThat(ProbeConfiguration.SEND_ATTEMPTS.get()).isEqualTo(2);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

@@ -34,6 +34,10 @@ export default function App() {
   const canAdvance = conversation?.status === "AWAITING_REPLY" && !busy;
   const canSendReply = canAdvance && replyText.trim().length > 0;
   const codexMode = generationProvider === "codex";
+  const hasPendingReply = codexMode
+    && conversation?.status === "READY_TO_SEND"
+    && latestMessage?.direction === "INBOUND";
+  const canResumeReply = hasPendingReply && !busy;
 
   useEffect(() => {
     conversationGateway.configuration()
@@ -139,20 +143,47 @@ export default function App() {
         return;
       }
 
-      setComposing(true);
-      const view = await conversationGateway.processNextAction(recorded.conversationId);
-      acceptView(view);
-      setLiveMessage(
-        view.messages.at(-1)?.deliveryStatus === "REFUSED"
-          ? "Maya’s reply remains recorded, but Java refused the proposed response before send."
-          : "Maya’s reply remains recorded and Enrola sent its response."
-      );
+      await processRecordedReply(recorded.conversationId);
     } catch (cause) {
-      setError(messageFrom(cause));
+      await reconcileAfterProcessFailure(conversation.conversationId, cause);
     } finally {
       setComposing(false);
       setBusy(false);
     }
+  }
+
+  async function resumeReply() {
+    if (!conversation || !canResumeReply) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await processRecordedReply(conversation.conversationId);
+    } catch (cause) {
+      await reconcileAfterProcessFailure(conversation.conversationId, cause);
+    } finally {
+      setComposing(false);
+      setBusy(false);
+    }
+  }
+
+  async function processRecordedReply(conversationId: string) {
+    setComposing(true);
+    const view = await conversationGateway.processNextAction(conversationId);
+    acceptView(view);
+    setLiveMessage(
+      view.messages.at(-1)?.deliveryStatus === "REFUSED"
+        ? "Maya’s reply remains recorded, but Java refused the proposed response before send."
+        : "Maya’s reply remains recorded and Enrola sent its response."
+    );
+  }
+
+  async function reconcileAfterProcessFailure(conversationId: string, cause: unknown) {
+    try {
+      acceptView(await conversationGateway.load(conversationId));
+    } catch {
+      // Keep the last confirmed projection when reconciliation is unavailable.
+    }
+    setError(messageFrom(cause));
   }
 
   function chooseQuickReply(text: string) {
@@ -175,6 +206,8 @@ export default function App() {
         ? "Maya’s course chat is confirmed, with a clear meeting link in the final message."
         : latestProposalRefused
           ? "Java refused the proposal before send. The conversation is still eligible, but generation must be corrected before processing again."
+          : hasPendingReply
+            ? "Maya’s reply is safely recorded. Enrola still needs to compose its response."
           : codexMode
             ? "Write Maya’s next reply. It will appear here before Enrola begins composing."
             : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
@@ -304,6 +337,17 @@ export default function App() {
                     <small>{replyText.length} / {MAX_REPLY_LENGTH}</small>
                   </form>
                 )}
+                {conversation?.status === "READY_TO_SEND"
+                  && latestMessage?.direction === "INBOUND" && (
+                    <button
+                      className="primary"
+                      type="button"
+                      onClick={resumeReply}
+                      disabled={!canResumeReply}
+                    >
+                      Try Enrola’s response again
+                    </button>
+                  )}
               </>
             ) : (
               <>

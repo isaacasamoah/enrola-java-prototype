@@ -72,7 +72,8 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - quoted typed-injection data that can produce only a compliant outbound or a
   durable visible refusal, never a sent unsupported `$99` offer;
 - preservation of the recorded inbound when Codex generation becomes
-  unavailable;
+  unavailable, followed by successful continuation from that same durable
+  reply;
 - Codex-mode boot failure for malformed conversation design;
 - selected-purpose prompt composition after the governing safety contract;
 - durable and projected `designVersion` on sent and refused Codex proposals;
