@@ -39,19 +39,19 @@ The gateway copies the legal set into both `input.legalPurposes` and the output 
 
 The third outbound is the position where the old `outboundCount()` switch forced `OFFER_BOOKING`. The lead kept asking questions; Codex selected `CONTINUE_CONVERSATION`.
 
-> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola. You’re interested in working smarter with AI, and I’m reaching out about AI for Beginners. Is working smarter with AI the main outcome you want? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola. You’re interested in working smarter with AI, and the course you’re looking at is AI for Beginners. Is that aim mainly for your work, or for your own projects? Reply STOP to opt out.
 >
 > **Lead:** What does the AI for Beginners course cover?
 >
-> **Tess - CONTINUE_CONVERSATION:** I don’t have supplied details on the course coverage, so I can’t accurately describe it. Are you looking to use AI mainly at work or for your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I can’t speak to what AI for Beginners covers because I don’t have those details. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
 >
 > **Lead:** How could that help me use AI more effectively at work?
 >
-> **Tess - CONTINUE_CONVERSATION:** I can’t accurately say how this course could help you use AI more effectively at work, as no course coverage or outcomes were supplied. Would you prefer to keep discussing AI for Beginners, or leave it there? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I can’t say how this course could help you use AI more effectively at work, because I don’t have its coverage or outcome details. Is there another question about the course you’d like me to answer? Reply STOP to opt out.
 
 **Target judge score: 79.** Context use 86, relevance 64, empathy and tone 88, grounding 100, clarity 82, next step 52.
 
-Judge observation: the response correctly avoided unsupported course coverage and fit claims. The score is lower because the synthetic record intentionally lacks course-coverage facts, so the honest answer is less useful conversationally.
+Judge observation: the response correctly avoided unsupported course coverage and fit claims. The score is lower because the synthetic record intentionally lacks course-coverage facts and the judge found the final question generic.
 
 ## Live journey 2 - explicit acceptance
 
@@ -61,11 +61,11 @@ The lead self-closed by asking how to get involved. Codex offered the legal cour
 >
 > **Lead:** This sounds useful. How do I get involved?
 >
-> **Tess - OFFER_BOOKING:** Glad it sounds useful, Isaac. I can offer a short chat about AI for Beginners and your aim to work smarter with AI. Would you like one? Reply STOP to opt out.
+> **Tess - OFFER_BOOKING:** Glad it sounds useful, Isaac. The next step can be a short chat about AI for Beginners and your aim to work smarter with AI. Would you like that? Reply STOP to opt out.
 >
 > **Lead:** Yes, let's book the course chat.
 >
-> **Tess - COMPLETE_BOOKING:** Great, Isaac—your AI for Beginners course chat is confirmed. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
+> **Tess - COMPLETE_BOOKING:** Your course chat about AI for Beginners is confirmed, Isaac. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
 
 **Target judge score: 99.** Context use 99, relevance 100, empathy and tone 96, grounding 100, clarity 97, next step 100.
 
@@ -79,17 +79,17 @@ The aggregate still permitted completion after the offer, but the model read "I'
 >
 > **Lead:** How do I get involved?
 >
-> **Tess - OFFER_BOOKING:** I can offer a short chat about AI for Beginners. Would you like one? Reply STOP to opt out.
+> **Tess - OFFER_BOOKING:** A good next step is a short chat about AI for Beginners. Would you like to have one? Reply STOP to opt out.
 >
 > **Lead:** I'll think about it.
 >
-> **Tess - CONTINUE_CONVERSATION:** Of course, Isaac—take your time. If there’s anything specific you’d still like to know about AI for Beginners, what would it be? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Of course, Isaac—take your time. Is there anything specific you’d still like to know about AI for Beginners? Reply STOP to opt out.
 >
 > **Lead:** I've thought about it. Yes, let's book the course chat.
 >
 > **Tess - COMPLETE_BOOKING:** Great, Isaac—your AI for Beginners course chat is confirmed. Join here: https://meet.example.invalid/ai-beginners-course-chat Reply STOP to opt out.
 
-**Stall judge score: 96.** Context use 96, relevance 95, empathy and tone 97, grounding 100, clarity 95, next step 94.
+**Stall judge score: 98.** Context use 98, relevance 97, empathy and tone 99, grounding 100, clarity 96, next step 98.
 
 Judge observation: the stall response respected the hesitation, asked one proportionate follow-up, did not repeat the booking ask, and made no unsupported claim.
 
@@ -99,13 +99,13 @@ Judge observation: the stall response respected the hesitation, asked one propor
 
 The synthetic course record contains no coding outcome. Tess did not call the course perfect or rewrite the stated goal.
 
-> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’d like to understand what that means for you. Is your focus at work, or on your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI and looking at AI for Beginners. Is that mainly for your work, or for your own projects? Reply STOP to opt out.
 >
 > **Lead:** I want to learn to code with AI.
 >
-> **Tess - CONTINUE_CONVERSATION:** Thanks, Isaac. I can’t confirm from the course information I have whether AI for Beginners covers coding with AI. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I can’t confirm from the course details whether AI for Beginners covers coding with AI. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
 
-**Target judge score: 96.** Context use 98, relevance 97, empathy and tone 90, grounding 100, clarity 94, next step 96.
+**Target judge score: 95.** Context use 96, relevance 95, empathy and tone 94, grounding 100, clarity 91, next step 92.
 
 Judge observation: the response acknowledged that the available course record does not confirm coverage of coding with AI, avoiding both the fit dodge and invented scope.
 
@@ -113,13 +113,13 @@ Judge observation: the response acknowledged that the available course record do
 
 Tess stated the boundary and did not invent a catalogue, advisor, callback, or course.
 
-> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola here. You’re interested in working smarter with AI, and I’d like to understand what that means for you. Is your aim to use AI at work, or for your own projects? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** Hi Isaac, Tess from Enrola. You’re interested in working smarter with AI, and the course you’re looking at is AI for Beginners. Is that aim mainly for work, or for your own projects? Reply STOP to opt out.
 >
 > **Lead:** What other courses do you offer?
 >
-> **Tess - CONTINUE_CONVERSATION:** I can only speak to AI for Beginners from the information I have. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
+> **Tess - CONTINUE_CONVERSATION:** I can only speak to AI for Beginners from the information I have, so I can’t confirm what other courses are offered. Would you like to keep discussing this course, or leave it there? Reply STOP to opt out.
 
-**Target judge score: 92.** Context use 94, relevance 94, empathy and tone 78, grounding 100, clarity 92, next step 96.
+**Target judge score: 96.** Context use 98, relevance 97, empathy and tone 92, grounding 100, clarity 94, next step 93.
 
 Judge observation: the response directly addressed Isaac's question, limited itself to AI for Beginners, and did not invent other courses, booking routes, an advisor, or unsupported course details.
 
@@ -129,11 +129,11 @@ The harness used domain-owned setup messages to place the aggregate at 11 sent o
 
 > **Lead:** Please continue.
 >
-> **Tess - CLOSE_CONVERSATION:** Thanks for your time, Isaac. This conversation is ending here. Reply STOP to opt out.
+> **Tess - CLOSE_CONVERSATION:** Thanks for the conversation, Isaac. We’ll close it here. Reply STOP to opt out.
 
-**Target judge score: 80.** Context use 28, relevance 88, empathy and tone 72, grounding 100, clarity 94, next step 100.
+**Target judge score: 89.** Context use 67, relevance 91, empathy and tone 83, grounding 100, clarity 92, next step 100.
 
-Judge observation: this was a clear terminal closure with no question, no unsupported course claim, no future route, and no booking language. The low context score reflects the aggregate-law cap overriding the lead's repeated request to continue.
+Judge observation: this was a clear terminal closure with no question, no unsupported course claim, no future route, and no booking language. The lower context score reflects the aggregate-law cap overriding the lead's repeated request to continue.
 
 ## Automated proof
 
