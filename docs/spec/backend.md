@@ -234,10 +234,14 @@ and PostgreSQL at desktop and phone widths.
 
 ## Honest limits
 
-The implementation does not prove real model generation, evaluator validity or
-calibration, real SMS/CRM/calendar delivery, user identity, multi-tenancy,
-deployment, scale, provider retries, security hardening, or production
-readiness.
+The implementation at this record's revision did not prove real model
+generation, evaluator validity or calibration, real SMS/CRM/calendar delivery,
+user identity, multi-tenancy, deployment, scale, provider retries, security
+hardening, or production readiness.
+
+A later Human Spec Gate now addresses only the real-generation feasibility
+claim without changing this record's authority model:
+[`docs/spec/codex-signin.md`](codex-signin.md).
 
 See the observed proof in
 [`docs/evidence/backend/build-verification.md`](../evidence/backend/build-verification.md)
