@@ -30,7 +30,7 @@ LeadConversationService
         |
         +-- Conversation aggregate -------- facts + legal transitions
         +-- ConversationRepository port --- PostgreSQL adapter
-        +-- ConversationModelGateway ------ deterministic local adapter
+        +-- ConversationModelGateway ------ local default or Codex opt-in
         +-- ConversationEvaluator --------- deterministic, independent adapter
         `-- OutboundMessagePort ------------ deterministic local adapter
 ```
@@ -42,6 +42,12 @@ the edges. The domain stays in charge whichever adapters are used.
 The fuller design is in [docs/architecture.md](docs/architecture.md). The
 reviewed frontend and backend design records, contracts, and proof records live
 under [`docs/`](docs/).
+
+The working Spec branch also contains a proved, explicit opt-in adapter for the
+official local Codex App Server. Its managed ChatGPT login and generation
+boundary is described in
+[the Human Spec Gate](docs/spec/codex-signin.md). It is not part of the
+credential-free quickstart and is not a production or multi-user claim.
 
 ## Five-minute quickstart
 
@@ -152,18 +158,23 @@ Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
 every supported stage, automatic sends, ordered persistence, migration from an
 empty database, evaluator-failure isolation, and restart recovery.
 
+On the Codex sign-in Spec branch, one additional feasibility proof generated a
+real outbound through the official local Codex App Server using managed
+ChatGPT sign-in, then exercised process-dead behavior. The deterministic
+generator remains the default and the evaluator remains separate.
+
 It does **not** prove:
 
-- real model generation;
+- real-model calibration or production operating behavior;
 - evaluator validity or calibration;
 - real SMS, CRM, or calendar delivery;
 - user identity, multi-tenancy, or production security;
 - deployment, scale, provider retry behavior, or production readiness.
 
-The only model and evaluator implementations are deterministic and local. No
-credentials or external model calls exist in this repository. The quality
-scores are fixtures: their independence and lack of workflow authority are
-proved, but their real-world validity is not.
+The quality scores are fixtures: their independence and lack of workflow
+authority are proved, but their real-world validity is not. The opt-in Codex
+adapter contains no API-key or application-owned OAuth path; the official App
+Server owns managed ChatGPT credentials outside Enrola.
 
 ## Repository map
 
