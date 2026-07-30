@@ -32,7 +32,7 @@ LeadConversationService  <---- transaction boundary
 ```
 
 The Vite development server listens on port `4175` and proxies `/api` to Spring
-Boot on port `4186` by default. `ENROLA_BACKEND_URL` may override only that
+Boot on port `4186` by default. `ENROLA_API_URL` may override only that
 development proxy target for an isolated proof. The quickstart reaches
 PostgreSQL over its Docker network; the test suite uses a dynamic Testcontainers
 port. Application code sees only the configured JDBC connection string.
@@ -125,7 +125,8 @@ The exact design and real proof are recorded in
 
 ## Deliberate limits
 
-The App Server spike proves one local single-operator generation path and its
-process-dead failure behavior. It does not prove calibration, multi-user
-identity or account isolation, production supervision, deployment, retries,
-scale, or delivery. Evaluation and sending remain local deterministic adapters.
+The App Server adapter proves one local single-operator generation path and its
+process-dead failure behavior. The accepted demo boundary does not prove
+structural read isolation at `0.145.0`, calibration, multi-user identity or
+account isolation, production supervision, deployment, retries, scale, or
+delivery. Evaluation and sending remain local deterministic adapters.

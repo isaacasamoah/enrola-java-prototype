@@ -1,7 +1,7 @@
 # Codex sign-in proof run
 
 Date: 2026-07-30
-Status: observed, isolated, and cleaned up
+Status: historical working-spike evidence; isolated and cleaned up
 
 ## Decision proved
 
@@ -101,7 +101,7 @@ The maintained journey intentionally used the deterministic default after the
 one real generation had settled feasibility; repeating full model turns at two
 viewports could not change the gate decision.
 
-## Token-blind observations
+## Credential-boundary observations
 
 - The child process environment is cleared and rebuilt from a small
   non-credential allowlist.
@@ -112,6 +112,13 @@ viewports could not change the gate decision.
 - App Server stderr is not forwarded to application logs.
 - Raw protocol error messages are not returned through HTTP.
 - The isolated App Server home was never inspected.
+
+These observations show that the implementation has no intentional credential
+path. They do not prove structural read isolation for the agent turn at
+`0.145.0`; the later focused review correctly rejected that stronger claim.
+Isaac subsequently accepted the residual risk for this single-user local demo,
+as recorded in the current
+[decision record](../../spec/codex-signin.md).
 
 ## Cleanup
 

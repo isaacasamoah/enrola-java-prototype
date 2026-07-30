@@ -2,12 +2,14 @@ package com.enrola.conversation.adapter.out.codex;
 
 import com.enrola.conversation.application.ConversationModelGateway;
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.Lead;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +43,15 @@ class CodexAppServerConversationModelGatewayTest {
         assertThat(proposal.draft()).contains("Hi Maya");
         assertThat(observedPrompt.get().path("lead").propertyNames())
                 .containsExactly("name", "course", "situation", "studyPreference");
+        assertThat(observedPrompt.get().path("lead").path("course").path("name").asText())
+                .isEqualTo("Diploma of Community Services");
+        assertThat(observedPrompt.get()
+                .path("lead")
+                .path("course")
+                .path("constrainedFacts")
+                .size()).isEqualTo(1);
+        assertThat(observedPrompt.get().path("messagePolicy").path("requiredEnding").asText())
+                .isEqualTo(Conversation.REQUIRED_OPT_OUT_PHRASE);
         assertThat(observedPrompt.get().toString())
                 .doesNotContain("crm-proof", "lead-proof", "conversation-proof", "evaluation");
         assertThat(observedSchema.get()
@@ -68,6 +79,43 @@ class CodexAppServerConversationModelGatewayTest {
                 .hasMessageContaining("outside the requested schema");
     }
 
+    @Test
+    void requestsCompletionOnlyAfterTheAggregateHasARecordedBookingOffer() {
+        AtomicReference<ObjectNode> observedSchema = new AtomicReference<>();
+        CodexMessageGenerator generator = (prompt, schema) -> {
+            observedSchema.set(schema);
+            ObjectNode result = json.createObjectNode();
+            result.put("suggestedPurpose", "COMPLETE_BOOKING");
+            result.put("interpretedReply", "The lead accepted the course chat.");
+            result.put(
+                    "draft",
+                    "Great, Maya — your course chat is confirmed. "
+                            + Conversation.REQUIRED_OPT_OUT_PHRASE
+            );
+            return result;
+        };
+        Conversation conversation = imported();
+        recordSent(conversation, Conversation.OutboundPurpose.CONTINUE_CONVERSATION, 1);
+        conversation.receiveReply("Evenings work.", NOW.plusSeconds(2));
+        recordSent(conversation, Conversation.OutboundPurpose.CONTINUE_CONVERSATION, 3);
+        conversation.receiveReply("Please share the weekly shape.", NOW.plusSeconds(4));
+        recordSent(conversation, Conversation.OutboundPurpose.OFFER_BOOKING, 5);
+        conversation.receiveReply("Yes, please book the chat.", NOW.plusSeconds(6));
+
+        ConversationModelGateway.ModelProposal proposal =
+                new CodexAppServerConversationModelGateway(json, generator)
+                        .proposeNextTurn(conversation);
+
+        assertThat(proposal.suggestedPurpose())
+                .isEqualTo(Conversation.OutboundPurpose.COMPLETE_BOOKING);
+        assertThat(observedSchema.get()
+                .path("properties")
+                .path("suggestedPurpose")
+                .path("enum")
+                .get(0)
+                .asText()).isEqualTo("COMPLETE_BOOKING");
+    }
+
     private static Conversation imported() {
         return Conversation.imported(
                 "conversation-proof",
@@ -75,11 +123,36 @@ class CodexAppServerConversationModelGatewayTest {
                         "lead-proof",
                         "crm-proof",
                         "Maya Chen",
-                        "Diploma of Community Services",
+                        new CourseRecord(
+                                "Diploma of Community Services",
+                                List.of(new CourseRecord.ConstrainedFact(
+                                        "course-duration",
+                                        CourseRecord.Type.DURATION,
+                                        "18 months"
+                                ))
+                        ),
                         "Career changer working full time",
                         "Prefers evenings"
                 ),
                 NOW
+        );
+    }
+
+    private static void recordSent(
+            Conversation conversation,
+            Conversation.OutboundPurpose purpose,
+            long second
+    ) {
+        Conversation.PreparedOutbound prepared = (Conversation.PreparedOutbound)
+                conversation.prepareAutomaticOutbound(
+                        purpose,
+                        "A grounded message. " + Conversation.REQUIRED_OPT_OUT_PHRASE,
+                        NOW.plusSeconds(second)
+                );
+        conversation.recordAutomaticSend(
+                prepared,
+                "provider-" + second,
+                NOW.plusSeconds(second)
         );
     }
 }

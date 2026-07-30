@@ -13,7 +13,6 @@ public final class CodexDeviceCodeLogin {
     public static void main(String[] args) {
         String command = environment("ENROLA_CODEX_COMMAND", "codex");
         String home = environment("ENROLA_CODEX_HOME", "");
-        String expectedVersion = environment("ENROLA_CODEX_EXPECTED_VERSION", "0.145.0");
         Path codexHome = home.isBlank() ? null : Path.of(home);
 
         try (CodexAppServerClient client = new CodexAppServerClient(
@@ -21,7 +20,7 @@ public final class CodexDeviceCodeLogin {
                 command,
                 Path.of(System.getProperty("user.dir")),
                 codexHome,
-                expectedVersion,
+                CodexAppServerClient.SUPPORTED_VERSION,
                 "",
                 "",
                 Duration.ofSeconds(10),

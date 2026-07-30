@@ -2,6 +2,7 @@ package com.enrola.conversation.adapter.out.codex;
 
 import com.enrola.conversation.application.ConversationModelGateway;
 import com.enrola.conversation.domain.Conversation;
+import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
 import tools.jackson.databind.JsonNode;
@@ -53,9 +54,19 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
         Lead lead = conversation.lead();
         ObjectNode leadFacts = prompt.putObject("lead");
         leadFacts.put("name", lead.name());
-        leadFacts.put("course", lead.course());
+        ObjectNode course = leadFacts.putObject("course");
+        course.put("name", lead.course().name());
+        ArrayNode constrainedFacts = course.putArray("constrainedFacts");
+        for (CourseRecord.ConstrainedFact fact : lead.course().constrainedFacts()) {
+            ObjectNode item = constrainedFacts.addObject();
+            item.put("type", fact.type().name());
+            item.put("value", fact.value());
+        }
         leadFacts.put("situation", lead.situation());
         leadFacts.put("studyPreference", lead.studyPreference());
+
+        prompt.putObject("messagePolicy")
+                .put("requiredEnding", Conversation.REQUIRED_OPT_OUT_PHRASE);
 
         ObjectNode state = prompt.putObject("state");
         state.put("consent", conversation.consentStatus().name());

@@ -46,11 +46,41 @@ The fuller design is in [docs/architecture.md](docs/architecture.md). The
 reviewed frontend and backend design records, contracts, and proof records live
 under [`docs/`](docs/).
 
-The working Spec branch also contains a proved, explicit opt-in adapter for the
-official local Codex App Server. Its managed ChatGPT login and generation
-boundary is described in
-[the Human Spec Gate](docs/spec/codex-signin.md). It is not part of the
-credential-free quickstart and is not a production or multi-user claim.
+## Codex App Server demo mode
+
+**Your ChatGPT account, your machine, your quota.** Setting
+`ENROLA_GENERATION_PROVIDER=codex` opts this local demo into real message
+generation through the official `codex app-server --stdio` protocol and
+managed ChatGPT device-code login. The default remains
+`ENROLA_GENERATION_PROVIDER=local`, which is deterministic, credential-free,
+and needs no account.
+
+Codex mode is deliberately demo-scoped: one user, on their own machine, using
+their own account. The official App Server owns and refreshes its credential;
+Enrola has no API-key, bearer-token, external-token, or credential-storage
+path. Enrola displays only the documented approval URL, one-time code, and
+bounded availability state.
+
+The accepted limit is equally important: `codex-cli 0.145.0` did not prove
+structural read isolation for the agent turn. The original engineering
+rejection and Isaac's explicit demo-scope override are both preserved in the
+[managed ChatGPT decision record](docs/spec/codex-signin.md). That caveat must
+be lifted before this becomes a multi-user, deployed, or production claim.
+
+With Java 21, Maven, and `codex-cli 0.145.0` available on the host, start the
+documented managed login from `backend/`:
+
+```sh
+mvn --batch-mode \
+  org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.mainClass=com.enrola.conversation.adapter.out.codex.CodexDeviceCodeLogin
+```
+
+Then start Spring with `ENROLA_GENERATION_PROVIDER=codex`. The same React
+journey now uses real proposals, while every draft still passes through the
+aggregate's ordinary pre-send hard rules. Codex unavailability returns the
+existing generic dependency error; it never silently selects the local
+generator.
 
 ## Five-minute quickstart
 
@@ -173,13 +203,14 @@ V2 migration from an empty database, evaluator-failure isolation,
 deterministic evaluation beyond the hand-written turns, and completed and
 refused-conversation restart recovery.
 
-On the Codex sign-in Spec branch, one additional feasibility proof generated a
-real outbound through the official local Codex App Server using managed
-ChatGPT sign-in, then exercised process-dead behavior. The deterministic
-generator remains the default and the evaluator remains separate.
+The opt-in Codex mode also proves one real generation journey through managed
+ChatGPT sign-in and the process-dead unavailable state. The deterministic
+generator remains the default, the evaluator remains separate, and Codex
+proposals use the same durable refusal machinery as local proposals.
 
 It does **not** prove:
 
+- structural isolation of the Codex agent turn at `0.145.0`;
 - real-model calibration or production operating behavior;
 - evaluator validity or calibration;
 - real SMS, CRM, or calendar delivery;
@@ -187,9 +218,10 @@ It does **not** prove:
 - deployment, scale, provider retry behavior, or production readiness.
 
 The quality scores are fixtures: their independence and lack of workflow
-authority are proved, but their real-world validity is not. The opt-in Codex
-adapter contains no API-key or application-owned OAuth path; the official App
-Server owns managed ChatGPT credentials outside Enrola.
+authority are proved, but their real-world validity is not. The official App
+Server owns managed ChatGPT credentials outside Enrola; the bounded demo
+accepts the unproved structural-isolation caveat without weakening the
+no-token-handling conduct rules.
 
 ## Repository map
 

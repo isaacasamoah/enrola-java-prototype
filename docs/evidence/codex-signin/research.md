@@ -2,8 +2,8 @@
 
 Date: 2026-07-30
 Decision served: whether Enrola can generate a real outbound through the
-official local Codex App Server, charged to the operator's ChatGPT plan, while
-the Enrola process and browser remain token-blind.
+official local Codex App Server, charged to the operator's ChatGPT plan, and
+what is and is not established about the credential boundary.
 
 Labels are literal:
 
@@ -78,9 +78,10 @@ proof.
   `chatgpt` account state.
 - **OBSERVED** — The generated login response and completion schemas expose no
   OAuth access, refresh, or ID token to the managed-mode host.
-- **INFERRED** — Enrola may reproduce the useful device-code experience, but
+- **INFERRED** — Enrola may reproduce the useful device-code experience, and
   the App Server remains the credential owner. No Enrola DTO, database table,
-  log event, browser state, or model request needs a token-shaped value.
+  log event, browser state, or model request intentionally requests or carries
+  a token-shaped value.
 
 ## Process, lifecycle, and concurrency
 
@@ -127,7 +128,7 @@ proof.
   while running a fixture and would conceal an account, quota, protocol, or
   process failure.
 
-## Token-blind evidence
+## Credential-boundary evidence
 
 - **OBSERVED** — The child environment is cleared and rebuilt from only
   `HOME`, `LANG`, `LC_ALL`, `PATH`, `TMPDIR`, and `USER`, plus the optional
@@ -145,14 +146,20 @@ proof.
 - **OBSERVED** — The isolated managed account was signed out through
   `account/logout` after proof. Its App Server home was then moved to Trash
   without inspecting its contents.
-- **INFERRED** — The token-blind property is structural: Enrola delegates the
-  entire managed credential lifecycle to the official App Server and gives its
-  own process no credential-bearing input or output path.
+- **OBSERVED** — The App Server turn still has built-in command tools. At the
+  exact installed version, the spike did not prove restricted filesystem reads
+  or prove that a prompt-influenced command output could never cross the stdio
+  boundary before Enrola rejected the tool item.
+- **INFERRED** — Delegating managed credential ownership removes every
+  intentional application token path, but it is not structural token-blindness
+  proof for the agent turn at `0.145.0`.
 
 ## Sufficiency verdict
 
 - **OBSERVED** — The documented surface generated a real message end to end
   through Java and the Enrola browser.
-- **INFERRED** — The official documented App Server is sufficient for the
-  gate's named local, single-operator design. No private or undocumented
-  ChatGPT endpoint is needed.
+- **INFERRED** — The official documented App Server is sufficient for real
+  generation in Isaac's explicitly accepted, single-user local demo. No private
+  or undocumented ChatGPT endpoint is needed. The same evidence was
+  insufficient for the original structural-isolation requirement; that
+  requirement remains the reopen path for lifting the caveat.

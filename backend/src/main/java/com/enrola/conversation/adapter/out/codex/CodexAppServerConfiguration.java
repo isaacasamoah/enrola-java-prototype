@@ -24,7 +24,6 @@ public class CodexAppServerConfiguration {
             @Value("${enrola.generation.codex.command:codex}") String command,
             @Value("${enrola.generation.codex.working-directory:}") String workingDirectory,
             @Value("${enrola.generation.codex.home:}") String home,
-            @Value("${enrola.generation.codex.expected-version:0.145.0}") String expectedVersion,
             @Value("${enrola.generation.codex.model:}") String model,
             @Value("${enrola.generation.codex.effort:}") String effort,
             @Value("${enrola.generation.codex.request-timeout:10s}") Duration requestTimeout,
@@ -39,7 +38,7 @@ public class CodexAppServerConfiguration {
                 command,
                 cwd,
                 codexHome,
-                expectedVersion,
+                CodexAppServerClient.SUPPORTED_VERSION,
                 model,
                 effort,
                 requestTimeout,
@@ -50,8 +49,8 @@ public class CodexAppServerConfiguration {
     @Bean
     ConversationModelGateway codexConversationModelGateway(
             ObjectMapper json,
-            CodexAppServerClient client
+            CodexMessageGenerator generator
     ) {
-        return new CodexAppServerConversationModelGateway(json, client);
+        return new CodexAppServerConversationModelGateway(json, generator);
     }
 }
