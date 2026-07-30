@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   conversationGateway,
   type DemoConfiguration,
@@ -41,6 +41,11 @@ export default function App() {
     && conversation?.status === "READY_TO_SEND"
     && latestMessage?.direction === "INBOUND";
   const canResumeReply = hasPendingReply && !busy;
+  const actionLabel = busy
+    ? "Updating conversation…"
+    : conversation
+      ? "Advance Maya’s reply"
+      : "Import lead to begin";
 
   const resetDemoState = useCallback(() => {
     setConversation(null);
@@ -90,15 +95,6 @@ export default function App() {
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "smooth" });
   }, [conversation?.messages.length, composing]);
-
-  const actionLabel = useMemo(() => {
-    if (busy) return "Updating conversation…";
-    if (!conversation) return "Import lead to begin";
-    if (finished) return "Conversation complete";
-    if (optedOut) return "Lead opted out";
-    if (latestProposalRefused) return "Message refused";
-    return "Advance Maya’s reply";
-  }, [busy, conversation, finished, optedOut, latestProposalRefused]);
 
   async function importLead() {
     setBusy(true);

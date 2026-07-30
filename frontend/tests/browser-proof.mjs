@@ -29,7 +29,7 @@ async function runJourney(viewport) {
   await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
   await page.getByLabel("Overall quality score 93 out of 100").waitFor();
   await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
-  await page.getByRole("button", { name: "Conversation complete" }).waitFor();
+  await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).waitFor();
   await page.getByLabel("Overall quality score 92 out of 100").waitFor();
 
   const text = await page.locator("body").innerText();
