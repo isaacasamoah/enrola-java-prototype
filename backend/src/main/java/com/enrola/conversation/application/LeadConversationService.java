@@ -2,7 +2,6 @@ package com.enrola.conversation.application;
 
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
-import com.enrola.conversation.domain.EvaluationSnapshot;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
 import org.slf4j.Logger;
@@ -13,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class LeadConversationService {
@@ -22,7 +23,8 @@ public class LeadConversationService {
     private final ConversationRepository repository;
     private final ConversationModelGateway modelGateway;
     private final OutboundMessagePort messagePort;
-    private final ConversationEvaluator evaluator;
+    private final PostSendEvaluationDispatcher evaluationDispatcher;
+    private final PostSendEvaluationEngine evaluation;
     private final IdentifierSource identifiers;
     private final Clock clock;
 
@@ -30,14 +32,16 @@ public class LeadConversationService {
             ConversationRepository repository,
             ConversationModelGateway modelGateway,
             OutboundMessagePort messagePort,
-            ConversationEvaluator evaluator,
+            PostSendEvaluationDispatcher evaluationDispatcher,
+            PostSendEvaluationEngine evaluation,
             IdentifierSource identifiers,
             Clock clock
     ) {
         this.repository = repository;
         this.modelGateway = modelGateway;
         this.messagePort = messagePort;
-        this.evaluator = evaluator;
+        this.evaluationDispatcher = evaluationDispatcher;
+        this.evaluation = evaluation;
         this.identifiers = identifiers;
         this.clock = clock;
     }
@@ -59,45 +63,45 @@ public class LeadConversationService {
                 importedAt
         );
         repository.save(conversation);
-        applyModelProposal(conversation, requireProposal(conversation));
-        return repository.save(conversation);
+        Optional<Message> sent = applyModelProposal(conversation, requireProposal(conversation));
+        return persistProposal(conversation, sent);
     }
 
     @Transactional
     public Conversation receiveReply(String conversationId, String text) {
-        Conversation conversation = get(conversationId);
+        Conversation conversation = getForUpdate(conversationId);
         recordReplyTransition(conversation, text);
         if (conversation.status() == Conversation.ConversationStatus.OPTED_OUT) {
             return repository.save(conversation);
         }
 
-        applyModelProposal(conversation, requireProposal(conversation));
-        return repository.save(conversation);
+        Optional<Message> sent = applyModelProposal(conversation, requireProposal(conversation));
+        return persistProposal(conversation, sent);
     }
 
     @Transactional
     public Conversation recordReply(String conversationId, String text) {
-        Conversation conversation = get(conversationId);
+        Conversation conversation = getForUpdate(conversationId);
         recordReplyTransition(conversation, text);
         return repository.save(conversation);
     }
 
     @Transactional
     public Conversation processNextAction(String conversationId) {
-        Conversation conversation = get(conversationId);
+        Conversation conversation = getForUpdate(conversationId);
         if (conversation.status() != Conversation.ConversationStatus.READY_TO_SEND) {
             throw new IllegalStateException("the conversation has no pending next action");
         }
-        applyModelProposal(conversation, requireProposal(conversation));
-        return repository.save(conversation);
+        Optional<Message> sent = applyModelProposal(conversation, requireProposal(conversation));
+        return persistProposal(conversation, sent);
     }
 
     @Transactional
     public Conversation reevaluateLatestOutbound(String conversationId) {
-        Conversation conversation = get(conversationId);
+        Conversation conversation = getForUpdate(conversationId);
         Message outbound = conversation.latestOutbound()
                 .orElseThrow(() -> new IllegalStateException("conversation has no sent outbound to evaluate"));
-        evaluateWithoutWorkflowAuthority(conversation, outbound);
+        evaluation.apply(conversation, outbound, evaluation.assess(conversation, outbound));
         return repository.save(conversation);
     }
 
@@ -107,21 +111,30 @@ public class LeadConversationService {
                 .orElseThrow(() -> new ConversationNotFoundException(conversationId));
     }
 
+    private Conversation getForUpdate(String conversationId) {
+        return repository.findByIdForUpdate(conversationId)
+                .orElseThrow(() -> new ConversationNotFoundException(conversationId));
+    }
+
     private ConversationModelGateway.ModelProposal requireProposal(Conversation conversation) {
+        long startedAt = System.nanoTime();
         try {
             ConversationModelGateway.ModelProposal proposal = modelGateway.proposeNextTurn(conversation);
             if (proposal == null || proposal.suggestedPurpose() == null) {
                 throw new IllegalStateException("model proposal is missing a legal purpose");
             }
+            logGenerationTiming(conversation.id(), startedAt, "available");
             return proposal;
         } catch (IllegalStateException error) {
+            logGenerationTiming(conversation.id(), startedAt, "unavailable");
             throw error;
         } catch (RuntimeException error) {
+            logGenerationTiming(conversation.id(), startedAt, "unavailable");
             throw new RequiredDependencyUnavailableException("conversation generation is unavailable", error);
         }
     }
 
-    private void applyModelProposal(
+    private Optional<Message> applyModelProposal(
             Conversation conversation,
             ConversationModelGateway.ModelProposal proposal
     ) {
@@ -132,7 +145,7 @@ public class LeadConversationService {
                 clock.instant()
         );
         if (preparation instanceof Conversation.RefusedOutbound) {
-            return;
+            return Optional.empty();
         }
         Conversation.PreparedOutbound prepared = (Conversation.PreparedOutbound) preparation;
         OutboundMessagePort.SendReceipt receipt;
@@ -146,25 +159,31 @@ public class LeadConversationService {
                 receipt.providerReceipt(),
                 receipt.sentAt()
         );
-        evaluateWithoutWorkflowAuthority(conversation, sent);
+        return Optional.of(sent);
     }
 
-    private void evaluateWithoutWorkflowAuthority(Conversation conversation, Message sent) {
-        try {
-            ConversationEvaluator.EvaluationResult result = evaluator.evaluate(conversation, sent);
-            conversation.addEvaluation(new EvaluationSnapshot(
-                    identifiers.next("evaluation"),
-                    sent.id(),
-                    result.source(),
-                    result.evaluatorVersion(),
-                    result.guardrails(),
-                    result.judge(),
-                    clock.instant()
-            ));
-        } catch (RuntimeException error) {
-            conversation.markQualityUnavailable(clock.instant());
-            LOG.warn("Post-send evaluation unavailable for conversation {}", conversation.id());
+    private Conversation persistProposal(
+            Conversation conversation,
+            Optional<Message> sent
+    ) {
+        if (sent.isEmpty()) {
+            return repository.save(conversation);
         }
+        return evaluationDispatcher.afterSent(conversation, sent.orElseThrow());
+    }
+
+    private static void logGenerationTiming(
+            String conversationId,
+            long startedAt,
+            String outcome
+    ) {
+        long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
+        LOG.info(
+                "Turn timing conversationId={} phase=generation durationMs={} outcome={}",
+                conversationId,
+                durationMs,
+                outcome
+        );
     }
 
     private void recordReplyTransition(Conversation conversation, String text) {

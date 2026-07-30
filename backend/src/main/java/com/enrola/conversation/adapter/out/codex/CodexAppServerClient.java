@@ -130,6 +130,18 @@ final class CodexAppServerClient
         return new GenerationResult(output, conversationDesign.version());
     }
 
+    synchronized void prewarm() {
+        ensureStarted();
+        requireManagedChatGptAccount();
+        requireQuotaAvailable();
+        startThread(
+                "enrola_backend_prewarm",
+                "You are preparing an Enrola structured-output session. "
+                        + "Never use tools, execute commands, browse, inspect files, or edit anything.",
+                "No application data is supplied during prewarm. Do not take any action."
+        );
+    }
+
     @Override
     public synchronized CodexConversationEvaluator.JudgeCompletion judge(
             ObjectNode input,

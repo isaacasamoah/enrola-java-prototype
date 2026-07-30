@@ -81,7 +81,9 @@ public class ConversationController {
             List<EvaluationView> evaluations = conversation.evaluations().stream()
                     .map(EvaluationView::from)
                     .toList();
-            EvaluationView latest = evaluations.isEmpty() ? null : evaluations.getLast();
+            EvaluationView latest = conversation.latestEvaluationForLatestOutbound()
+                    .map(EvaluationView::from)
+                    .orElse(null);
             return new ConversationView(
                     conversation.id(),
                     LeadView.from(conversation.lead()),

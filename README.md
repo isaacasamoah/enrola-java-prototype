@@ -142,6 +142,19 @@ In this mode, you play Maya: write a reply or use a quick-reply prompt, then
 watch Enrola respond. `STOP` opts out immediately. A generation failure remains
 visible and does not silently switch to the fixed local generator.
 
+At backend boot, Codex mode pre-warms its App Server and a disposable thread so
+the first click does not also pay process and thread startup. If managed sign-in
+is absent, pre-warm logs the bounded failure and the backend still starts;
+the first attempted import reaches the existing visible unavailable state
+instead of crashing the application.
+
+After Java records an outbound as `SENT`, the import or next-action response
+returns with quality `PENDING`. React shows **Assessing…** with no score and
+polls the durable conversation until the post-send assessment becomes
+`AVAILABLE`, `PARTIAL`, or `UNAVAILABLE`. An interrupted pending assessment is
+requeued after restart. Generation and evaluation durations are logged
+separately for each turn.
+
 With Java 21, Maven, and the Codex CLI available on the host, start the managed
 sign-in from `backend/`:
 
@@ -200,6 +213,8 @@ docker run --rm \
 
 The maintained browser journey and the opt-in real-model proving recipes are
 documented in [the proof record](docs/proofs.md#verification-recipes).
+The browser journey and focused layout probe both cover 1440, 1280, 1152, 1024,
+900, 768, and 390 pixels with a no-horizontal-overflow assertion.
 
 ## Proof and honest limits
 

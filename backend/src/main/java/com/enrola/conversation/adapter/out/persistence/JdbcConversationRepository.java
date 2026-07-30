@@ -45,7 +45,16 @@ public class JdbcConversationRepository implements ConversationRepository {
 
     @Override
     public Optional<Conversation> findById(String conversationId) {
-        Optional<ConversationRow> row = jdbc.sql("""
+        return findById(conversationId, false);
+    }
+
+    @Override
+    public Optional<Conversation> findByIdForUpdate(String conversationId) {
+        return findById(conversationId, true);
+    }
+
+    private Optional<Conversation> findById(String conversationId, boolean forUpdate) {
+        String statement = """
                         select c.id as conversation_id,
                                c.version,
                                c.consent_status,
@@ -66,7 +75,8 @@ public class JdbcConversationRepository implements ConversationRepository {
                           join lead l on l.id = c.lead_id
                           join booking_intent b on b.conversation_id = c.id
                          where c.id = :conversationId
-                        """)
+                        """ + (forUpdate ? " for update of c" : "");
+        Optional<ConversationRow> row = jdbc.sql(statement)
                 .param("conversationId", conversationId)
                 .query(this::mapConversationRow)
                 .optional();
@@ -75,6 +85,30 @@ public class JdbcConversationRepository implements ConversationRepository {
                 loadMessages(conversationId),
                 loadEvaluations(conversationId)
         ));
+    }
+
+    @Override
+    public List<PendingEvaluation> findPendingEvaluations() {
+        return jdbc.sql("""
+                        select c.id as conversation_id,
+                               m.id as outbound_message_id
+                          from conversation c
+                          join message m on m.conversation_id = c.id
+                         where c.quality_status = 'PENDING'
+                           and m.direction = 'OUTBOUND'
+                           and m.delivery_status = 'SENT'
+                           and not exists (
+                               select 1
+                                 from evaluation_snapshot e
+                                where e.outbound_message_id = m.id
+                           )
+                         order by c.created_at, c.id, m.sequence_no
+                        """)
+                .query((resultSet, rowNumber) -> new PendingEvaluation(
+                        resultSet.getString("conversation_id"),
+                        resultSet.getString("outbound_message_id")
+                ))
+                .list();
     }
 
     private long insertAggregate(Conversation conversation) {

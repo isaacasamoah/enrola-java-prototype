@@ -1,8 +1,13 @@
 # Real evaluator design record
 
 Date: 2026-07-29
-Status: proposed — awaiting human Spec Gate
+Status: implemented; request-latency orchestration updated 2026-07-31
 Scope: post-send deterministic guardrails plus an LLM judge
+
+The evaluator's guardrail, judge, provenance, and no-authority design remains
+current. Its original synchronous orchestration was replaced by durable
+after-commit dispatch in Codex mode. See the
+[latency and layout record](../evidence/latency-and-layout/build-proof.md).
 
 ## Gate decision
 
@@ -65,8 +70,8 @@ the default.
 - `ConversationEvaluator` remains the only application attachment point.
 - `Conversation.addEvaluation` continues to accept only a snapshot linked to an
   already `SENT` outbound.
-- `LeadConversationService.evaluateWithoutWorkflowAuthority` remains
-  non-authoritative.
+- `PostSendEvaluationEngine` and both dispatchers remain non-authoritative;
+  the service may dispatch only after a sent outbound exists.
 - No evaluator may block, retry, regenerate, mutate, authorize, or reverse a
   send.
 - `ConversationModelGateway` and the sibling completion-confirmation work are
@@ -536,9 +541,9 @@ retain the superseded shape.
   optional coherent judge result.
 - `Conversation.java`: derive `AVAILABLE`, `PARTIAL`, or `UNAVAILABLE` without
   changing workflow state.
-- `LeadConversationService.java`: map the composite; preserve
-  `evaluateWithoutWorkflowAuthority` and reserve its failure catch for total
-  deterministic-assessment unavailability.
+- `LeadConversationService.java`: map the composite and preserve the
+  post-send-only attachment point. The later latency transition moved Codex
+  execution behind an after-commit dispatcher without changing this rule.
 - `LocalDemoConfiguration.java`: compose an explicit fixture evaluator rather
   than an anonymous production-shaped `independent-evaluator`.
 - `JdbcConversationRepository.java` and Flyway schema: append/load ordered
@@ -582,7 +587,7 @@ Build must make the following true:
 ! rg -n 'source\\s*=\\s*\"independent-evaluator\"|\"independent-evaluator\"' \
   backend/src/main frontend/src README.md backend/README.md docs/architecture.md
 
-rg -n 'evaluateWithoutWorkflowAuthority|evaluation must belong to a sent outbound message' \
+rg -n 'PostSendEvaluationEngine|evaluation must belong to a sent outbound message' \
   backend/src/main backend/src/test
 
 rg -n 'fixture-evaluator|Same model · separate judge prompt · post-send only|guardrails' \
@@ -592,7 +597,7 @@ git ls-files backend/src/main/java/com/enrola/conversation/application/Conversat
 git diff --check
 ```
 
-The first two commands must return no matches. The method and aggregate
+The first two commands must return no matches. The engine and aggregate
 invariant checks must remain. `ConversationModelGateway.java` must remain
 tracked and unchanged by this work.
 

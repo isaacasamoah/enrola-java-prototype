@@ -11,6 +11,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Configuration
 @ConditionalOnProperty(
@@ -78,6 +80,20 @@ public class CodexAppServerConfiguration {
                 client,
                 conversationDesign,
                 turnTimeout
+        );
+    }
+
+    @Bean
+    CodexAppServerPrewarmer codexAppServerPrewarmer(CodexAppServerClient client) {
+        return new CodexAppServerPrewarmer(client);
+    }
+
+    @Bean(name = "postSendEvaluationExecutor", destroyMethod = "shutdownNow")
+    ExecutorService postSendEvaluationExecutor() {
+        return Executors.newSingleThreadExecutor(
+                Thread.ofPlatform()
+                        .name("enrola-post-send-evaluation-", 0)
+                        .factory()
         );
     }
 }

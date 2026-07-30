@@ -29,6 +29,9 @@ LeadConversationService  <---- transaction boundary
   |                              `-> Codex App Server adapter (opt-in)
   +--> ConversationEvaluator -+---> labelled fixture evaluator (default)
   |                           `---> deterministic guardrails + Codex judge
+  +--> PostSendEvaluationDispatcher
+  |      +-------------------------> synchronous fixture path
+  |      `-------------------------> after-commit Codex worker
   +--> OutboundMessagePort --------> deterministic local sender
   `--> IdentifierSource / Clock ---> deterministic local fixtures
 ```
@@ -74,8 +77,9 @@ The aggregate does not know about HTTP, SQL, React, or any provider protocol.
 5. if accepted, cross the sender boundary and record the sent message and any
    transition it carries, including terminal booking acceptance;
 6. persist the authoritative state; and
-7. only after a send, invoke evaluation separately and append its snapshot if
-   available.
+7. only after a send, dispatch evaluation separately. The fixture adapter
+   assesses synchronously; Codex mode returns the committed `SENT` turn as
+   `PENDING` and evaluates it outside the request transaction.
 
 The refusal path deliberately has no automatic regeneration loop. A refusal is
 visible in the existing conversation history rather than hidden in logs, and
@@ -93,6 +97,19 @@ snapshot with no score. Deterministic failure produces no snapshot and projects
 `UNAVAILABLE`. Neither state can veto, retry, regenerate, authorize, or reverse
 a send. The account-free fixture is a separate adapter with exact canned scores
 and empty guardrails, so it cannot be mistaken for real analysis.
+
+The Codex dispatcher registers its queue action only after the send transaction
+commits. Its single owned worker reloads the exact `SENT` outbound, observes it,
+and appends the composite snapshot through a new transaction. Workflow
+mutations and this short append lock the same conversation row, while the slow
+assessment remains outside the lock.
+That prevents a fast reply from losing an optimistic race with evaluation.
+Completion for an older outbound cannot replace the `PENDING` state of a newer
+outbound. On graceful shutdown, interrupted
+assessment output is discarded and the durable row remains `PENDING`; startup
+queries all unevaluated sent outbounds belonging to pending conversations and
+requeues them in message order. Normal evaluator failure still converges to
+`UNAVAILABLE`, while judge-only failure remains `PARTIAL`.
 
 ### Adapters
 
@@ -112,8 +129,14 @@ and empty guardrails, so it cannot be mistaken for real analysis.
   read-only judge thread. Codex owns managed ChatGPT account state and
   credentials. No domain, workflow, persistence, or HTTP type depends on the
   App Server protocol.
+- Codex startup pre-warms the owned App Server, account/quota preflight, and a
+  disposable thread. Prewarm never creates an Enrola conversation. Failure is
+  logged without crashing boot, leaving requests to expose the existing
+  dependency-unavailable boundary.
 - React renders only the backend projection and retains the conversation
-  identifier in the URL so refresh and restart behavior are observable.
+  identifier in the URL so refresh and restart behavior are observable. While
+  the newest sent outbound is `PENDING`, React polls the projection and renders
+  an explicit **Assessing…** state without a score.
 
 ## Public contract
 
@@ -172,7 +195,8 @@ first-line version slug or SHA-256
 fallback is persisted with every Codex proposal and exposed as
 `messages[].designVersion`.
 
-After a send, the real evaluator starts another ephemeral read-only thread
+After a send, the request returns the committed pending projection. The real
+evaluator then starts another ephemeral read-only thread
 using the same selected model, account, quota, and App Server transport. It
 receives only canonical lead/course facts, state, ordered transcript through
 the assessed outbound, its purpose, and the trusted assessment rubric. It does
@@ -181,6 +205,10 @@ is task and structural independence, not model independence. Snapshot
 provenance records the guardrail, design, rubric, prompt, model, and reasoning
 effort versions. A guardrail verdict is always rendered beside—not folded
 into—the rounded six-signal judge score.
+
+The application emits one structured duration log for generation and a
+separate duration log for post-send evaluation. They share the conversation
+identifier, and the evaluation entry also names the outbound message.
 
 The deterministic adapter does not load or interpret conversation design. Its
 current meeting-link fixture follows the same Java-owned `CourseRecord`, but

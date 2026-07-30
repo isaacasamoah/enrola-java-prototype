@@ -26,7 +26,9 @@ The opt-in Codex mode proves patient, acceptance, stall, fit-gap, scope-limit,
 and aggregate end-stop journeys through managed ChatGPT sign-in, versioned
 conversation design and rubric, and bounded degraded states. Codex proposals
 use the same durable refusal machinery as local proposals, while evaluation
-attaches only after a successful send.
+attaches only after a successful send. Codex assessment now leaves the request
+path: React first receives the durable sent turn as `PENDING`, then polls until
+the composite result is persisted.
 
 ## Purpose freedom v2
 
@@ -139,6 +141,11 @@ visible and durable. Refreshing restores one bounded recovery attempt for
 Enrola's response. A dead App Server stays unavailable: the adapter does not
 respawn it and never falls back to deterministic copy.
 
+At boot, Codex mode pre-warms the owned App Server and one disposable thread.
+Prewarm failure is logged but does not crash Spring; a subsequent import
+exposes the existing visible generation-unavailable response. Per-turn logs
+record generation and evaluation durations separately.
+
 ## Managed ChatGPT security boundary
 
 The official App Server owns and refreshes its credential. Enrola has no API
@@ -185,6 +192,14 @@ changes delivery. The design is in the
 failure evidence is in the
 [evaluator Build and Test record](evidence/evaluator/build-proof.md).
 
+While the latest sent outbound is `PENDING`, React shows **Assessing…**, states
+that the message is already sent, and renders no score. It never projects an
+older snapshot as the latest turn's result. Shutdown interruption leaves the
+durable pending state; startup requeues every missing assessment in message
+order. The real pending-to-score timing, process-restart observation, and
+no-overflow sweep are in the
+[latency and layout record](evidence/latency-and-layout/build-proof.md).
+
 ## Verification recipes
 
 ### Account-free checks
@@ -212,13 +227,34 @@ docker run --rm \
 ```
 
 With the three quickstart processes running, the maintained browser journey
-exercises desktop and phone layouts:
+exercises the full deterministic interaction and asserts no page overflow at
+1440, 1280, 1152, 1024, 900, 768, and 390 pixels:
 
 ```sh
 cd frontend
 npx playwright install chromium
 npm run test:browser
 ```
+
+The focused Codex composer and pending-card containment probe uses synthetic
+HTTP projections only:
+
+```sh
+cd frontend
+npm run test:browser:layout
+```
+
+For an explicitly authorized managed-login run against owned local resources,
+the real pending-to-score browser probe is:
+
+```sh
+cd frontend
+ENROLA_RUN_CODEX_LATENCY_PROOF=true \
+  npm run test:browser:codex-latency
+```
+
+It consumes managed ChatGPT quota. It proves the React → Spring → PostgreSQL →
+App Server order and timings, not a latency guarantee.
 
 ### Opt-in purpose-freedom proof
 
@@ -233,9 +269,9 @@ ENROLA_RUN_LIVE_PURPOSE_PROOF=true \
 ```
 
 It consumes managed ChatGPT quota and is excluded from the ordinary suite. It
-proves the Java → App Server boundary, not React rendering. The maintained
-account-free browser journey remains the UI proof; a Codex v2 browser run is
-not claimed.
+proves purpose freedom through Java → App Server. The separate latency browser
+probe proves one real Codex React rendering journey; it does not repeat the
+multi-journey purpose-freedom corpus.
 
 ### Process-loss browser probe
 
@@ -278,6 +314,7 @@ exists only for an explicit real-evaluator proof run.
 | Managed ChatGPT generation | [Security and sign-in decision record](spec/codex-signin.md) | [Research](evidence/codex-signin/research.md) and [real proof run](evidence/codex-signin/proof-run.md) | The rejected architecture, accepted bounded override, and residual decision are retained together in the [decision record](spec/codex-signin.md) |
 | Conversation design and purpose freedom | [Versioned conversation design](../backend/src/main/resources/conversation-design/default.md) | [v1 proof](evidence/conversation-design/proof-run.md), [Anna reference](evidence/conversation-design/anna-reference.md), and [v2 proof](evidence/conversation-design/purpose-freedom-v2-proof.md) | Review corrections and the final legal-set, end-stop, and proof boundaries are reflected in the [current v2 record](evidence/conversation-design/purpose-freedom-v2-proof.md) |
 | Real post-send evaluator | [Evaluator design record](spec/evaluator.md) | [Proof run](evidence/evaluator/proof-run.md) and [Build and Test record](evidence/evaluator/build-proof.md) | [Focused Spec Review](evidence/evaluator/spec-review.md); implementation review corrections are recorded in the [Build and Test record](evidence/evaluator/build-proof.md#build-and-review-corrections) |
+| Deferred assessment and fluid layout | Current contract in [Architecture](architecture.md) and the [HTTP contract](spec/backend-contract/conversation-api.yaml) | [Latency and layout Build and Test record](evidence/latency-and-layout/build-proof.md) | Review outcome is recorded in the latency and layout record |
 
 ## What this does not prove
 
@@ -299,9 +336,10 @@ accepts the unproved structural-isolation caveat without weakening the
 no-token-handling conduct rules.
 
 The account-free browser journey proves the real React → Spring → PostgreSQL
-experience for the fixed demo. The opt-in v2 proof crosses Java → App Server but
-does not claim React rendering. Synthetic evaluator display-state projections
-prove the real React rendering boundary only, while the Java suite separately
-proves persistence and no-authority behavior. These pieces are intentionally
-reported as complementary evidence, not collapsed into a production
-end-to-end claim.
+experience for the fixed demo. The opt-in v2 proof crosses Java → App Server
+for its purpose-freedom corpus. One separate opt-in latency run proves a real
+Codex React → Spring → PostgreSQL → App Server pending-to-score journey and
+restart proof, but not the entire purpose corpus through React. Synthetic
+evaluator and layout projections cover focused rendering states while the Java
+suite separately proves persistence and no-authority behavior. These pieces
+remain complementary evidence, not a production end-to-end claim.

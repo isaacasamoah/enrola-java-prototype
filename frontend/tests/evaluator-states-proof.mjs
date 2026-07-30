@@ -17,6 +17,18 @@ const fabrication = {
 };
 
 try {
+  await proveState("pending", conversation({
+    qualityStatus: "PENDING",
+    evaluation: null
+  }), async (page, text) => {
+    requireCondition(
+      text.includes("Assessing… The latest message is already sent. No score exists until this post-send read finishes."),
+      "pending state is blank or does not explain that assessment follows delivery"
+    );
+    requireCondition(await page.locator(".score-ring").count() === 0,
+      "pending state invents or retains a score");
+  });
+
   await proveState("available", conversation({
     qualityStatus: "AVAILABLE",
     evaluation: evaluation({
@@ -68,7 +80,7 @@ try {
       "unavailable state invents a score");
   });
 
-  console.log("Evaluator state browser proof passed for FAIL+score, PARTIAL, and UNAVAILABLE.");
+  console.log("Evaluator state browser proof passed for PENDING, FAIL+score, PARTIAL, and UNAVAILABLE.");
 } finally {
   await browser.close();
 }
@@ -83,7 +95,7 @@ async function proveState(name, projection, assertion) {
   await page.route("**/api/v1/conversations/proof-conversation", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(projection) })
   );
-  await page.goto(`${url}?conversation=proof-conversation`, { waitUntil: "networkidle" });
+  await page.goto(`${url}?conversation=proof-conversation`, { waitUntil: "domcontentloaded" });
   await page.getByText("Maya Chen").waitFor();
   const text = await page.locator("body").innerText();
   await assertion(page, text);

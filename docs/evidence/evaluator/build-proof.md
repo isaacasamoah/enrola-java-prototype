@@ -5,6 +5,11 @@ Branch: `codex/enrola-evaluator-build`
 Base: `ee1a45b`
 Approved Spec source: `codex/enrola-evaluator-spec` at `cbd3731`
 
+This is the immutable record for the evaluator's original synchronous build.
+Its request-latency limit was replaced on 2026-07-31; current behavior and proof
+are recorded in the
+[latency and layout Build and Test record](../latency-and-layout/build-proof.md).
+
 ## Decision served
 
 This record answers the approved Build question: does Enrola now assess the
@@ -32,9 +37,10 @@ from same-model correlated blind spots.
 - Judge failure produces `PARTIAL` with retained guardrails and no invented
   score. Deterministic failure produces no snapshot and projects
   `UNAVAILABLE`.
-- `LeadConversationService.evaluateWithoutWorkflowAuthority` remains
-  post-send and catches total evaluation failure. Evaluation has no call path
-  that can veto, retry, regenerate, authorize, or roll back a send.
+- At this recorded revision,
+  `LeadConversationService.evaluateWithoutWorkflowAuthority` remained post-send
+  and caught total evaluation failure. Evaluation had no call path that could
+  veto, retry, regenerate, authorize, or roll back a send.
 
 ## Build and Review corrections
 
@@ -169,7 +175,9 @@ the recruiter-facing host Spring process were not touched.
   study, or production threshold.
 - The concrete-claim detector is deliberately high precision and incomplete;
   it does not detect every fluent unsupported claim.
-- Evaluation is synchronous after send and can add up to its 20-second deadline
-  to a request, without changing delivery.
+- At this recorded revision, evaluation was synchronous after send and could add
+  up to its 20-second deadline to a request. The current implementation returns
+  the committed sent turn before Codex evaluation and preserves the same
+  no-authority boundary.
 - Real SMS, CRM, calendar, multi-user identity, deployment, retries, scale, and
   production supervision remain out of scope.

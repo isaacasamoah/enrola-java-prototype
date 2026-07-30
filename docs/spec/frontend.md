@@ -33,9 +33,11 @@ the interface never implies a human approval step.
 
 ## Chosen surface
 
-A paired desktop layout presents the conversation on the left and the
-independent quality read on the right. At phone widths, the same hierarchy
-stacks into one column rather than inventing a different product.
+A paired wide layout presents the conversation on the left and the independent
+quality read on the right. The grid keeps that shape only while both cards fit
+without overflow; at 1180 pixels and below, the same hierarchy stacks into one
+column rather than inventing a different product. Text, quick replies, and the
+reply row wrap or shrink inside their card at every width.
 
 Alternative shapes were rejected:
 
@@ -72,6 +74,9 @@ provenance without implying authority over the conversation.
   meeting link; the terminal state never replaces that outbound with silent status
   copy.
 - The quality panel identifies an independent source.
+- A newly sent Codex turn with no assessment renders **Assessing…** and no
+  score; the client polls the durable projection only while that state remains
+  pending.
 - Quality failure leaves sent messages and conversation progress intact.
 - STOP produces a terminal client state with no progression control.
 - Refresh reads the same conversation by its URL identifier.
@@ -89,14 +94,17 @@ provenance without implying authority over the conversation.
 The original browser proof settled the visual hierarchy, automatic-send
 language, responsive stacking, and independent quality presentation. The
 finished client then exercised the real React → Spring → PostgreSQL path at
-desktop and phone widths. The maintained journey now finishes with seven
-messages, the sent booking confirmation, and its fourth quality snapshot.
+1440, 1280, 1152, 1024, 900, 768, and 390 pixels. The maintained journey now
+finishes with seven messages, the sent booking confirmation, and its fourth
+quality snapshot. A focused layout proof also checks the Codex composer and
+pending quality card at every one of those widths.
 
 See:
 
 - [`docs/evidence/frontend/browser-proof.md`](../evidence/frontend/browser-proof.md)
 - [`docs/evidence/frontend/build-verification.md`](../evidence/frontend/build-verification.md)
 - [`docs/evidence/backend/build-verification.md`](../evidence/backend/build-verification.md)
+- [`docs/evidence/latency-and-layout/build-proof.md`](../evidence/latency-and-layout/build-proof.md)
 
 ## Honest limits
 

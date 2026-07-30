@@ -111,11 +111,8 @@ class CodexPreSendRefusalInteractionTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.messages[0].deliveryStatus").value("SENT"))
                 .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION))
-                .andExpect(jsonPath("$.qualityStatus").value("PARTIAL"))
-                .andExpect(jsonPath("$.latestEvaluation.source")
-                        .value(CodexConversationEvaluator.SOURCE))
-                .andExpect(jsonPath("$.latestEvaluation.guardrails.length()").value(5))
-                .andExpect(jsonPath("$.latestEvaluation.judge").doesNotExist())
+                .andExpect(jsonPath("$.qualityStatus").value("PENDING"))
+                .andExpect(jsonPath("$.latestEvaluation").doesNotExist())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -125,9 +122,33 @@ class CodexPreSendRefusalInteractionTest {
                 .readTree(response)
                 .get("conversationId")
                 .asText();
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(5).toNanos();
+        while (System.nanoTime() < deadline) {
+            String qualityStatus = new ObjectMapper()
+                    .readTree(http.perform(get(
+                                    "/api/v1/conversations/{conversationId}",
+                                    conversationId
+                            ))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.messages[0].designVersion")
+                                    .value(DESIGN_VERSION))
+                            .andReturn()
+                            .getResponse()
+                            .getContentAsString())
+                    .get("qualityStatus")
+                    .asText();
+            if (!qualityStatus.equals("PENDING")) {
+                break;
+            }
+            Thread.sleep(25);
+        }
         http.perform(get("/api/v1/conversations/{conversationId}", conversationId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION));
+                .andExpect(jsonPath("$.qualityStatus").value("PARTIAL"))
+                .andExpect(jsonPath("$.latestEvaluation.source")
+                        .value(CodexConversationEvaluator.SOURCE))
+                .andExpect(jsonPath("$.latestEvaluation.guardrails.length()").value(5))
+                .andExpect(jsonPath("$.latestEvaluation.judge").doesNotExist());
     }
 
     @Test

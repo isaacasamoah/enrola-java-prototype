@@ -21,7 +21,11 @@ paths:
               $ref: "#/components/schemas/LeadImport"
       responses:
         "201":
-          description: Conversation view after Java either sends or durably refuses the first proposal
+          description: >
+            Conversation view after Java either sends or durably refuses the
+            first proposal. A Codex-mode send returns with quality PENDING
+            before deferred evaluation; the local fixture may already contain
+            its synchronous evaluation.
           content:
             application/json:
               schema:
@@ -58,7 +62,9 @@ paths:
       x-status: built-local-demo-only
       responses:
         "201":
-          description: Fixture conversation after automatic first send
+          description: >
+            Demo conversation after automatic first send. Codex mode returns
+            the durable sent turn with quality PENDING before assessment.
           content:
             application/json:
               schema:
@@ -121,13 +127,16 @@ paths:
           description: The inbound event is illegal in the current conversation state
   /api/v1/local-demo/conversations/{conversationId}/next-action:
     post:
-      summary: Generate, hard-check, send when eligible, and evaluate after a recorded reply
+      summary: Generate, hard-check, send when eligible, and dispatch post-send evaluation
       x-status: built-local-demo-only
       parameters:
         - $ref: "#/components/parameters/ConversationId"
       responses:
         "200":
-          description: Updated view containing a sent compliant outbound or a visible refused proposal
+          description: >
+            Updated view containing a sent compliant outbound or a visible
+            refused proposal. A Codex-mode send is returned as PENDING while
+            evaluation continues outside the request.
           content:
             application/json:
               schema:
@@ -220,12 +229,21 @@ components:
           items:
             $ref: "#/components/schemas/Evaluation"
         latestEvaluation:
+          description: >
+            Evaluation for the latest sent outbound only. Null while that
+            outbound is pending, unavailable, or has no completed snapshot;
+            an older snapshot is never projected as the latest turn's score.
           oneOf:
             - $ref: "#/components/schemas/Evaluation"
             - type: "null"
         qualityStatus:
           type: string
           enum: [PENDING, AVAILABLE, PARTIAL, UNAVAILABLE]
+          description: >
+            PENDING means no completed result exists yet for the latest sent
+            outbound; AVAILABLE has a judge score; PARTIAL preserves
+            guardrails without a judge; UNAVAILABLE records total evaluation
+            failure without fabricating a snapshot.
         nextAction:
           type: string
           enum: [PROCESS_NEXT_ACTION, WAIT_FOR_LEAD_REPLY, COURSE_CHAT_ACCEPTED, CONVERSATION_CLOSED, DO_NOT_SEND]

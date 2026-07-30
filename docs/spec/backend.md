@@ -223,7 +223,7 @@ Structural checks cover:
 - frontend contract calls and backend error handling.
 
 The product journey additionally drives the real React client through Spring
-and PostgreSQL at desktop and phone widths.
+and PostgreSQL at 1440, 1280, 1152, 1024, 900, 768, and 390 pixels.
 
 ## Alternatives considered
 

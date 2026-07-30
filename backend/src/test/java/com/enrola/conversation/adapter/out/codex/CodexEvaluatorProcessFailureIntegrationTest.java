@@ -5,6 +5,8 @@ import com.enrola.conversation.application.ConversationEvaluator;
 import com.enrola.conversation.application.ConversationRepository;
 import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.application.OutboundMessagePort;
+import com.enrola.conversation.application.PostSendEvaluationEngine;
+import com.enrola.conversation.application.SynchronousPostSendEvaluationDispatcher;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.Lead;
@@ -73,8 +75,26 @@ class CodexEvaluatorProcessFailureIntegrationTest {
                 public Optional<Conversation> findById(String conversationId) {
                     return Optional.ofNullable(stored.get());
                 }
+
+                @Override
+                public Optional<Conversation> findByIdForUpdate(String conversationId) {
+                    return findById(conversationId);
+                }
+
+                @Override
+                public List<PendingEvaluation> findPendingEvaluations() {
+                    return List.of();
+                }
             };
             AtomicInteger identifiers = new AtomicInteger();
+            com.enrola.conversation.application.IdentifierSource identifierSource =
+                    kind -> kind + "-" + identifiers.incrementAndGet();
+            Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+            PostSendEvaluationEngine evaluation = new PostSendEvaluationEngine(
+                    evaluator,
+                    identifierSource,
+                    clock
+            );
             LeadConversationService service = new LeadConversationService(
                     repository,
                     conversation -> new com.enrola.conversation.application.ConversationModelGateway.ModelProposal(
@@ -85,9 +105,10 @@ class CodexEvaluatorProcessFailureIntegrationTest {
                     ),
                     (conversationId, outbound) ->
                             new OutboundMessagePort.SendReceipt("receipt-1", NOW),
-                    evaluator,
-                    kind -> kind + "-" + identifiers.incrementAndGet(),
-                    Clock.fixed(NOW, ZoneOffset.UTC)
+                    new SynchronousPostSendEvaluationDispatcher(repository, evaluation),
+                    evaluation,
+                    identifierSource,
+                    clock
             );
 
             Conversation conversation = service.importLeadAndStart(

@@ -159,6 +159,28 @@ class ConversationTransitionTest {
     }
 
     @Test
+    void anOlderAsyncEvaluationCannotReplaceTheLatestOutboundPendingState() {
+        Conversation conversation = imported();
+        Message first = send(conversation, CONTINUE_CONVERSATION, safe("Opening"));
+        conversation.receiveReply("Tell me more", NOW);
+        Message second = send(conversation, CONTINUE_CONVERSATION, safe("A second answer"));
+
+        conversation.addEvaluation(evaluation(first.id()));
+
+        assertThat(conversation.qualityStatus()).isEqualTo(Conversation.QualityStatus.PENDING);
+        assertThat(conversation.latestEvaluationForLatestOutbound()).isEmpty();
+
+        conversation.markQualityUnavailable(first.id(), NOW);
+        assertThat(conversation.qualityStatus()).isEqualTo(Conversation.QualityStatus.PENDING);
+
+        conversation.addEvaluation(evaluation(second.id()));
+        assertThat(conversation.qualityStatus()).isEqualTo(Conversation.QualityStatus.AVAILABLE);
+        assertThat(conversation.latestEvaluationForLatestOutbound())
+                .map(EvaluationSnapshot::outboundMessageId)
+                .contains(second.id());
+    }
+
+    @Test
     void bookingCompletionRequiresAProviderReceiptBeforeItChangesState() {
         Conversation conversation = imported();
         send(conversation, CONTINUE_CONVERSATION, safe("Opening"));

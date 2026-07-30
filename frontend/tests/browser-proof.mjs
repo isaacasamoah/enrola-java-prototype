@@ -119,12 +119,13 @@ async function runRefusalJourney() {
 }
 
 try {
-  await runJourney({ width: 1440, height: 960 });
-  await runJourney({ width: 390, height: 844 });
+  for (const width of [1440, 1280, 1152, 1024, 900, 768, 390]) {
+    await runJourney({ width, height: width === 390 ? 844 : 960 });
+  }
   await runRefusalJourney();
 } finally {
   await browser.close();
 }
 
 if (failed) process.exitCode = 1;
-else console.log("Browser proof passed at desktop and phone widths.");
+else console.log("Browser proof passed at 1440, 1280, 1152, 1024, 900, 768, and 390px.");

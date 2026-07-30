@@ -26,7 +26,11 @@ export default function App() {
   const importButton = useRef<HTMLButtonElement>(null);
   const replyInput = useRef<HTMLTextAreaElement>(null);
   const routeRequest = useRef(0);
-  const quality = conversation?.latestEvaluation ?? null;
+  const hasSentOutbound = conversation?.messages.some(
+    (message) => message.direction === "OUTBOUND" && message.deliveryStatus === "SENT"
+  ) ?? false;
+  const assessing = conversation?.qualityStatus === "PENDING" && hasSentOutbound;
+  const quality = assessing ? null : conversation?.latestEvaluation ?? null;
   const fixtureQuality = quality?.source === "fixture-evaluator";
   const judge = quality?.judge ?? null;
   const finished = conversation?.status === "BOOKING_COMPLETE";
@@ -96,6 +100,34 @@ export default function App() {
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "smooth" });
   }, [conversation?.messages.length, composing]);
+
+  useEffect(() => {
+    const conversationId = conversation?.conversationId;
+    if (!conversationId || !assessing) return;
+
+    let active = true;
+    let timer: number | undefined;
+    const poll = async () => {
+      try {
+        const view = await conversationGateway.load(conversationId);
+        if (!active) return;
+        setConversation((current) =>
+          current?.conversationId === conversationId ? view : current
+        );
+        if (view.qualityStatus === "PENDING") {
+          timer = window.setTimeout(poll, 400);
+        }
+      } catch {
+        if (active) timer = window.setTimeout(poll, 800);
+      }
+    };
+
+    timer = window.setTimeout(poll, 250);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [assessing, conversation?.conversationId]);
 
   async function importLead() {
     setBusy(true);
@@ -432,10 +464,12 @@ export default function App() {
             </p>
           </header>
           {!quality ? (
-            <div className="quality-empty">
+            <div className="quality-empty" role="status" aria-live="polite">
               <div className="pulse" aria-hidden="true" />
               <p>
-                {conversation?.qualityStatus === "UNAVAILABLE"
+                {assessing
+                  ? "Assessing… The latest message is already sent. No score exists until this post-send read finishes."
+                  : conversation?.qualityStatus === "UNAVAILABLE"
                   ? "Deterministic assessment is unavailable for the latest turn. No score was created; the sent conversation remains authoritative."
                   : "Quality signals will appear after the first outbound message."}
               </p>

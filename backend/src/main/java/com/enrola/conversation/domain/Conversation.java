@@ -240,18 +240,30 @@ public final class Conversation {
             throw new IllegalStateException("evaluation snapshot already exists");
         }
         evaluations.add(snapshot);
-        qualityStatus = snapshot.judge().isPresent()
-                ? QualityStatus.AVAILABLE
-                : QualityStatus.PARTIAL;
+        if (latestOutbound()
+                .map(Message::id)
+                .filter(snapshot.outboundMessageId()::equals)
+                .isPresent()) {
+            qualityStatus = snapshot.judge().isPresent()
+                    ? QualityStatus.AVAILABLE
+                    : QualityStatus.PARTIAL;
+        }
         updatedAt = snapshot.assessedAt();
     }
 
-    public void markQualityUnavailable(Instant observedAt) {
-        if (messages.stream().noneMatch(message -> message.direction() == OUTBOUND
-                && message.deliveryStatus() == SENT)) {
-            throw new IllegalStateException("quality cannot fail before an outbound exists");
+    public void markQualityUnavailable(String outboundMessageId, Instant observedAt) {
+        boolean belongsToSentOutbound = messages.stream()
+                .anyMatch(message -> message.id().equals(outboundMessageId)
+                        && message.direction() == OUTBOUND
+                        && message.deliveryStatus() == SENT);
+        if (!belongsToSentOutbound) {
+            throw new IllegalStateException(
+                    "unavailable quality must belong to a sent outbound message"
+            );
         }
-        qualityStatus = QualityStatus.UNAVAILABLE;
+        if (latestOutbound().map(Message::id).filter(outboundMessageId::equals).isPresent()) {
+            qualityStatus = QualityStatus.UNAVAILABLE;
+        }
         updatedAt = Objects.requireNonNull(observedAt);
     }
 
@@ -390,6 +402,17 @@ public final class Conversation {
 
     public List<EvaluationSnapshot> evaluations() {
         return List.copyOf(evaluations);
+    }
+
+    public boolean hasEvaluationFor(String outboundMessageId) {
+        return evaluations.stream()
+                .anyMatch(snapshot -> snapshot.outboundMessageId().equals(outboundMessageId));
+    }
+
+    public Optional<EvaluationSnapshot> latestEvaluationForLatestOutbound() {
+        return latestOutbound().flatMap(outbound -> evaluations.reversed().stream()
+                .filter(snapshot -> snapshot.outboundMessageId().equals(outbound.id()))
+                .findFirst());
     }
 
     public int outboundCount() {

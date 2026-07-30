@@ -11,6 +11,9 @@ This directory contains the Java 21 and Spring Boot conversation service.
 - `application/LeadConversationService` owns transactional orchestration,
   including the separate durable inbound and model-continuation operations used
   by the Codex-mode composer.
+- `application/PostSendEvaluationDispatcher` keeps the instant fixture path
+  synchronous while Codex mode commits the sent turn as `PENDING` and dispatches
+  assessment to one owned worker only after that transaction commits.
 - `adapter/out/persistence/JdbcConversationRepository` maps the aggregate
   explicitly through Spring `JdbcClient`.
 - `db/migration/` owns the PostgreSQL schema through Flyway.
@@ -34,6 +37,23 @@ named guardrails beside an optional six-signal judge. Judge failure stores the
 guardrails as `PARTIAL` without inventing a score; deterministic failure stores
 nothing and projects `UNAVAILABLE`. A later successful evaluation appends a
 snapshot rather than rewriting the sent message or an earlier evaluation.
+
+Codex-mode evaluation is durable deferred work. The request returns the
+committed `SENT` outbound with quality `PENDING`; the worker reloads that exact
+outbound before assessing and persists through the same aggregate repository.
+Workflow writes and the short evaluation append take the same conversation-row
+lock, so a fast lead reply cannot race the assessment into an optimistic
+conflict. The expensive assessment itself runs before that lock is taken.
+Graceful shutdown interruption deliberately leaves `PENDING`, and application
+startup requeues every unevaluated sent outbound in a pending conversation in
+message order. A normal evaluator failure remains the existing honest
+`UNAVAILABLE` result. This recovery policy never retries or changes delivery.
+The account-free fixture remains synchronous because it is immediate.
+
+Codex mode also pre-warms the App Server and one disposable thread during boot.
+Prewarm failure never prevents Spring from becoming ready; the request path
+still exposes the existing bounded dependency-unavailable response. Structured
+turn logs record generation and evaluation `durationMs` independently.
 
 Completion and its confirmation are the same act. A booking cannot be recorded
 as accepted unless the confirming message was sent with a provider receipt.
@@ -94,6 +114,12 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - durable completed and refused recovery after restart;
 - Flyway V1 through V5 migration from an empty database;
 - composite evaluation persistence and restart recovery;
+- ordered recovery of multiple interrupted pending evaluations after restart;
+- Codex-mode request completion before deferred evaluation;
+- a lead reply committing safely while the previous evaluation append is
+  concurrent;
+- failed App Server prewarm leaving a healthy backend with visible request
+  unavailability;
 - recovery in a fresh Spring application context.
 
 The Maven test container receives the Docker socket only to create and clean up
