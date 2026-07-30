@@ -7,6 +7,8 @@ import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.application.OutboundMessagePort;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
+import com.enrola.conversation.domain.Lead;
+import com.enrola.conversation.domain.Message;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
@@ -115,6 +117,43 @@ class CodexEvaluatorProcessFailureIntegrationTest {
         }
     }
 
+    @Test
+    void judgeDeadlineIncludesAccountAndQuotaPreflight() throws Exception {
+        Path fakeCodex = fakeCodexThatStallsOnAccountRead();
+        ObjectMapper json = new ObjectMapper();
+        ConversationDesign design = ConversationDesign.load("");
+        try (CodexAppServerClient client = new CodexAppServerClient(
+                json,
+                fakeCodex.toString(),
+                temporaryDirectory,
+                null,
+                CodexAppServerClient.SUPPORTED_VERSION,
+                "test-model",
+                "low",
+                design,
+                Duration.ofSeconds(3),
+                Duration.ofSeconds(3)
+        )) {
+            ConversationEvaluator evaluator = new CodexConversationEvaluator(
+                    json,
+                    DeterministicGuardrails.standard(),
+                    client,
+                    design,
+                    Duration.ofMillis(250)
+            );
+            Message sent = sentMessage();
+            Conversation conversation = conversationWith(sent);
+
+            long startedAt = System.nanoTime();
+            ConversationEvaluator.EvaluationResult result = evaluator.evaluate(conversation, sent);
+            Duration elapsed = Duration.ofNanos(System.nanoTime() - startedAt);
+
+            assertThat(result.guardrails()).hasSize(5);
+            assertThat(result.judge()).isEmpty();
+            assertThat(elapsed).isLessThan(Duration.ofSeconds(2));
+        }
+    }
+
     private Path fakeCodexThatExitsDuringJudge() throws Exception {
         Path executable = temporaryDirectory.resolve("fake-codex");
         Files.writeString(executable, """
@@ -156,5 +195,77 @@ class CodexEvaluatorProcessFailureIntegrationTest {
                 PosixFilePermission.OWNER_EXECUTE
         ));
         return executable;
+    }
+
+    private Path fakeCodexThatStallsOnAccountRead() throws Exception {
+        Path executable = temporaryDirectory.resolve("fake-codex-stalled-account");
+        Files.writeString(executable, """
+                #!/bin/sh
+                if [ "$1" = "--version" ]; then
+                  printf 'codex-cli 0.145.0\\n'
+                  exit 0
+                fi
+                if [ "$1" != "app-server" ]; then
+                  exit 64
+                fi
+                while IFS= read -r line; do
+                  case "$line" in
+                    *'"method":"initialize"'*)
+                      printf '{"id":1,"result":{}}\\n'
+                      ;;
+                    *'"method":"model/list"'*)
+                      printf '{"id":2,"result":{"data":[{"model":"test-model","isDefault":true,"supportedReasoningEfforts":[{"reasoningEffort":"low"}],"defaultReasoningEffort":"low"}]}}\\n'
+                      ;;
+                    *'"method":"account/read"'*)
+                      ;;
+                  esac
+                done
+                """);
+        Files.setPosixFilePermissions(executable, EnumSet.of(
+                PosixFilePermission.OWNER_READ,
+                PosixFilePermission.OWNER_WRITE,
+                PosixFilePermission.OWNER_EXECUTE
+        ));
+        return executable;
+    }
+
+    private static Conversation conversationWith(Message sent) {
+        return Conversation.restore(
+                "conversation-1",
+                new Lead(
+                        "lead-1",
+                        "crm-1",
+                        "Maya Chen",
+                        new CourseRecord("Diploma of Community Services", List.of()),
+                        "Career changer working full time",
+                        "Prefers evenings"
+                ),
+                1,
+                Conversation.ConsentStatus.ACTIVE,
+                null,
+                Conversation.ConversationStatus.AWAITING_REPLY,
+                Conversation.BookingStatus.NOT_OFFERED,
+                null,
+                Conversation.QualityStatus.PENDING,
+                NOW,
+                NOW,
+                List.of(sent),
+                List.of()
+        );
+    }
+
+    private static Message sentMessage() {
+        return new Message(
+                "message-1",
+                Message.Direction.OUTBOUND,
+                "Hi Maya. Would evening study help? " + REQUIRED_OPT_OUT_PHRASE,
+                Message.DeliveryStatus.SENT,
+                Message.SendMode.AUTOMATIC,
+                "receipt-1",
+                Conversation.OutboundPurpose.CONTINUE_CONVERSATION,
+                "nepq-starter-v1",
+                List.of(),
+                NOW
+        );
     }
 }

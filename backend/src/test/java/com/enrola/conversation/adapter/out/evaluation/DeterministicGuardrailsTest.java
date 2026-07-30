@@ -109,6 +109,22 @@ class DeterministicGuardrailsTest {
     }
 
     @Test
+    void smsLineBreaksRemainInTheGsmBasicAlphabet() {
+        Message sent = sent(
+                "message-1",
+                "Hi Maya.\r\nWould evening study help?\n" + REQUIRED_OPT_OUT_PHRASE
+        );
+
+        GuardrailCheckResult finding = result(
+                guardrails.inspect(restored(List.of(sent)), sent),
+                "CHANNEL_SHAPE"
+        );
+
+        assertThat(finding.status()).isEqualTo(GuardrailCheckResult.Status.PASS);
+        assertThat(finding.detail()).startsWith("GSM-7 · 1 segment");
+    }
+
+    @Test
     void aDifferentObjectCannotMasqueradeAsTheSentArtifact() {
         Message sent = sent("message-1", "Hello. " + REQUIRED_OPT_OUT_PHRASE);
         Message changed = sent("message-1", "Changed after send. " + REQUIRED_OPT_OUT_PHRASE);

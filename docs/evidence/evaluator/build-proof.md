@@ -36,7 +36,7 @@ from same-model correlated blind spots.
   post-send and catches total evaluation failure. Evaluation has no call path
   that can veto, retry, regenerate, authorize, or roll back a send.
 
-## Build-to-Test correction
+## Build and Review corrections
 
 The first real judge run returned six values of `5`. The JSON schema bounded
 the values to 0–100, but the prose rubric did not state that required scale, so
@@ -46,6 +46,20 @@ Build corrected the judge prompt to require an integer from 0 to 100, defining
 0 as wholly ineffective and 100 as excellent. The focused prompt test and the
 complete real journeys were rerun after that change. No score remapping or
 compatibility path was added.
+
+Immutable Review then found three bounded implementation defects:
+
+- the GSM-7 character table represented CR and LF as literal backslash
+  sequences, so the table and a regression test now use the actual control
+  characters;
+- the 20-second judge budget originally began after startup and preflight, so
+  one deadline now spans version/startup, account, quota, thread creation, and
+  the structured turn; and
+- Flyway's temporary `AVAILABLE` default, needed to backfill V3 rows, remained
+  available to new writes. V4 now drops it after backfill and requires every
+  insert to name the composite judge state.
+
+Focused regressions and the full suites passed after all three corrections.
 
 ## Real safe journeys
 
@@ -107,13 +121,17 @@ conversation remains `AWAITING_REPLY`. The original
 `EvaluatorFailureIntegrationTest` also remains green for total evaluator
 failure.
 
+The process integration test also stalls `account/read` behind a three-second
+per-request timeout and proves a 250-millisecond evaluation budget covers that
+preflight rather than starting afterward.
+
 Codex-mode Spring coverage pins the command to a known-missing executable and
 proves the configured evaluator returns real-source `PARTIAL`; it never selects
 the fixture evaluator.
 
 ## Automated receipts
 
-- Java 21 container suite: 45 tests, 0 failures, 0 errors, 1 explicitly skipped
+- Java 21 container suite: 47 tests, 0 failures, 0 errors, 1 explicitly skipped
   opt-in live proof; Flyway V1–V4 exercised against PostgreSQL 15.
 - Explicit live evaluator proof: 1 real judge call, passed, with score 56 and
   the exact `$499` deterministic failure.

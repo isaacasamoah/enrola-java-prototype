@@ -107,7 +107,12 @@ class CompositeEvaluationMigrationTest {
                             (select count(*) from evaluation_signal
                               where evaluation_id = evaluation_snapshot.id) as signal_count,
                             (select count(*) from evaluation_guardrail
-                              where evaluation_id = evaluation_snapshot.id) as guardrail_count
+                              where evaluation_id = evaluation_snapshot.id) as guardrail_count,
+                            (select column_default
+                               from information_schema.columns
+                              where table_schema = 'public'
+                                and table_name = 'evaluation_snapshot'
+                                and column_name = 'judge_status') as judge_status_default
                        from evaluation_snapshot
                       where id = 'evaluation-1'
                      """)) {
@@ -118,6 +123,7 @@ class CompositeEvaluationMigrationTest {
             assertThat(result.getInt("score")).isEqualTo(84);
             assertThat(result.getInt("signal_count")).isEqualTo(6);
             assertThat(result.getInt("guardrail_count")).isZero();
+            assertThat(result.getString("judge_status_default")).isNull();
             assertThat(result.next()).isFalse();
         }
     }

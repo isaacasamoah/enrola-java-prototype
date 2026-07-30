@@ -28,6 +28,9 @@ alter table evaluation_snapshot
         )
     );
 
+alter table evaluation_snapshot
+    alter column judge_status drop default;
+
 create table evaluation_guardrail (
     evaluation_id text not null references evaluation_snapshot(id) on delete cascade,
     guardrail_order integer not null,

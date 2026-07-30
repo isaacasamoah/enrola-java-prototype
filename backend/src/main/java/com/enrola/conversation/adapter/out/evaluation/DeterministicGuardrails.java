@@ -31,7 +31,7 @@ public final class DeterministicGuardrails {
                     + "would it help|would it be worth|can i|shall i)\\b"
     );
     private static final Set<Character> GSM_BASIC = Set.copyOf(characters(
-            "@£$¥èéùìòÇ\\nØø\\rÅåΔ_ΦΓΛΩΠΨΣΘΞ !\"#¤%&'()*+,-./"
+            "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ !\"#¤%&'()*+,-./"
                     + "0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿"
                     + "abcdefghijklmnopqrstuvwxyzäöñüà"
     ));
