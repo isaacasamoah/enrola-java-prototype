@@ -1,0 +1,81 @@
+package com.enrola.conversation.adapter.out.localdemo;
+
+import com.enrola.conversation.application.ConversationModelGateway;
+import com.enrola.conversation.application.ConversationRepository;
+import com.enrola.conversation.application.LeadConversationService;
+import com.enrola.conversation.application.OutboundMessagePort;
+import com.enrola.conversation.domain.Conversation;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class LocalDemoEvaluatorFallbackTest {
+
+    private static final Instant NOW = Instant.parse("2026-07-30T01:00:00Z");
+
+    @Test
+    void anUnscriptedLegalOutboundStillReceivesAnAvailablePopulatedQualityScore() {
+        AtomicReference<Conversation> stored = new AtomicReference<>();
+        ConversationRepository repository = new ConversationRepository() {
+            @Override
+            public Conversation save(Conversation conversation) {
+                stored.set(conversation);
+                return conversation;
+            }
+
+            @Override
+            public Optional<Conversation> findById(String conversationId) {
+                return Optional.ofNullable(stored.get())
+                        .filter(conversation -> conversation.id().equals(conversationId));
+            }
+        };
+        AtomicInteger proposalNumber = new AtomicInteger();
+        ConversationModelGateway modelGateway = conversation ->
+                new ConversationModelGateway.ModelProposal(
+                        CONTINUE_CONVERSATION,
+                        "legal unscripted continuation",
+                        "Unscripted outbound " + proposalNumber.incrementAndGet()
+                );
+        AtomicInteger identifier = new AtomicInteger();
+        LeadConversationService service = new LeadConversationService(
+                repository,
+                modelGateway,
+                (conversationId, outbound) -> new OutboundMessagePort.SendReceipt(
+                        "receipt-" + outbound.messageId(),
+                        NOW
+                ),
+                new LocalDemoConfiguration().deterministicConversationEvaluator(false),
+                kind -> kind + "-" + identifier.incrementAndGet(),
+                Clock.fixed(NOW, ZoneOffset.UTC)
+        );
+
+        Conversation conversation = service.importLeadAndStart(
+                new LeadConversationService.LeadImportCommand(
+                        "crm-unscripted",
+                        "Maya Chen",
+                        "Diploma of Community Services",
+                        "Career changer working full time",
+                        "Prefers evenings"
+                )
+        );
+        for (int reply = 1; reply <= 4; reply++) {
+            conversation = service.receiveReply(conversation.id(), "Reply " + reply);
+        }
+
+        assertThat(conversation.outboundCount()).isEqualTo(5);
+        assertThat(conversation.evaluations()).hasSize(5);
+        assertThat(conversation.qualityStatus()).isEqualTo(Conversation.QualityStatus.AVAILABLE);
+        assertThat(conversation.evaluations().getLast().score()).isEqualTo(80);
+        assertThat(conversation.evaluations().getLast().signals()).hasSize(6);
+        assertThat(conversation.evaluations().getLast().summary())
+                .contains("generic deterministic local-demo quality assessment");
+    }
+}

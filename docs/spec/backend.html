@@ -195,10 +195,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
       <h2>The frontend is approved. This Spec gives it one owner of truth.</h2>
       <p class="intro">The existing React experience and deterministic Maya scenario are the client contract. They were read before the backend was designed and were not modified. This Spec adds a backend boundary; it does not reopen the approved visual language.</p>
       <div class="grid">
-        <article class="card rule"><span class="label">Approved client</span><h3>Conversation remains the product</h3><p>Lead context, six ordered messages, quiet consent facts, a course-chat outcome, and a clearly separate quality read remain the experience.</p></article>
+        <article class="card rule"><span class="label">Approved client</span><h3>Conversation remains the product</h3><p>Lead context, seven ordered messages, quiet consent facts, a sent course-chat confirmation, and a clearly separate quality read remain the experience.</p></article>
         <article class="card rule"><span class="label">Backend authority</span><h3>Java owns facts and transitions</h3><p>Lead, consent, opt-out, conversation, messages, booking intent, and evaluation snapshots cross one stable projection.</p></article>
         <article class="card"><span class="label">Automatic means automatic</span><h3>No approval queue exists</h3><p>When Java says an outbound is eligible, it crosses the sender port immediately. There is no approve-and-send command, screen, or hidden state.</p></article>
-        <article class="card"><span class="label">Bounded completion</span><h3>A course chat is accepted</h3><p>The terminal means Maya accepted the next-step handoff. It does not claim that a calendar event, CRM record, or provider delivery exists.</p></article>
+        <article class="card"><span class="label">Bounded completion</span><h3>Confirmation and completion are one act</h3><p>A booking cannot be recorded as accepted unless its confirmation was sent with a provider receipt. The terminal still does not claim that a calendar event or CRM record exists.</p></article>
       </div>
       <div class="callout">
         <strong>One intentional pacing change</strong>
@@ -228,9 +228,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
       <p class="intro"><strong>Proved</strong> means observed in the deterministic Spring slice. <strong>Partly proved</strong> separates a demonstrated boundary from its future real-world validity. <strong>Proposed</strong> is architecture awaiting Build or later authorization.</p>
       <div class="claim-list">
         <article class="claim"><span class="mark proved">Proved</span><b>Spring can express the bounded flow cleanly.</b><p>Four full-context scenarios compiled and ran through the real MVC boundary.</p></article>
-        <article class="claim"><span class="mark proved">Proved</span><b>Eligible outbound sends automatically.</b><p>Import returned the first sent outbound; all three outbound messages reported <code>AUTOMATIC</code>.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Eligible outbound sends automatically.</b><p>Import returned the first sent outbound; all four outbound messages, including the terminal confirmation, reported <code>AUTOMATIC</code>.</p></article>
         <article class="claim"><span class="mark proved">Proved</span><b>Java, not the model fixture, owns legality.</b><p>The aggregate rejected replies after completion and suppressed an outbound after STOP.</p></article>
-        <article class="claim"><span class="mark proved">Proved</span><b>The approved client shape crosses HTTP.</b><p>Maya’s lead, six messages, course-chat outcome, six quality signals, and evaluator provenance remained legible.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>The approved client shape crosses HTTP.</b><p>Maya’s lead, seven messages, sent course-chat confirmation, six quality signals, and evaluator provenance remained legible.</p></article>
         <article class="claim"><span class="mark partial">Partly proved</span><b>Quality is independent from generation.</b><p>Ports, invocation, source, version, snapshots, and authority are separate. Evaluator validity and calibration are not proved.</p></article>
         <article class="claim"><span class="mark proposed">Proposed</span><b>SQL can replace memory behind the same domain.</b><p>PostgreSQL, migrations, concurrency, transactions, and restart recovery remain Build work.</p></article>
         <article class="claim"><span class="mark proposed">Proposed</span><b>A real model can remain non-authoritative.</b><p>The interface accepts structured proposals only. The proved implementation is deterministic and local; real generation was not exercised.</p></article>
@@ -268,14 +268,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
         <article class="flowstep"><span class="num">2</span><b>Send opening</b><p>Java validates eligibility, persists intent, crosses sender, records sent.</p></article>
         <article class="flowstep"><span class="num">3</span><b>Receive reply</b><p>Java stores inbound. Exact STOP is recognized before the model port.</p></article>
         <article class="flowstep"><span class="num">4</span><b>Propose next</b><p>The model suggests interpretation, draft, and booking movement.</p></article>
-        <article class="flowstep"><span class="num">5</span><b>Validate + send</b><p>Java accepts only a legal proposal and automatically sends if eligible.</p></article>
+        <article class="flowstep"><span class="num">5</span><b>Validate + send</b><p>Java accepts only a legal proposal and automatically sends if eligible. Booking acceptance is recorded only inside the receipted confirmation send.</p></article>
         <article class="flowstep"><span class="num">6</span><b>Evaluate</b><p>A separate evaluator appends a versioned snapshot without workflow authority.</p></article>
       </div>
       <div class="stopline"><strong>STOP wins immediately.</strong> Normalize the inbound, persist it, set consent to <code>OPTED_OUT</code>, make the conversation terminal, and return <code>DO_NOT_SEND</code>. Do not call the generator or produce another outbound.</div>
       <details>
         <summary>Legal terminal states and conflicts</summary>
         <div>
-          <p><code>BOOKING_COMPLETE</code> and <code>OPTED_OUT</code> are terminal. A later reply returns a stable conflict and cannot reopen the aggregate. Duplicate commands use idempotency keys in the proposed HTTP contract; provider ambiguity and retry reconciliation remain later work.</p>
+          <p><code>BOOKING_COMPLETE</code> and <code>OPTED_OUT</code> are terminal. <code>BOOKING_COMPLETE</code> is internally consistent only with a sent <code>COMPLETE_BOOKING</code> outbound. A later reply returns a stable conflict and cannot reopen the aggregate. Duplicate commands use idempotency keys in the proposed HTTP contract; provider ambiguity and retry reconciliation remain later work.</p>
         </div>
       </details>
     </section>
@@ -307,14 +307,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
       <div class="proof-shell">
         <div class="proof-head">
           <div>
-            <span class="label" style="color:#bcd3c3">Observed 29 July 2026</span>
+            <span class="label" style="color:#bcd3c3">Updated 30 July 2026</span>
             <h3>Four full-context scenarios. One live HTTP trace.</h3>
             <p>The test suite passed, then the loopback server was driven from import through booking and through a separate STOP run. Meaningful response bodies were read directly.</p>
           </div>
           <div class="proof-facts">
             <div class="fact"><strong>4 / 4</strong><span>Spring scenarios passed</span></div>
-            <div class="fact"><strong>6</strong><span>messages at completion</span></div>
-            <div class="fact"><strong>3</strong><span>independent snapshots</span></div>
+            <div class="fact"><strong>7</strong><span>messages at completion</span></div>
+            <div class="fact"><strong>4</strong><span>independent snapshots</span></div>
             <div class="fact"><strong>0</strong><span>external services</span></div>
           </div>
         </div>
@@ -379,7 +379,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83
       <h2>Use the real React → Spring journey.</h2>
       <p class="intro">Automated checks prove structure. The Test decision comes from a capable person driving the approved client against the real local Java service and observing the behavior that matters.</p>
       <div class="grid">
-        <article class="card"><span class="label">Journey 1</span><h3>Import to accepted chat</h3><p>Import Maya once. Observe immediate automatic opening, three replies, six ordered messages, evolving separate quality, and one bounded completion—then restart and observe persistence.</p></article>
+        <article class="card"><span class="label">Journey 1</span><h3>Import to confirmed chat</h3><p>Import Maya once. Observe immediate automatic opening, three replies, seven ordered messages, the sent confirmation and enrolment link, four separate quality reads, and one bounded completion—then restart and observe persistence.</p></article>
         <article class="card"><span class="label">Journey 2</span><h3>Immediate opt-out</h3><p>Send STOP at every supported position. Observe a quiet terminal, no new outbound, no recover control, and the fact persisting after refresh and restart.</p></article>
         <article class="card"><span class="label">Journey 3</span><h3>Evaluator unavailable</h3><p>Fail only evaluation. Observe the message still send, the thread remain intact, quality become honestly unavailable, and recovery append a new snapshot without rewriting history.</p></article>
         <article class="card"><span class="label">Decision exits</span><h3>Stop when the gate can be settled</h3><p>Broken behavior returns to Build and Review. Lost intent returns to Spec. Passing behavior reaches Isaac’s Test Gate with the remaining limits named.</p></article>
@@ -469,9 +469,9 @@ const traceModel = {
   },
   booking:{
     title:"Three replies complete the bounded handoff",
-    copy:"The approved Maya transcript reaches BOOKING_COMPLETE with six messages, three evaluator snapshots, and no human approval transition.",
-    points:["messages · 6","evaluations · 3","all outbound · AUTOMATIC","outcome · COURSE_CHAT_ACCEPTED"],
-    json:{status:"BOOKING_COMPLETE",bookingIntent:{status:"ACCEPTED"},messageCount:6,evaluationCount:3,outboundSendModes:["AUTOMATIC","AUTOMATIC","AUTOMATIC"],latestEvaluation:{source:"independent-evaluator",evaluatorVersion:"fixture-evaluator-v1",score:93,summary:"Maya has moved from initial interest to a clear, comfortable next step."},nextAction:"COURSE_CHAT_ACCEPTED"}
+    copy:"The Maya transcript reaches BOOKING_COMPLETE only through its sent confirmation, with seven messages, four evaluator snapshots, and no human approval transition.",
+    points:["messages · 7","evaluations · 4","confirmation · SENT / AUTOMATIC","outcome · COURSE_CHAT_ACCEPTED"],
+    json:{status:"BOOKING_COMPLETE",bookingIntent:{status:"ACCEPTED"},messageCount:7,evaluationCount:4,outboundSendModes:["AUTOMATIC","AUTOMATIC","AUTOMATIC","AUTOMATIC"],latestEvaluation:{source:"independent-evaluator",evaluatorVersion:"local-demo-evaluator-v1",score:92,summary:"Maya receives a clear confirmation and one concrete enrolment step."},nextAction:"COURSE_CHAT_ACCEPTED"}
   },
   stop:{
     title:"STOP terminates before another draft",

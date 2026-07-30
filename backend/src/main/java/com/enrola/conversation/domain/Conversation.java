@@ -114,9 +114,7 @@ public final class Conversation {
 
     public PreparedOutbound prepareAutomaticOutbound(OutboundPurpose purpose, String body, Instant now) {
         requireActiveAndReady();
-        if (purpose == OutboundPurpose.COMPLETE_BOOKING) {
-            throw new IllegalStateException("booking completion cannot create an outbound message");
-        }
+        requireBookingOfferedForCompletion(purpose);
         return new PreparedOutbound(
                 id + "-message-" + (messages.size() + 1),
                 requireText(body, "outbound body"),
@@ -127,6 +125,7 @@ public final class Conversation {
 
     public Message recordAutomaticSend(PreparedOutbound prepared, String providerReceipt, Instant sentAt) {
         requireActiveAndReady();
+        requireBookingOfferedForCompletion(prepared.purpose());
         Message message = new Message(
                 prepared.messageId(),
                 OUTBOUND,
@@ -134,13 +133,20 @@ public final class Conversation {
                 SENT,
                 AUTOMATIC,
                 requireText(providerReceipt, "provider receipt"),
+                prepared.purpose(),
                 Objects.requireNonNull(sentAt)
         );
         messages.add(message);
-        if (prepared.purpose() == OutboundPurpose.OFFER_BOOKING) {
-            bookingStatus = BookingStatus.OFFERED;
+        if (prepared.purpose() == OutboundPurpose.COMPLETE_BOOKING) {
+            bookingStatus = BookingStatus.ACCEPTED;
+            bookingCompletedAt = sentAt;
+            status = ConversationStatus.BOOKING_COMPLETE;
+        } else {
+            if (prepared.purpose() == OutboundPurpose.OFFER_BOOKING) {
+                bookingStatus = BookingStatus.OFFERED;
+            }
+            status = ConversationStatus.AWAITING_REPLY;
         }
-        status = ConversationStatus.AWAITING_REPLY;
         qualityStatus = QualityStatus.PENDING;
         updatedAt = sentAt;
         return message;
@@ -155,6 +161,7 @@ public final class Conversation {
                 INBOUND,
                 requireText(body, "inbound body"),
                 RECEIVED,
+                null,
                 null,
                 null,
                 Objects.requireNonNull(receivedAt)
@@ -173,17 +180,6 @@ public final class Conversation {
         this.optedOutAt = Objects.requireNonNull(optedOutAt);
         status = ConversationStatus.OPTED_OUT;
         updatedAt = optedOutAt;
-    }
-
-    public void completeBooking(Instant completedAt) {
-        requireActiveAndReady();
-        if (bookingStatus != BookingStatus.OFFERED) {
-            throw new IllegalStateException("booking can complete only after it was offered");
-        }
-        bookingStatus = BookingStatus.ACCEPTED;
-        bookingCompletedAt = Objects.requireNonNull(completedAt);
-        status = ConversationStatus.BOOKING_COMPLETE;
-        updatedAt = completedAt;
     }
 
     public void addEvaluation(EvaluationSnapshot snapshot) {
@@ -220,13 +216,32 @@ public final class Conversation {
     }
 
     private void requireConsistentState() {
+        boolean hasSentCompletionConfirmation = messages.stream()
+                .anyMatch(message -> message.direction() == OUTBOUND
+                        && message.deliveryStatus() == SENT
+                        && message.outboundPurpose() == OutboundPurpose.COMPLETE_BOOKING);
         if (status == ConversationStatus.OPTED_OUT
                 && (consentStatus != ConsentStatus.OPTED_OUT || optedOutAt == null)) {
             throw new IllegalArgumentException("opted-out conversations require terminal consent facts");
         }
         if (status == ConversationStatus.BOOKING_COMPLETE
-                && (bookingStatus != BookingStatus.ACCEPTED || bookingCompletedAt == null)) {
-            throw new IllegalArgumentException("completed conversations require an accepted booking intent");
+                && (bookingStatus != BookingStatus.ACCEPTED
+                || bookingCompletedAt == null
+                || !hasSentCompletionConfirmation)) {
+            throw new IllegalArgumentException(
+                    "completed conversations require a sent completion confirmation"
+            );
+        }
+        if (hasSentCompletionConfirmation && status != ConversationStatus.BOOKING_COMPLETE) {
+            throw new IllegalArgumentException(
+                    "a sent completion confirmation requires a completed conversation"
+            );
+        }
+        if ((bookingStatus == BookingStatus.ACCEPTED || bookingCompletedAt != null)
+                && status != ConversationStatus.BOOKING_COMPLETE) {
+            throw new IllegalArgumentException(
+                    "accepted booking facts require a completed conversation"
+            );
         }
         if (consentStatus == ConsentStatus.OPTED_OUT && status != ConversationStatus.OPTED_OUT) {
             throw new IllegalArgumentException("opted-out consent requires an opted-out conversation");
@@ -239,6 +254,13 @@ public final class Conversation {
         }
         if (status != ConversationStatus.READY_TO_SEND) {
             throw new IllegalStateException("conversation is not ready for an outbound transition");
+        }
+    }
+
+    private void requireBookingOfferedForCompletion(OutboundPurpose purpose) {
+        if (purpose == OutboundPurpose.COMPLETE_BOOKING
+                && bookingStatus != BookingStatus.OFFERED) {
+            throw new IllegalStateException("booking can complete only after it was offered");
         }
     }
 

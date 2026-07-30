@@ -33,17 +33,30 @@ class RestartPersistenceTest {
                     )
             );
             conversationId = imported.id();
-            assertThat(imported.messages()).hasSize(1);
-            assertThat(imported.evaluations()).hasSize(1);
+            service.receiveReply(conversationId, "Yes, evenings would be ideal. I’m working full time at the moment.");
+            service.receiveReply(conversationId, "That would help. I’m also wondering how long the course takes.");
+            Conversation completed = service.receiveReply(
+                    conversationId,
+                    "That sounds manageable. A short chat would be great."
+            );
+            assertThat(completed.status()).isEqualTo(Conversation.ConversationStatus.BOOKING_COMPLETE);
+            assertThat(completed.messages()).hasSize(7);
+            assertThat(completed.evaluations()).hasSize(4);
         }
 
         try (ConfigurableApplicationContext second = startApplication()) {
             Conversation restored = second.getBean(LeadConversationService.class).get(conversationId);
             assertThat(restored.id()).isEqualTo(conversationId);
-            assertThat(restored.status()).isEqualTo(Conversation.ConversationStatus.AWAITING_REPLY);
-            assertThat(restored.messages()).hasSize(1);
-            assertThat(restored.evaluations()).hasSize(1);
-            assertThat(restored.version()).isEqualTo(2);
+            assertThat(restored.status()).isEqualTo(Conversation.ConversationStatus.BOOKING_COMPLETE);
+            assertThat(restored.bookingStatus()).isEqualTo(Conversation.BookingStatus.ACCEPTED);
+            assertThat(restored.messages()).hasSize(7);
+            assertThat(restored.messages().getLast().outboundPurpose())
+                    .isEqualTo(Conversation.OutboundPurpose.COMPLETE_BOOKING);
+            assertThat(restored.messages().getLast().body())
+                    .contains("https://enrol.example.invalid/diploma-community-services");
+            assertThat(restored.evaluations()).hasSize(4);
+            assertThat(restored.evaluations().getLast().score()).isEqualTo(92);
+            assertThat(restored.version()).isEqualTo(5);
         }
     }
 

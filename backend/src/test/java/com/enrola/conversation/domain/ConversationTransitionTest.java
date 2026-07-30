@@ -24,11 +24,12 @@ class ConversationTransitionTest {
         conversation.receiveReply("Evenings work", NOW);
         send(conversation, OFFER_BOOKING, "Would a course chat help?");
         conversation.receiveReply("Yes please", NOW);
-        conversation.completeBooking(NOW);
+        send(conversation, COMPLETE_BOOKING, "Your course chat is confirmed");
 
         assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.BOOKING_COMPLETE);
         assertThat(conversation.bookingStatus()).isEqualTo(Conversation.BookingStatus.ACCEPTED);
-        assertThat(conversation.messages()).hasSize(4);
+        assertThat(conversation.messages()).hasSize(5);
+        assertThat(conversation.messages().getLast().outboundPurpose()).isEqualTo(COMPLETE_BOOKING);
         assertThat(conversation.messages().stream()
                 .filter(message -> message.direction() == Message.Direction.OUTBOUND)
                 .allMatch(message -> message.sendMode() == Message.SendMode.AUTOMATIC)).isTrue();
@@ -59,10 +60,28 @@ class ConversationTransitionTest {
         send(conversation, CONTINUE_CONVERSATION, "Opening");
         conversation.receiveReply("Sounds good", NOW);
 
-        assertThatThrownBy(() -> conversation.completeBooking(NOW))
+        assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
+                COMPLETE_BOOKING,
+                "Confirmation",
+                NOW
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("only after it was offered");
+        assertThatThrownBy(() -> conversation.recordAutomaticSend(
+                new Conversation.PreparedOutbound(
+                        "unprepared-completion",
+                        "Confirmation",
+                        COMPLETE_BOOKING,
+                        NOW
+                ),
+                "receipt",
+                NOW
+        ))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only after it was offered");
         assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.READY_TO_SEND);
+        assertThat(conversation.bookingStatus()).isEqualTo(Conversation.BookingStatus.NOT_OFFERED);
+        assertThat(conversation.messages()).hasSize(2);
     }
 
     @Test
@@ -80,14 +99,53 @@ class ConversationTransitionTest {
     }
 
     @Test
-    void completeBookingProposalCannotCreateAnOutbound() {
+    void bookingCompletionRequiresAProviderReceiptBeforeItChangesState() {
         Conversation conversation = imported();
-
-        assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
+        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        conversation.receiveReply("Evenings work", NOW);
+        send(conversation, OFFER_BOOKING, "Would a course chat help?");
+        conversation.receiveReply("Yes please", NOW);
+        Conversation.PreparedOutbound completion = conversation.prepareAutomaticOutbound(
                 COMPLETE_BOOKING,
-                "No outbound",
+                "Your course chat is confirmed",
                 NOW
-        )).isInstanceOf(IllegalStateException.class);
+        );
+
+        assertThatThrownBy(() -> conversation.recordAutomaticSend(completion, " ", NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("provider receipt");
+        assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.READY_TO_SEND);
+        assertThat(conversation.bookingStatus()).isEqualTo(Conversation.BookingStatus.OFFERED);
+        assertThat(conversation.messages()).noneMatch(
+                message -> message.outboundPurpose() == COMPLETE_BOOKING
+        );
+    }
+
+    @Test
+    void completedStateCannotBeRestoredWithoutASentCompletionConfirmation() {
+        Conversation conversation = imported();
+        send(conversation, CONTINUE_CONVERSATION, "Opening");
+        conversation.receiveReply("Evenings work", NOW);
+        send(conversation, OFFER_BOOKING, "Would a course chat help?");
+        conversation.receiveReply("Yes please", NOW);
+
+        assertThatThrownBy(() -> Conversation.restore(
+                conversation.id(),
+                conversation.lead(),
+                conversation.version(),
+                conversation.consentStatus(),
+                conversation.optedOutAt().orElse(null),
+                Conversation.ConversationStatus.BOOKING_COMPLETE,
+                Conversation.BookingStatus.ACCEPTED,
+                NOW,
+                conversation.qualityStatus(),
+                conversation.createdAt(),
+                conversation.updatedAt(),
+                conversation.messages(),
+                conversation.evaluations()
+        ))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("sent completion confirmation");
     }
 
     private static Conversation imported() {

@@ -166,10 +166,10 @@ public class JdbcConversationRepository implements ConversationRepository {
             jdbc.sql("""
                             insert into message (
                                 id, conversation_id, sequence_no, direction, body,
-                                delivery_status, send_mode, provider_receipt, occurred_at
+                                delivery_status, send_mode, provider_receipt, outbound_purpose, occurred_at
                             ) values (
                                 :id, :conversationId, :sequenceNo, :direction, :body,
-                                :deliveryStatus, :sendMode, :providerReceipt, :occurredAt
+                                :deliveryStatus, :sendMode, :providerReceipt, :outboundPurpose, :occurredAt
                             )
                             on conflict (id) do nothing
                             """)
@@ -181,6 +181,9 @@ public class JdbcConversationRepository implements ConversationRepository {
                     .param("deliveryStatus", message.deliveryStatus().name())
                     .param("sendMode", message.sendMode() == null ? null : message.sendMode().name())
                     .param("providerReceipt", message.providerReceipt())
+                    .param("outboundPurpose", message.outboundPurpose() == null
+                            ? null
+                            : message.outboundPurpose().name())
                     .param("occurredAt", dbTime(message.occurredAt()))
                     .update();
         }
@@ -235,7 +238,7 @@ public class JdbcConversationRepository implements ConversationRepository {
     private List<Message> loadMessages(String conversationId) {
         return jdbc.sql("""
                         select id, direction, body, delivery_status, send_mode,
-                               provider_receipt, occurred_at
+                               provider_receipt, outbound_purpose, occurred_at
                           from message
                          where conversation_id = :conversationId
                          order by sequence_no
@@ -248,6 +251,7 @@ public class JdbcConversationRepository implements ConversationRepository {
                         Message.DeliveryStatus.valueOf(resultSet.getString("delivery_status")),
                         nullableSendMode(resultSet.getString("send_mode")),
                         resultSet.getString("provider_receipt"),
+                        nullableOutboundPurpose(resultSet.getString("outbound_purpose")),
                         readInstant(resultSet, "occurred_at")
                 ))
                 .list();
@@ -328,6 +332,10 @@ public class JdbcConversationRepository implements ConversationRepository {
 
     private static Message.SendMode nullableSendMode(String value) {
         return value == null ? null : Message.SendMode.valueOf(value);
+    }
+
+    private static Conversation.OutboundPurpose nullableOutboundPurpose(String value) {
+        return value == null ? null : Conversation.OutboundPurpose.valueOf(value);
     }
 
     private record ConversationRow(

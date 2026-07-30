@@ -67,14 +67,26 @@ class ConversationHttpIntegrationTest {
         nextReply(conversationId)
                 .andExpect(jsonPath("$.status").value("BOOKING_COMPLETE"))
                 .andExpect(jsonPath("$.bookingIntent.status").value("ACCEPTED"))
-                .andExpect(jsonPath("$.messages.length()").value(6))
-                .andExpect(jsonPath("$.evaluations.length()").value(3))
+                .andExpect(jsonPath("$.messages.length()").value(7))
+                .andExpect(jsonPath("$.messages[6].direction").value("OUTBOUND"))
+                .andExpect(jsonPath("$.messages[6].deliveryStatus").value("SENT"))
+                .andExpect(jsonPath("$.messages[6].sendMode").value("AUTOMATIC"))
+                .andExpect(jsonPath("$.messages[6].body").value(
+                        "Great, Maya — your short course chat about evening study in the Diploma of Community "
+                                + "Services is confirmed. Enrol here: "
+                                + "https://enrol.example.invalid/diploma-community-services\n"
+                                + "Reply STOP to opt out."
+                ))
+                .andExpect(jsonPath("$.evaluations.length()").value(4))
+                .andExpect(jsonPath("$.latestEvaluation.score").value(92))
+                .andExpect(jsonPath("$.qualityStatus").value("AVAILABLE"))
                 .andExpect(jsonPath("$.nextAction").value("COURSE_CHAT_ACCEPTED"));
 
         http.perform(get("/api/v1/conversations/{conversationId}", conversationId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.messages.length()").value(6))
-                .andExpect(jsonPath("$.evaluations.length()").value(3))
+                .andExpect(jsonPath("$.messages.length()").value(7))
+                .andExpect(jsonPath("$.evaluations.length()").value(4))
+                .andExpect(jsonPath("$.latestEvaluation.score").value(92))
                 .andExpect(jsonPath("$.latestEvaluation.evaluatorVersion")
                         .value("local-demo-evaluator-v1"));
     }

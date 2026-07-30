@@ -13,8 +13,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 
-import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
-
 @Service
 public class LeadConversationService {
 
@@ -112,11 +110,6 @@ public class LeadConversationService {
             Conversation conversation,
             ConversationModelGateway.ModelProposal proposal
     ) {
-        if (proposal.suggestedPurpose() == COMPLETE_BOOKING) {
-            conversation.completeBooking(clock.instant());
-            return;
-        }
-
         Conversation.PreparedOutbound prepared = conversation.prepareAutomaticOutbound(
                 proposal.suggestedPurpose(),
                 proposal.draft(),
