@@ -15,8 +15,10 @@ This directory contains the Java 21 and Spring Boot conversation service.
   evaluation, identifiers, clock, Maya facts, and replies under the
   `local-demo` profile.
 - `adapter/out/codex/` supplies explicit opt-in generation through the official
-  local Codex App Server. It implements only `ConversationModelGateway`;
-  managed account state and credentials remain owned by Codex.
+  local Codex App Server. Engineering owns the safety contract; the
+  conversation designer owns the validated, purpose-keyed Markdown guidance.
+  It implements only `ConversationModelGateway`; managed account state and
+  credentials remain owned by Codex.
 - `adapter/in/http/LocalDemoController` exposes profile-bound fixture drivers.
   Generic import and conversation queries remain separate.
 
@@ -54,10 +56,15 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - unsupported-fact, opt-out-wording, and placeholder refusal before send;
 - refusal and persistence of an unsupported fact returned through the Codex
   gateway, with zero sender attempts;
+- Codex-mode boot failure for malformed conversation design;
+- selected-purpose prompt composition after the governing safety contract;
+- durable and projected `designVersion` on sent and refused Codex proposals;
+- refusal of the obsolete enrolment URL after the authoritative course fact
+  moves to the course-chat meeting URL;
 - refusal of an unsafe completion confirmation without booking completion;
 - generated conversation text never entering the factual allowlist;
 - durable completed and refused recovery after restart;
-- Flyway V1 and V2 migration from an empty database;
+- Flyway V1 through V3 migration from an empty database;
 - recovery in a fresh Spring application context.
 
 The Maven test container receives the Docker socket only to create and clean up
@@ -66,6 +73,8 @@ its isolated PostgreSQL containers. The application has no Docker API access.
 ## Deliberate limits
 
 The deterministic model and evaluator remain the default local implementations.
+They do not read the designer-owned conversation document; their message
+provenance therefore has no `designVersion`.
 The opt-in Codex adapter is accepted only for one user on their own machine and
 account. It proves one complete local generation path, not structural read
 isolation at `0.145.0`, calibrated model behavior, multi-user identity,

@@ -29,7 +29,9 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
     @Override
     public ModelProposal proposeNextTurn(Conversation conversation) {
         Conversation.OutboundPurpose purpose = purposeFor(conversation);
-        JsonNode result = generator.generate(prompt(conversation, purpose), outputSchema(purpose));
+        CodexMessageGenerator.GenerationResult generated =
+                generator.generate(prompt(conversation, purpose), outputSchema(purpose));
+        JsonNode result = generated.output();
 
         String observedPurpose = requiredText(result, "suggestedPurpose", "suggested purpose");
         if (!purpose.name().equals(observedPurpose)) {
@@ -42,7 +44,7 @@ final class CodexAppServerConversationModelGateway implements ConversationModelG
                 MAX_INTERPRETATION_LENGTH
         );
         String draft = boundedText(result, "draft", "outbound draft", MAX_DRAFT_LENGTH);
-        return new ModelProposal(purpose, interpretation, draft);
+        return new ModelProposal(purpose, interpretation, draft, generated.designVersion());
     }
 
     private ObjectNode prompt(

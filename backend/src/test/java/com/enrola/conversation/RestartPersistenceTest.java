@@ -61,7 +61,7 @@ class RestartPersistenceTest {
             assertThat(restored.messages().getLast().outboundPurpose())
                     .isEqualTo(Conversation.OutboundPurpose.COMPLETE_BOOKING);
             assertThat(restored.messages().getLast().body())
-                    .contains("https://enrol.example.invalid/diploma-community-services");
+                    .contains("https://meet.example.invalid/diploma-community-services-chat");
             assertThat(restored.evaluations()).hasSize(4);
             assertThat(restored.evaluations().getLast().score()).isEqualTo(92);
             assertThat(restored.version()).isEqualTo(5);

@@ -21,6 +21,7 @@ public class CodexAppServerConfiguration {
     @Bean(destroyMethod = "close")
     CodexAppServerClient codexAppServerClient(
             ObjectMapper json,
+            ConversationDesign conversationDesign,
             @Value("${enrola.generation.codex.command:codex}") String command,
             @Value("${enrola.generation.codex.working-directory:}") String workingDirectory,
             @Value("${enrola.generation.codex.home:}") String home,
@@ -41,9 +42,17 @@ public class CodexAppServerConfiguration {
                 CodexAppServerClient.SUPPORTED_VERSION,
                 model,
                 effort,
+                conversationDesign,
                 requestTimeout,
                 turnTimeout
         );
+    }
+
+    @Bean
+    ConversationDesign conversationDesign(
+            @Value("${enrola.generation.codex.conversation-design:}") String configuredPath
+    ) {
+        return ConversationDesign.load(configuredPath);
     }
 
     @Bean

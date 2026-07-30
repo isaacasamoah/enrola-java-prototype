@@ -14,6 +14,7 @@ public final class CodexDeviceCodeLogin {
         String command = environment("ENROLA_CODEX_COMMAND", "codex");
         String home = environment("ENROLA_CODEX_HOME", "");
         String workingDirectory = environment("ENROLA_CODEX_WORKING_DIRECTORY", "");
+        String conversationDesign = environment("ENROLA_CONVERSATION_DESIGN", "");
         Path codexHome = home.isBlank() ? null : Path.of(home);
         Path cwd = workingDirectory.isBlank()
                 ? Path.of(System.getProperty("user.dir"))
@@ -27,6 +28,7 @@ public final class CodexDeviceCodeLogin {
                 CodexAppServerClient.SUPPORTED_VERSION,
                 "",
                 "",
+                ConversationDesign.load(conversationDesign),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(90)
         )) {

@@ -85,8 +85,8 @@ public class LocalDemoConfiguration {
                     "short course chat accepted",
                     withOptOutFooter(
                             "Great, Maya — your short course chat about evening study in the Diploma of Community "
-                                    + "Services is confirmed. Enrol here: "
-                                    + "https://enrol.example.invalid/diploma-community-services"
+                                    + "Services is confirmed. Join your course chat here: "
+                                    + "https://meet.example.invalid/diploma-community-services-chat"
                     )
             );
             default -> throw new IllegalStateException("local demo has no further model proposal");
@@ -134,8 +134,8 @@ public class LocalDemoConfiguration {
                 );
                 case 4 -> evaluation(
                         92,
-                        "Maya receives a clear confirmation and one concrete enrolment step.",
-                        "The confirmation restates the evening-study plan and course, then gives one obvious enrolment "
+                        "Maya receives a clear confirmation and one concrete meeting step.",
+                        "The confirmation restates the evening-study plan and course, then gives one obvious meeting "
                                 + "link. Its clarity and next step are strong; the functional close is intentionally "
                                 + "more direct than the preceding conversational turn.",
                         95, 96, 88, 94, 97, 98
@@ -160,7 +160,7 @@ public class LocalDemoConfiguration {
             String interpretation,
             String draft
     ) {
-        return new ConversationModelGateway.ModelProposal(purpose, interpretation, draft);
+        return new ConversationModelGateway.ModelProposal(purpose, interpretation, draft, null);
     }
 
     private static ConversationEvaluator.EvaluationResult evaluation(

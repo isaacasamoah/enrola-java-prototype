@@ -68,8 +68,8 @@ provenance without implying authority over the conversation.
 - Importing the lead starts the first eligible send.
 - Every outbound is labelled as sent automatically.
 - Replies and messages remain in backend-defined order.
-- Booking completion visibly includes the sent confirmation and its enrolment
-  link; the terminal state never replaces that outbound with silent status
+- Booking completion visibly includes the sent confirmation and its course-chat
+  meeting link; the terminal state never replaces that outbound with silent status
   copy.
 - The quality panel identifies an independent source.
 - Quality failure leaves sent messages and conversation progress intact.

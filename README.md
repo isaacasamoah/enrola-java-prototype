@@ -90,6 +90,34 @@ rejection and Isaac's explicit demo-scope override are both preserved in the
 [managed ChatGPT decision record](docs/spec/codex-signin.md). That caveat must
 be lifted before this becomes a multi-user, deployed, or production claim.
 
+### Conversation design ownership
+
+Codex-mode instructions have two owners. Engineering keeps the safety contract
+in Java: application JSON remains quoted untrusted data, the selected purpose
+stays pinned, factual grounding and completion requirements stay bounded, and
+the exact opt-out ending, 480-character limit, and one-question maximum still
+govern. The conversation designer owns the style guidance in
+[`backend/src/main/resources/conversation-design/default.md`](backend/src/main/resources/conversation-design/default.md).
+That document supplies an optional shared `## Voice` section plus required
+`## CONTINUE_CONVERSATION`, `## OFFER_BOOKING`, and `## COMPLETE_BOOKING`
+sections. Only the selected purpose is composed after the safety contract.
+
+The design document is trusted prose, not customer input. It changes only
+through a reviewed repository change; there is no runtime upload path. A local
+designer may point `ENROLA_CONVERSATION_DESIGN` at an absolute Markdown file
+for iteration, but Codex-mode boot fails with a named error if the document is
+missing a required section, repeats or invents a section, or leaves one empty.
+The first line may be `version: <slug>`; otherwise Enrola records a SHA-256
+content version. Every Codex proposal persists and projects that
+`designVersion`, including a proposal Java refuses before send.
+
+The deterministic local generator never reads this document and projects
+`designVersion: null`. Its fixture wording therefore does not change when a
+designer edits the file. The one current fixture change is separate and
+intentional: the accepted course chat now carries the authoritative
+`https://meet.example.invalid/diploma-community-services-chat` meeting link
+instead of an enrolment link.
+
 With Java 21, Maven, and `codex-cli 0.145.0` available on the host, use a fresh
 empty working directory and start the documented managed login from `backend/`:
 
@@ -255,15 +283,16 @@ This repository proves that the intended authority boundaries can be expressed
 cleanly in a small Java application and experienced through the real React →
 Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
 every supported stage, pre-send refusal and generated-text self-whitelisting,
-automatic sends, refused completion confirmation, ordered persistence, V1 and
-V2 migration from an empty database, evaluator-failure isolation,
+automatic sends, refused completion confirmation, ordered persistence, V1
+through V3 migration from an empty database, evaluator-failure isolation,
 deterministic evaluation beyond the hand-written turns, and completed and
 refused-conversation restart recovery.
 
 The opt-in Codex mode also proves one complete four-outbound generation journey
-through managed ChatGPT sign-in and the process-dead unavailable state. The
-deterministic generator remains the default, the evaluator remains separate,
-and Codex proposals use the same durable refusal machinery as local proposals.
+through managed ChatGPT sign-in, versioned conversation design, and the
+process-dead unavailable state. The deterministic generator remains the
+default, the evaluator remains separate, and Codex proposals use the same
+durable refusal machinery as local proposals.
 
 It does **not** prove:
 

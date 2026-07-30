@@ -5,5 +5,16 @@ import tools.jackson.databind.node.ObjectNode;
 
 interface CodexMessageGenerator {
 
-    JsonNode generate(ObjectNode input, ObjectNode outputSchema);
+    GenerationResult generate(ObjectNode input, ObjectNode outputSchema);
+
+    record GenerationResult(JsonNode output, String designVersion) {
+        public GenerationResult {
+            if (output == null) {
+                throw new IllegalArgumentException("generated output is required");
+            }
+            if (designVersion == null || designVersion.isBlank()) {
+                throw new IllegalArgumentException("conversation design version is required");
+            }
+        }
+    }
 }

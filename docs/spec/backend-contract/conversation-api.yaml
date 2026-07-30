@@ -238,7 +238,7 @@ components:
     Message:
       type: object
       additionalProperties: false
-      required: [id, direction, body, deliveryStatus, outboundPurpose, refusalReasons, occurredAt]
+      required: [id, direction, body, deliveryStatus, outboundPurpose, designVersion, refusalReasons, occurredAt]
       properties:
         id:
           type: string
@@ -261,6 +261,11 @@ components:
               enum: [CONTINUE_CONVERSATION, OFFER_BOOKING, COMPLETE_BOOKING]
             - type: "null"
           description: Present for every proposed outbound, whether sent or refused
+        designVersion:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: Conversation-design version for Codex proposals; null for deterministic local messages and inbound messages
         refusalReasons:
           type: array
           description: Empty unless Java refused this proposed outbound before send

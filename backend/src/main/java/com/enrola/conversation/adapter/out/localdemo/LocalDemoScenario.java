@@ -63,9 +63,9 @@ public final class LocalDemoScenario {
                                 "two nights a week"
                         ),
                         new CourseRecord.ConstrainedFact(
-                                "enrolment-url",
+                                "course-chat-meeting-url",
                                 URL,
-                                "https://enrol.example.invalid/diploma-community-services"
+                                "https://meet.example.invalid/diploma-community-services-chat"
                         )
                 )
         );

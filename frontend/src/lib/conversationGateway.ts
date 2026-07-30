@@ -51,6 +51,7 @@ export type ConversationView = {
       | "OFFER_BOOKING"
       | "COMPLETE_BOOKING"
       | null;
+    designVersion: string | null;
     refusalReasons: Array<{
       code:
         | "UNSUPPORTED_CONSTRAINED_FACT"

@@ -59,6 +59,7 @@ class ConversationTransitionTest {
         assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 "Not legal",
+                null,
                 NOW
         )).isInstanceOf(IllegalStateException.class);
     }
@@ -72,6 +73,7 @@ class ConversationTransitionTest {
         assertThatThrownBy(() -> conversation.prepareAutomaticOutbound(
                 COMPLETE_BOOKING,
                 "Confirmation",
+                null,
                 NOW
         ))
                 .isInstanceOf(IllegalStateException.class)
@@ -105,6 +107,7 @@ class ConversationTransitionTest {
         Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 COMPLETE_BOOKING,
                 safe("Your course chat is confirmed"),
+                null,
                 NOW
         );
         assertThat(preparation).isInstanceOf(Conversation.PreparedOutbound.class);
@@ -158,6 +161,7 @@ class ConversationTransitionTest {
         Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 COMPLETE_BOOKING,
                 safe("Your course chat is confirmed for $499."),
+                null,
                 NOW
         );
 
@@ -186,6 +190,7 @@ class ConversationTransitionTest {
         Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("The pathway is 18 months, with classes two nights a week."),
+                null,
                 NOW
         );
 
@@ -200,6 +205,7 @@ class ConversationTransitionTest {
         Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("The course costs $499."),
+                null,
                 NOW
         );
 
@@ -227,6 +233,7 @@ class ConversationTransitionTest {
                 Message.SendMode.AUTOMATIC,
                 "legacy-receipt",
                 CONTINUE_CONVERSATION,
+                null,
                 List.of(),
                 NOW
         );
@@ -249,6 +256,7 @@ class ConversationTransitionTest {
         conversation.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("As mentioned, the course costs $499."),
+                null,
                 NOW
         );
 
@@ -262,10 +270,11 @@ class ConversationTransitionTest {
         Conversation missing = imported();
         Conversation changed = imported("conversation-changed");
 
-        missing.prepareAutomaticOutbound(CONTINUE_CONVERSATION, "Hello Maya.", NOW);
+        missing.prepareAutomaticOutbound(CONTINUE_CONVERSATION, "Hello Maya.", null, NOW);
         changed.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 "Hello Maya. Text STOP to unsubscribe.",
+                null,
                 NOW
         );
 
@@ -285,6 +294,7 @@ class ConversationTransitionTest {
             conversation.prepareAutomaticOutbound(
                     CONTINUE_CONVERSATION,
                     safe("Hello " + residue + "."),
+                    null,
                     NOW
             );
 
@@ -309,11 +319,13 @@ class ConversationTransitionTest {
         unsupported.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("Applicants need Year 12 to enrol."),
+                null,
                 NOW
         );
         Conversation.OutboundPreparation accepted = supported.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("Applicants need Year 12 to enrol."),
+                null,
                 NOW
         );
 
@@ -338,11 +350,13 @@ class ConversationTransitionTest {
         unsupported.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("You receive a 25% discount."),
+                null,
                 NOW
         );
         Conversation.OutboundPreparation accepted = supported.prepareAutomaticOutbound(
                 CONTINUE_CONVERSATION,
                 safe("You receive a 25% discount."),
+                null,
                 NOW
         );
 
@@ -369,6 +383,7 @@ class ConversationTransitionTest {
             conversation.prepareAutomaticOutbound(
                     CONTINUE_CONVERSATION,
                     safe(claim),
+                    null,
                     NOW
             );
 
@@ -429,6 +444,7 @@ class ConversationTransitionTest {
         Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 purpose,
                 body,
+                null,
                 NOW
         );
         assertThat(preparation).isInstanceOf(Conversation.PreparedOutbound.class);

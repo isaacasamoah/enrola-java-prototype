@@ -114,6 +114,7 @@ public class LeadConversationService {
         Conversation.OutboundPreparation preparation = conversation.prepareAutomaticOutbound(
                 proposal.suggestedPurpose(),
                 proposal.draft(),
+                proposal.designVersion(),
                 clock.instant()
         );
         if (preparation instanceof Conversation.RefusedOutbound) {

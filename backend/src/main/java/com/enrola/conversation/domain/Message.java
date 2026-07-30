@@ -12,6 +12,7 @@ public record Message(
         SendMode sendMode,
         String providerReceipt,
         Conversation.OutboundPurpose outboundPurpose,
+        String designVersion,
         List<PreSendRuleFailure> refusalReasons,
         Instant occurredAt
 ) {
@@ -20,6 +21,7 @@ public record Message(
         Objects.requireNonNull(direction, "message direction is required");
         body = requireText(body, "message body");
         Objects.requireNonNull(deliveryStatus, "delivery status is required");
+        designVersion = optionalText(designVersion, "conversation design version");
         refusalReasons = List.copyOf(Objects.requireNonNull(refusalReasons, "refusal reasons are required"));
         Objects.requireNonNull(occurredAt, "message time is required");
         if (direction == Direction.OUTBOUND) {
@@ -40,6 +42,7 @@ public record Message(
                 || sendMode != null
                 || providerReceipt != null
                 || outboundPurpose != null
+                || designVersion != null
                 || !refusalReasons.isEmpty()) {
             throw new IllegalArgumentException("inbound messages must be received without send metadata");
         }
@@ -51,6 +54,13 @@ public record Message(
             throw new IllegalArgumentException(label + " is required");
         }
         return value;
+    }
+
+    private static String optionalText(String value, String label) {
+        if (value == null) {
+            return null;
+        }
+        return requireText(value, label);
     }
 
     public enum Direction {

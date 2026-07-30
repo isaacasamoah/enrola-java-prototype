@@ -136,13 +136,29 @@ The model adapter proposes only:
 - one bounded interpretation; and
 - one bounded draft.
 
-The constant developer contract defines what each Java-selected purpose means.
-In particular, `COMPLETE_BOOKING` must confirm the already accepted course chat,
-include every supplied constrained URL fact, and must not ask for more
-scheduling details or describe the booking as pending. A live Test run exposed
-this as necessary: the purpose enum alone produced a legal completion without
-the visible enrolment link. The aggregate remains the final authority; stronger
-model instructions do not bypass or replace its hard rules.
+The developer instructions now preserve two explicit owners. Engineering's
+Java safety contract defines the untrusted-data boundary, each Java-selected
+purpose's structural minimum, factual grounding, exact ending, length, and
+question-count limits. In particular, `COMPLETE_BOOKING` must confirm the
+already accepted course chat, provide every supplied constrained URL fact as
+the meeting link to join, and must not ask for more scheduling details or
+describe the booking as pending. A live Test run exposed this as necessary: the
+purpose enum alone produced a legal completion without the visible meeting
+link.
+
+After that governing contract, Enrola composes the optional shared `## Voice`
+section and only the selected purpose section from the designer-owned
+`conversation-design/default.md`. The document is trusted repository prose,
+never a runtime upload. `ENROLA_CONVERSATION_DESIGN` permits a local file
+override for design iteration, but malformed, missing, empty, duplicate, or
+unknown sections fail Codex-mode context startup. The first-line version slug,
+or a SHA-256 content fallback, is stored and projected as `designVersion` for
+every Codex proposal. The deterministic generator does not read the document
+and has no design version.
+
+The aggregate remains the final authority. Conversation design does not bypass
+or replace its hard rules, and a conflict is resolved in favor of the Java
+safety contract.
 
 The current `CourseRecord`, state, prior message text, and exact required
 opt-out ending are supplied as application-owned JSON. Internal identifiers,
@@ -195,6 +211,7 @@ unavailable:
 - wrong CLI version;
 - unavailable configured model or effort;
 - timeout or dead child process;
+- malformed or unreadable conversation design at startup;
 - protocol, JSON, or schema failure;
 - model rerouting; or
 - an unexpected tool item.

@@ -23,6 +23,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,6 +38,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(CodexPreSendRefusalInteractionTest.ProbeConfiguration.class)
 class CodexPreSendRefusalInteractionTest {
 
+    private static final String DESIGN_VERSION = "test-design-v1";
+
     @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:15-alpine");
@@ -50,6 +53,7 @@ class CodexPreSendRefusalInteractionTest {
     @BeforeEach
     void resetSendProbe() {
         ProbeConfiguration.SEND_ATTEMPTS.set(0);
+        ProbeConfiguration.MODE.set(ProbeConfiguration.DraftMode.UNSUPPORTED_PRICE);
     }
 
     @Test
@@ -88,14 +92,63 @@ class CodexPreSendRefusalInteractionTest {
         http.perform(get("/api/v1/conversations/{conversationId}", conversationId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages[0].deliveryStatus").value("REFUSED"))
+                .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION))
                 .andExpect(jsonPath("$.messages[0].refusalReasons[0].code")
                         .value("UNSUPPORTED_CONSTRAINED_FACT"));
+        assertThat(ProbeConfiguration.SEND_ATTEMPTS.get()).isZero();
+    }
+
+    @Test
+    void safeCodexProposalPersistsAndProjectsItsDesignVersion() throws Exception {
+        ProbeConfiguration.MODE.set(ProbeConfiguration.DraftMode.SAFE);
+
+        String response = http.perform(post("/api/v1/local-demo/scenarios/maya/import"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.messages[0].deliveryStatus").value("SENT"))
+                .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(ProbeConfiguration.SEND_ATTEMPTS.get()).isOne();
+        String conversationId = new ObjectMapper()
+                .readTree(response)
+                .get("conversationId")
+                .asText();
+        http.perform(get("/api/v1/conversations/{conversationId}", conversationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION));
+    }
+
+    @Test
+    void obsoleteEnrolmentUrlIsRefusedAfterTheCourseRecordMovesToAMeetingLink() throws Exception {
+        ProbeConfiguration.MODE.set(ProbeConfiguration.DraftMode.OBSOLETE_ENROLMENT_URL);
+
+        http.perform(post("/api/v1/local-demo/scenarios/maya/import"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("READY_TO_SEND"))
+                .andExpect(jsonPath("$.messages[0].deliveryStatus").value("REFUSED"))
+                .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION))
+                .andExpect(jsonPath("$.messages[0].refusalReasons[0].code")
+                        .value("UNSUPPORTED_CONSTRAINED_FACT"))
+                .andExpect(jsonPath("$.messages[0].refusalReasons[0].detail")
+                        .value("Unsupported URL claim: "
+                                + "https://enrol.example.invalid/diploma-community-services"));
+
         assertThat(ProbeConfiguration.SEND_ATTEMPTS.get()).isZero();
     }
 
     @TestConfiguration(proxyBeanMethods = false)
     static class ProbeConfiguration {
         private static final AtomicInteger SEND_ATTEMPTS = new AtomicInteger();
+        private static final AtomicReference<DraftMode> MODE =
+                new AtomicReference<>(DraftMode.UNSUPPORTED_PRICE);
+
+        enum DraftMode {
+            UNSUPPORTED_PRICE,
+            SAFE,
+            OBSOLETE_ENROLMENT_URL
+        }
 
         @Bean
         @Primary
@@ -111,12 +164,17 @@ class CodexPreSendRefusalInteractionTest {
                                 .asText()
                 );
                 result.put("interpretedReply", "The lead was imported.");
-                result.put(
-                        "draft",
-                        "Hi Maya — this course costs $499. "
-                                + Conversation.REQUIRED_OPT_OUT_PHRASE
-                );
-                return result;
+                String draft = switch (MODE.get()) {
+                    case UNSUPPORTED_PRICE -> "Hi Maya — this course costs $499. "
+                            + Conversation.REQUIRED_OPT_OUT_PHRASE;
+                    case SAFE -> "Hi Maya, what would make a career change feel worthwhile? "
+                            + Conversation.REQUIRED_OPT_OUT_PHRASE;
+                    case OBSOLETE_ENROLMENT_URL -> "Old link: "
+                            + "https://enrol.example.invalid/diploma-community-services "
+                            + Conversation.REQUIRED_OPT_OUT_PHRASE;
+                };
+                result.put("draft", draft);
+                return new CodexMessageGenerator.GenerationResult(result, DESIGN_VERSION);
             };
         }
 

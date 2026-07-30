@@ -26,6 +26,7 @@
       "deliveryStatus": "SENT",
       "sendMode": "AUTOMATIC",
       "outboundPurpose": "CONTINUE_CONVERSATION",
+      "designVersion": null,
       "refusalReasons": [],
       "occurredAt": "2026-07-29T02:30:00Z"
     }

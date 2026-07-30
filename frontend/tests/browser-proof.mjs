@@ -38,8 +38,8 @@ async function runJourney(viewport) {
   );
   await assert(text.includes("INDEPENDENT QUALITY READ") && text.includes("92"), `${viewport.width}px shows independent final quality`);
   await assert(text.includes("your short course chat about evening study in the Diploma of Community Services is confirmed"), `${viewport.width}px shows the completion confirmation`);
-  await assert(text.includes("https://enrol.example.invalid/diploma-community-services"), `${viewport.width}px shows the enrolment link`);
-  await assert(text.includes("Maya’s course chat is confirmed, with a clear enrolment link in the final message."), `${viewport.width}px reaches the next step`);
+  await assert(text.includes("https://meet.example.invalid/diploma-community-services-chat"), `${viewport.width}px shows the meeting link`);
+  await assert(text.includes("Maya’s course chat is confirmed, with a clear meeting link in the final message."), `${viewport.width}px reaches the next step`);
   await assert(new URL(page.url()).searchParams.has("conversation"), `${viewport.width}px retains the durable conversation locator`);
   await assert(metrics.scrollWidth === metrics.clientWidth, `${viewport.width}px has no horizontal page overflow`);
   await assert(errors.length === 0, `${viewport.width}px has no browser errors: ${errors.join(" | ")}`);

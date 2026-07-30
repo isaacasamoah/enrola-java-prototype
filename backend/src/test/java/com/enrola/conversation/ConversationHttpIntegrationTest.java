@@ -74,8 +74,8 @@ class ConversationHttpIntegrationTest {
                 .andExpect(jsonPath("$.messages[6].outboundPurpose").value("COMPLETE_BOOKING"))
                 .andExpect(jsonPath("$.messages[6].body").value(
                         "Great, Maya — your short course chat about evening study in the Diploma of Community "
-                                + "Services is confirmed. Enrol here: "
-                                + "https://enrol.example.invalid/diploma-community-services\n"
+                                + "Services is confirmed. Join your course chat here: "
+                                + "https://meet.example.invalid/diploma-community-services-chat\n"
                                 + "Reply STOP to opt out."
                 ))
                 .andExpect(jsonPath("$.evaluations.length()").value(4))

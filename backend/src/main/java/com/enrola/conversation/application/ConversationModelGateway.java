@@ -9,7 +9,8 @@ public interface ConversationModelGateway {
     record ModelProposal(
             Conversation.OutboundPurpose suggestedPurpose,
             String interpretedReply,
-            String draft
+            String draft,
+            String designVersion
     ) {
     }
 }

@@ -91,9 +91,10 @@ outbound, so a missing fixture is not mistaken for evaluator failure.
 - Local-demo adapters provide deterministic lead and course records, replies,
   message proposals, evaluator results, identifiers, and delivery.
 - The Codex adapter supplies only message proposals. It owns one local
-  App Server child while Codex owns managed ChatGPT account state and
-  credentials. No domain, workflow, persistence, evaluator, or HTTP type
-  depends on Codex.
+  App Server child and composes an engineering safety contract with the
+  selected purpose section from the designer-owned conversation document.
+  Codex owns managed ChatGPT account state and credentials. No domain,
+  workflow, evaluator, or HTTP type depends on the App Server protocol.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable.
 
@@ -112,6 +113,9 @@ Flyway migration V2 adds outbound purpose, constrained course facts, and typed
 pre-send failure storage as one schema transition. It refuses to migrate a
 legacy `BOOKING_COMPLETE` row produced by the old silent transition because no
 migration can honestly manufacture the missing provider receipt.
+Flyway migration V3 adds nullable `design_version` message provenance. Codex
+proposals populate it before Java decides whether to send or refuse them;
+deterministic and inbound messages leave it null.
 
 ## Generation selection
 
@@ -119,6 +123,29 @@ migration can honestly manufacture the missing provider receipt.
 `ENROLA_GENERATION_PROVIDER=codex` explicitly selects the App Server adapter. When the
 opt-in adapter is unavailable, the existing dependency error reaches HTTP and
 the transaction rolls back; there is no silent deterministic fallback.
+
+The Codex prompt is composed in this order:
+
+1. unchanged engineering `baseInstructions`: bounded generator, no tools, one
+   schema object;
+2. the Java-owned engineering safety contract, including purpose semantics,
+   factual boundaries, exact ending, length, and question count;
+3. the shared `## Voice` guidance and only the Java-selected purpose section
+   from `conversation-design/default.md`; and
+4. the unchanged application-owned JSON data turn.
+
+The safety contract explicitly governs any conflict. The design file is trusted
+repository prose: a conversation designer owns its content, while reviewed
+merge remains the trust gate. `ENROLA_CONVERSATION_DESIGN` may name a local
+override for iteration. The Codex configuration reads and validates the complete
+document during context startup, failing rather than silently omitting missing,
+empty, duplicate, or unknown sections. The first-line version slug or SHA-256
+fallback is persisted with every Codex proposal and exposed as
+`messages[].designVersion`.
+
+The deterministic adapter does not load or interpret conversation design. Its
+current meeting-link fixture follows the same Java-owned `CourseRecord`, but
+designer edits cannot change deterministic output.
 
 The exact design and real proof are recorded in
 [`docs/spec/codex-signin.md`](spec/codex-signin.md).

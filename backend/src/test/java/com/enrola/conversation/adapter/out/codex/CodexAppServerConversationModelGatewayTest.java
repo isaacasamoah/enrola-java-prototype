@@ -31,7 +31,7 @@ class CodexAppServerConversationModelGatewayTest {
             result.put("suggestedPurpose", "CONTINUE_CONVERSATION");
             result.put("interpretedReply", "The lead was imported with an evening-study preference.");
             result.put("draft", "Hi Maya, would evening study make a career change easier to fit around work?");
-            return result;
+            return generated(result);
         };
         ConversationModelGateway gateway =
                 new CodexAppServerConversationModelGateway(json, generator);
@@ -41,6 +41,7 @@ class CodexAppServerConversationModelGatewayTest {
         assertThat(proposal.suggestedPurpose())
                 .isEqualTo(Conversation.OutboundPurpose.CONTINUE_CONVERSATION);
         assertThat(proposal.draft()).contains("Hi Maya");
+        assertThat(proposal.designVersion()).isEqualTo("test-design-v1");
         assertThat(observedPrompt.get().path("lead").propertyNames())
                 .containsExactly("name", "course", "situation", "studyPreference");
         assertThat(observedPrompt.get().path("lead").path("course").path("name").asText())
@@ -69,7 +70,7 @@ class CodexAppServerConversationModelGatewayTest {
             result.put("suggestedPurpose", "OFFER_BOOKING");
             result.put("interpretedReply", "Lead imported.");
             result.put("draft", "Would you like to book?");
-            return result;
+            return generated(result);
         };
         ConversationModelGateway gateway =
                 new CodexAppServerConversationModelGateway(json, generator);
@@ -92,7 +93,7 @@ class CodexAppServerConversationModelGatewayTest {
                     "Great, Maya — your course chat is confirmed. "
                             + Conversation.REQUIRED_OPT_OUT_PHRASE
             );
-            return result;
+            return generated(result);
         };
         Conversation conversation = imported();
         recordSent(conversation, Conversation.OutboundPurpose.CONTINUE_CONVERSATION, 1);
@@ -138,6 +139,10 @@ class CodexAppServerConversationModelGatewayTest {
         );
     }
 
+    private static CodexMessageGenerator.GenerationResult generated(ObjectNode result) {
+        return new CodexMessageGenerator.GenerationResult(result, "test-design-v1");
+    }
+
     private static void recordSent(
             Conversation conversation,
             Conversation.OutboundPurpose purpose,
@@ -147,6 +152,7 @@ class CodexAppServerConversationModelGatewayTest {
                 conversation.prepareAutomaticOutbound(
                         purpose,
                         "A grounded message. " + Conversation.REQUIRED_OPT_OUT_PHRASE,
+                        null,
                         NOW.plusSeconds(second)
                 );
         conversation.recordAutomaticSend(

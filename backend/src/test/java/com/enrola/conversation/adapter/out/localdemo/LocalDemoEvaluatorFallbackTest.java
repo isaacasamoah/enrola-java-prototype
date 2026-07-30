@@ -46,7 +46,8 @@ class LocalDemoEvaluatorFallbackTest {
                         CONTINUE_CONVERSATION,
                         "legal unscripted continuation",
                         "Unscripted outbound " + proposalNumber.incrementAndGet()
-                                + " " + REQUIRED_OPT_OUT_PHRASE
+                                + " " + REQUIRED_OPT_OUT_PHRASE,
+                        null
                 );
         AtomicInteger identifier = new AtomicInteger();
         LeadConversationService service = new LeadConversationService(

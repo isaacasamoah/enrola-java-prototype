@@ -117,6 +117,7 @@ public final class Conversation {
     public OutboundPreparation prepareAutomaticOutbound(
             OutboundPurpose purpose,
             String body,
+            String designVersion,
             Instant now
     ) {
         requireActiveAndReady();
@@ -133,6 +134,7 @@ public final class Conversation {
                     null,
                     null,
                     purpose,
+                    designVersion,
                     failures,
                     preparedAt
             );
@@ -145,6 +147,7 @@ public final class Conversation {
                 id + "-message-" + (messages.size() + 1),
                 requiredBody,
                 purpose,
+                designVersion,
                 preparedAt
         );
     }
@@ -165,6 +168,7 @@ public final class Conversation {
                 AUTOMATIC,
                 requireText(providerReceipt, "provider receipt"),
                 prepared.purpose(),
+                prepared.designVersion(),
                 List.of(),
                 Objects.requireNonNull(sentAt)
         );
@@ -193,6 +197,7 @@ public final class Conversation {
                 INBOUND,
                 requireText(body, "inbound body"),
                 RECEIVED,
+                null,
                 null,
                 null,
                 null,
@@ -413,6 +418,7 @@ public final class Conversation {
         private final String messageId;
         private final String body;
         private final OutboundPurpose purpose;
+        private final String designVersion;
         private final Instant preparedAt;
 
         private PreparedOutbound(
@@ -420,12 +426,14 @@ public final class Conversation {
                 String messageId,
                 String body,
                 OutboundPurpose purpose,
+                String designVersion,
                 Instant preparedAt
         ) {
             this.conversationId = conversationId;
             this.messageId = messageId;
             this.body = body;
             this.purpose = purpose;
+            this.designVersion = designVersion;
             this.preparedAt = preparedAt;
         }
 
@@ -443,6 +451,10 @@ public final class Conversation {
 
         public OutboundPurpose purpose() {
             return purpose;
+        }
+
+        public String designVersion() {
+            return designVersion;
         }
 
         public Instant preparedAt() {

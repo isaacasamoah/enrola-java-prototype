@@ -71,8 +71,8 @@ try {
     "rendered completion does not clearly confirm the course chat"
   );
   requireCondition(
-    renderedCompletion?.includes("https://enrol.example.invalid/diploma-community-services"),
-    "rendered completion does not contain the supplied enrolment URL"
+    renderedCompletion?.includes("https://meet.example.invalid/diploma-community-services-chat"),
+    "rendered completion does not contain the supplied meeting URL"
   );
   requireCondition(
     outbound.every((message) => message.deliveryStatus === "SENT"),
@@ -93,8 +93,16 @@ try {
     "outbound purposes do not match the complete journey"
   );
   requireCondition(
-    outbound.at(-1).body.includes("https://enrol.example.invalid/diploma-community-services"),
-    "completion proposal does not contain the supplied enrolment URL"
+    outbound.at(-1).body.includes("https://meet.example.invalid/diploma-community-services-chat"),
+    "completion proposal does not contain the supplied meeting URL"
+  );
+  requireCondition(
+    outbound.every((message) => typeof message.designVersion === "string" && message.designVersion.length > 0),
+    "at least one Codex proposal is missing designVersion provenance"
+  );
+  requireCondition(
+    new Set(outbound.map((message) => message.designVersion)).size === 1,
+    "one journey contains mixed conversation-design versions"
   );
   requireCondition(metrics.scrollWidth === metrics.clientWidth, "page has horizontal overflow");
   requireCondition(errors.length === 0, `browser errors: ${errors.join(" | ")}`);
@@ -114,8 +122,14 @@ try {
     status: projection.status,
     bookingStatus: projection.bookingIntent.status,
     outboundPurposes: outbound.map((message) => message.outboundPurpose),
+    designVersions: outbound.map((message) => message.designVersion),
+    transcript: projection.messages.map((message) => ({
+      direction: message.direction,
+      purpose: message.outboundPurpose,
+      body: message.body
+    })),
     exactOptOutEndings: outbound.length,
-    finalEnrolmentUrl: true
+    finalMeetingUrl: true
   }));
 } finally {
   await browser.close();

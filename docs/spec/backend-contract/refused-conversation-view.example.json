@@ -26,6 +26,7 @@
       "deliveryStatus": "REFUSED",
       "sendMode": null,
       "outboundPurpose": "CONTINUE_CONVERSATION",
+      "designVersion": null,
       "refusalReasons": [
         {
           "code": "UNSUPPORTED_CONSTRAINED_FACT",

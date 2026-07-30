@@ -24,7 +24,7 @@ enough real persistence to make refresh and restart behavior honest.
 4. Java checks consent, STOP, terminal state, and send eligibility before
    producing another outbound.
 5. A separate evaluator appends a quality snapshot after a sent turn.
-6. Acceptance of a course chat produces a confirmation with one enrolment link.
+6. Acceptance of a course chat produces a confirmation with one meeting link.
 7. Only the provider-receipted confirmation send completes the bounded booking
    intent.
 
@@ -82,7 +82,8 @@ The repository stores:
 - lead facts and consent;
 - conversation status, version, and booking intent;
 - ordered inbound and outbound messages;
-- delivery status, send mode, and outbound purpose;
+- delivery status, send mode, outbound purpose, and nullable conversation-design
+  version provenance;
 - immutable evaluation snapshots with source and evaluator version.
 
 It deliberately does not persist framework objects, provider-specific protocol

@@ -144,6 +144,7 @@ public class ConversationController {
             String deliveryStatus,
             String sendMode,
             String outboundPurpose,
+            String designVersion,
             List<PreSendRuleFailureView> refusalReasons,
             Instant occurredAt
     ) {
@@ -155,6 +156,7 @@ public class ConversationController {
                     message.deliveryStatus().name(),
                     message.sendMode() == null ? null : message.sendMode().name(),
                     message.outboundPurpose() == null ? null : message.outboundPurpose().name(),
+                    message.designVersion(),
                     message.refusalReasons().stream()
                             .map(failure -> new PreSendRuleFailureView(
                                     failure.code().name(),

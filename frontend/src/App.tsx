@@ -85,7 +85,7 @@ export default function App() {
       acceptView(view);
       setLiveMessage(
         view.status === "BOOKING_COMPLETE"
-          ? "Maya received the booking confirmation and enrolment link. The durable conversation is complete."
+          ? "Maya received the booking confirmation and meeting link. The durable conversation is complete."
           : "Maya replied and Java sent the next eligible outbound automatically."
       );
     } catch (cause) {
@@ -107,7 +107,7 @@ export default function App() {
     : optedOut
       ? "Maya opted out. No further message can send."
       : finished
-        ? "Maya’s course chat is confirmed, with a clear enrolment link in the final message."
+        ? "Maya’s course chat is confirmed, with a clear meeting link in the final message."
         : latestProposalRefused
           ? "Java refused the proposal before send. The conversation is still eligible, but generation must be corrected before processing again."
         : "Maya’s next fixture reply enters at the provider boundary; Java decides what follows.";
