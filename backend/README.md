@@ -67,11 +67,14 @@ its isolated PostgreSQL containers. The application has no Docker API access.
 
 The deterministic model and evaluator remain the default local implementations.
 The opt-in Codex adapter is accepted only for one user on their own machine and
-account. It proves one real local generation path, not structural read isolation
-at `0.145.0`, calibrated model behavior, multi-user identity, production
-supervision, deployment, or scale. The repository contains no Enrola-owned
+account. It proves one complete local generation path, not structural read
+isolation at `0.145.0`, calibrated model behavior, multi-user identity,
+production supervision, deployment, or scale. The repository contains no Enrola-owned
 credential or API-key path. Real SMS/CRM providers and production policy are
-not implemented.
+not implemented. `ENROLA_CODEX_WORKING_DIRECTORY` should name a fresh empty
+purpose-owned directory for both the managed-login helper and the running
+backend; this narrows the demo boundary but does not prove structural read
+isolation.
 
 See [`docs/spec/codex-signin.md`](../docs/spec/codex-signin.md) for the original
 rejection, explicit demo override, fail-closed contract, and accepted residual

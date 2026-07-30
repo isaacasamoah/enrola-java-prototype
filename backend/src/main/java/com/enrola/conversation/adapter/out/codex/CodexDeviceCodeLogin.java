@@ -13,12 +13,16 @@ public final class CodexDeviceCodeLogin {
     public static void main(String[] args) {
         String command = environment("ENROLA_CODEX_COMMAND", "codex");
         String home = environment("ENROLA_CODEX_HOME", "");
+        String workingDirectory = environment("ENROLA_CODEX_WORKING_DIRECTORY", "");
         Path codexHome = home.isBlank() ? null : Path.of(home);
+        Path cwd = workingDirectory.isBlank()
+                ? Path.of(System.getProperty("user.dir"))
+                : Path.of(workingDirectory);
 
         try (CodexAppServerClient client = new CodexAppServerClient(
                 new ObjectMapper(),
                 command,
-                Path.of(System.getProperty("user.dir")),
+                cwd,
                 codexHome,
                 CodexAppServerClient.SUPPORTED_VERSION,
                 "",

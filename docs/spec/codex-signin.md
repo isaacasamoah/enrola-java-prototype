@@ -136,6 +136,14 @@ The model adapter proposes only:
 - one bounded interpretation; and
 - one bounded draft.
 
+The constant developer contract defines what each Java-selected purpose means.
+In particular, `COMPLETE_BOOKING` must confirm the already accepted course chat,
+include every supplied constrained URL fact, and must not ask for more
+scheduling details or describe the booking as pending. A live Test run exposed
+this as necessary: the purpose enum alone produced a legal completion without
+the visible enrolment link. The aggregate remains the final authority; stronger
+model instructions do not bypass or replace its hard rules.
+
 The current `CourseRecord`, state, prior message text, and exact required
 opt-out ending are supplied as application-owned JSON. Internal identifiers,
 provider receipts, evaluations, account information, and credentials are not.

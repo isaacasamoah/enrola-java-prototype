@@ -67,20 +67,32 @@ rejection and Isaac's explicit demo-scope override are both preserved in the
 [managed ChatGPT decision record](docs/spec/codex-signin.md). That caveat must
 be lifted before this becomes a multi-user, deployed, or production claim.
 
-With Java 21, Maven, and `codex-cli 0.145.0` available on the host, start the
-documented managed login from `backend/`:
+With Java 21, Maven, and `codex-cli 0.145.0` available on the host, use a fresh
+empty working directory and start the documented managed login from `backend/`:
 
 ```sh
+export ENROLA_CODEX_WORKING_DIRECTORY="$(mktemp -d)"
 mvn --batch-mode \
   org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
   -Dexec.mainClass=com.enrola.conversation.adapter.out.codex.CodexDeviceCodeLogin
 ```
 
-Then start Spring with `ENROLA_GENERATION_PROVIDER=codex`. The same React
-journey now uses real proposals, while every draft still passes through the
-aggregate's ordinary pre-send hard rules. Codex unavailability returns the
-existing generic dependency error; it never silently selects the local
-generator.
+After approving the displayed device code, start Spring on the host so it can
+own that local App Server process:
+
+```sh
+ENROLA_GENERATION_PROVIDER=codex \
+  mvn --batch-mode spring-boot:run \
+  -Dspring-boot.run.profiles=local-demo
+```
+
+The quickstart PostgreSQL command below exposes only `127.0.0.1:55432`, which
+matches the host backend default. The same React journey now uses real
+proposals, while every draft still passes through the aggregate's ordinary
+pre-send hard rules. Codex unavailability returns the existing generic
+dependency error; it never silently selects the local generator. Stop Spring
+before removing the empty directory with
+`rmdir "$ENROLA_CODEX_WORKING_DIRECTORY"`.
 
 ## Five-minute quickstart
 
@@ -102,6 +114,7 @@ In terminal 1, start PostgreSQL and wait until it reports that it is ready:
 docker run --rm \
   --name enrola-postgres \
   --network enrola-demo \
+  -p 127.0.0.1:55432:5432 \
   -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_USER=enrola \
   -e POSTGRES_DB=enrola \
@@ -192,6 +205,27 @@ npx playwright install chromium
 npm run test:browser
 ```
 
+With the host backend explicitly running in Codex mode, one subscription-backed
+journey can verify the same visible product boundary without assuming
+deterministic wording:
+
+```sh
+cd frontend
+npm run test:browser:codex
+```
+
+The process-death probe is separate and destructive to that backend-owned
+child. First identify the one direct child by PID, parent PID, and exact
+`codex app-server --stdio` command; stop only that verified PID. Then run:
+
+```sh
+npm run test:browser:codex-unavailable
+```
+
+The probe requires the Java backend to remain alive and expects a visible
+unavailable state, no rendered message, and no conversation locator. Restart
+Spring afterward; the adapter intentionally does not respawn or fall back.
+
 ## What this does and does not prove
 
 This repository proves that the intended authority boundaries can be expressed
@@ -203,10 +237,10 @@ V2 migration from an empty database, evaluator-failure isolation,
 deterministic evaluation beyond the hand-written turns, and completed and
 refused-conversation restart recovery.
 
-The opt-in Codex mode also proves one real generation journey through managed
-ChatGPT sign-in and the process-dead unavailable state. The deterministic
-generator remains the default, the evaluator remains separate, and Codex
-proposals use the same durable refusal machinery as local proposals.
+The opt-in Codex mode also proves one complete four-outbound generation journey
+through managed ChatGPT sign-in and the process-dead unavailable state. The
+deterministic generator remains the default, the evaluator remains separate,
+and Codex proposals use the same durable refusal machinery as local proposals.
 
 It does **not** prove:
 
