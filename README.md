@@ -118,6 +118,10 @@ intentional: the accepted course chat now carries the authoritative
 `https://meet.example.invalid/diploma-community-services-chat` meeting link
 instead of an enrolment link.
 
+The observed default-versus-variant browser transcripts and guard evidence are
+recorded in the
+[conversation-design proof](docs/evidence/conversation-design/proof-run.md).
+
 With Java 21, Maven, and `codex-cli 0.145.0` available on the host, use a fresh
 empty working directory and start the documented managed login from `backend/`:
 
