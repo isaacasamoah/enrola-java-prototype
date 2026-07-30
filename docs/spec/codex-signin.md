@@ -238,8 +238,12 @@ model-instruction-only promise is not an acceptable substitute.
 
 - [Research record](../evidence/codex-signin/research.md)
 - [Observed proof run](../evidence/codex-signin/proof-run.md)
-- Focused Spec Review: review target `fc7b34c` found the token-read path
-  material; final reconciliation is recorded beside this Spec.
+- [Focused Spec Review](../evidence/codex-signin/spec-review.md): review target
+  `fc7b34c` found the token-read path material; reconciliation target
+  `40944056f8f214263b7e38ebda46be60f1b985ef` passed with no material findings.
+- [Human Spec Gate verification](../evidence/codex-signin/html-verification.md)
+  covers desktop, phone, keyboard, print, overflow, console, network, and visual
+  checks of the standalone artifact.
 
 Verification before review:
 

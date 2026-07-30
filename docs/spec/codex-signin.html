@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Enrola managed ChatGPT generation — Human Spec Gate</title>
+<style>
+:root{
+  --ink:#17211c;--muted:#647069;--paper:#f6f2e8;--card:#fffdf7;--line:#d8ddd5;
+  --green:#24543d;--deep:#173a2b;--sage:#dce8dd;--mint:#eef5ed;--amber:#9b5a20;
+  --amber-bg:#f7e9d7;--red:#8b493c;--red-bg:#f5e5e0;--blue:#3b6571;--blue-bg:#e4eff1;
+  --shadow:0 20px 60px rgba(31,51,39,.09);--serif:Georgia,"Times New Roman",serif;
+  --sans:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+button{font:inherit}
+a{color:var(--green)}
+code{font-family:var(--mono);overflow-wrap:anywhere}
+.skip{position:absolute;left:-9999px;top:10px;z-index:50;background:#fff;color:var(--ink);padding:12px 16px;border-radius:8px}
+.skip:focus{left:10px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+.mast{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{font-weight:850;letter-spacing:-.045em;font-size:20px}
+.state{display:flex;align-items:center;gap:9px;font-size:11px;line-height:1;text-transform:uppercase;letter-spacing:.14em;color:var(--red);font-weight:850}
+.state:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 5px rgba(139,73,60,.12)}
+.hero{padding:72px 0 68px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.66fr);gap:58px;align-items:end}
+.eyebrow,.label{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);font-weight:850}
+h1{font:400 clamp(50px,7vw,86px)/.94 var(--serif);letter-spacing:-.057em;margin:18px 0 28px;max-width:790px}
+.lead{font-size:19px;line-height:1.65;color:var(--muted);max-width:760px;margin:0}
+.decision{background:var(--deep);color:#fff;border-radius:22px;padding:29px;box-shadow:var(--shadow)}
+.decision .label{color:#bad5c3}
+.decision strong{display:block;font:400 30px/1.12 var(--serif);margin:12px 0}
+.decision p{line-height:1.6;margin:0;color:#dce9df}
+.decision .answer{display:inline-flex;margin-top:20px;border:1px solid #d4a59b;border-radius:999px;padding:9px 13px;color:#fff;background:rgba(139,73,60,.34);font-size:12px;font-weight:800}
+.index{display:flex;gap:7px;flex-wrap:wrap;padding:0 0 28px}
+.index a{text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.38);font-size:12px;font-weight:750;color:var(--ink)}
+.index a:hover{background:#fff}
+section{padding:68px 0;border-top:1px solid var(--line)}
+h2{font:400 clamp(36px,5vw,49px)/1.04 var(--serif);letter-spacing:-.04em;margin:9px 0 17px}
+h3{font-size:18px;line-height:1.3;margin:0 0 10px}
+p{line-height:1.65}
+.intro{max-width:840px;color:var(--muted);font-size:17px;margin:0 0 34px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:25px}
+.card p{color:var(--muted);margin:0}
+.card .label{display:block;margin-bottom:12px}
+.rule{border-left:4px solid var(--green)}
+.warning{border-left:4px solid var(--red)}
+.callout{display:grid;grid-template-columns:190px 1fr;gap:24px;padding:25px;border-radius:17px;background:var(--red-bg);margin-top:18px}
+.callout strong{font:400 25px/1.2 var(--serif);color:var(--red)}
+.callout p{margin:0;color:#5c4741}
+.claim-list{display:grid;gap:10px}
+.claim{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(220px,.75fr);gap:20px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:19px}
+.claim b{line-height:1.45}
+.claim p{color:var(--muted);font-size:14px;margin:0;line-height:1.55}
+.mark{width:max-content;border-radius:999px;padding:7px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:900}
+.mark.proved{background:var(--mint);color:var(--green)}
+.mark.failed{background:var(--red-bg);color:var(--red)}
+.mark.documented{background:var(--blue-bg);color:var(--blue)}
+.mark.clean{background:var(--amber-bg);color:var(--amber)}
+.architecture{background:#e8eee8;border:1px solid #d1dbd2;border-radius:23px;padding:24px}
+.tabs,.trace-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:22px}
+.tabs button,.trace-tabs button{min-height:44px;border:1px solid #bdc9c0;background:transparent;color:var(--ink);border-radius:999px;padding:0 17px;font-weight:800;cursor:pointer}
+.tabs button[aria-selected=true],.trace-tabs button[aria-selected=true]{background:var(--green);border-color:var(--green);color:#fff}
+.architecture-view{min-height:350px}
+.arch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.node{background:#fff;border:1px solid #c8d2ca;border-radius:14px;padding:17px;min-height:122px}
+.node b{display:block;margin-bottom:8px}
+.node p{font-size:13px;line-height:1.48;color:var(--muted);margin:0}
+.node.current{border-top:4px solid #89958e}.node.add{border-top:4px solid #4c8b65}.node.modify{border-top:4px solid #bd7a32}.node.delete{border-top:4px solid #a45448}
+.edge-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.edge{font-family:var(--mono);font-size:11px;border:1px solid #c9d3cb;border-radius:999px;padding:7px 10px;background:rgba(255,255,255,.66)}
+.arch-note{margin:16px 0 0;color:var(--muted);font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:17px;color:var(--muted);font-size:12px}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#89958e}
+.legend .ladd:before{background:#4c8b65}.legend .lmod:before{background:#bd7a32}.legend .ldel:before{background:#a45448}
+.flowline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;align-items:stretch}
+.flowstep{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 15px;min-height:160px}
+.flowstep:not(:last-child):after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:2;width:23px;height:23px;display:grid;place-items:center;background:var(--paper);color:var(--green);font-weight:900}
+.num{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:var(--sage);font-size:12px;font-weight:900;margin-bottom:14px}
+.flowstep p{font-size:13px;line-height:1.5;color:var(--muted);margin:7px 0 0}
+.stopline{margin-top:14px;background:var(--red-bg);border:1px solid #dbb8b0;color:#623b33;border-radius:13px;padding:15px 18px;font-size:14px}
+.proof-shell{background:var(--deep);color:#fff;border-radius:23px;overflow:hidden;box-shadow:var(--shadow)}
+.proof-head{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;padding:31px;border-bottom:1px solid rgba(255,255,255,.14)}
+.proof-head h3{font:400 34px/1.1 var(--serif);margin:9px 0 14px}
+.proof-head p{color:#cfe0d4;margin:0}
+.proof-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fact{border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px}
+.fact strong{display:block;font-size:20px;margin-bottom:4px}
+.fact span{font-size:11px;color:#bdd1c3;text-transform:uppercase;letter-spacing:.09em}
+.proof-body{background:#f3f0e7;color:var(--ink);padding:26px}
+.trace-panel{display:grid;grid-template-columns:.82fr 1.18fr;gap:18px}
+.trace-summary{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:22px}
+.trace-summary h3{font:400 28px/1.15 var(--serif)}
+.trace-summary p{color:var(--muted)}
+.trace-summary ul{padding-left:19px;line-height:1.7;color:#445149}
+.trace{margin:0;background:#17211c;color:#eef4ef;border-radius:15px;padding:21px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.58 var(--mono);min-height:300px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+summary{cursor:pointer;min-height:54px;display:flex;align-items:center;padding:0 18px 0 62px;position:relative;font-weight:800}
+summary:before{content:"+";position:absolute;left:0;top:0;width:44px;height:54px;display:grid;place-items:center;border-right:1px solid var(--line);font-size:19px}
+details[open] summary:before{content:"−"}
+details>div{padding:0 20px 20px 62px;color:var(--muted)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#17211c;color:#eef4ef;border-radius:12px;padding:17px;font:12px/1.55 var(--mono)}
+.review-banner{display:grid;grid-template-columns:190px 1fr;gap:24px;background:var(--green);color:#fff;border-radius:18px;padding:26px;margin-bottom:18px}
+.review-banner>*{min-width:0}
+.review-banner strong{font:400 27px/1.15 var(--serif)}
+.review-banner p{color:#d6e6da;margin:0}
+.gate-question{background:#fff;border:1px solid #d5b4ad;border-left:6px solid var(--red);border-radius:18px;padding:27px;margin:20px 0}
+.gate-question h3{font:400 29px/1.18 var(--serif)}
+.gate-question p{margin-bottom:0;color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.choice{border-radius:18px;padding:27px;background:var(--card);border:1px solid var(--line)}
+.choice h3{font:400 27px/1.15 var(--serif);margin:8px 0 12px}
+.choice p{color:var(--muted);margin-bottom:0}
+.choice.accept{border:2px solid #7ca58a}.choice.return{border:2px solid #c09275}
+.limits{columns:2;column-gap:36px;padding-left:20px;color:var(--muted);line-height:1.65}
+.limits li{break-inside:avoid;margin-bottom:8px}
+.stop-badge{display:inline-block;background:var(--red-bg);color:var(--red);padding:8px 11px;border-radius:999px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.1em}
+footer{padding:43px 0 70px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #83ab90;outline-offset:3px}
+@media(max-width:900px){
+  .hero,.proof-head,.trace-panel{grid-template-columns:1fr}
+  .grid.three{grid-template-columns:1fr 1fr}
+  .claim{grid-template-columns:105px 1fr}.claim p{grid-column:2}
+  .arch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flowline{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .flowstep:nth-child(3):after{display:none}
+}
+@media(max-width:660px){
+  .wrap{width:min(100% - 26px,620px)}.mast{height:67px}.state{font-size:9px}
+  .hero{padding:48px 0 52px;gap:35px}h1{font-size:49px}
+  section{padding:51px 0}.grid,.grid.three,.split{grid-template-columns:1fr}
+  .callout,.review-banner{grid-template-columns:1fr;gap:9px}
+  .claim{grid-template-columns:1fr;gap:10px}.claim p{grid-column:1}
+  .arch-grid{grid-template-columns:1fr}.architecture-view{min-height:0}
+  .flowline{grid-template-columns:1fr}.flowstep:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-12px;transform:translateX(-50%)}.flowstep:nth-child(3):after{display:grid}
+  .proof-body{padding:17px}.proof-head{padding:24px}.proof-facts{grid-template-columns:1fr 1fr}
+  .trace{font-size:11px;min-height:320px}.limits{columns:1}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{
+  body{background:#fff}.wrap{width:100%}.index,.tabs,.trace-tabs{display:none}
+  section{padding:34px 0;break-inside:avoid}.architecture,.proof-shell{box-shadow:none}
+  .proof-shell{background:#fff;color:#000;border:1px solid #999}.proof-head p{color:#444}.proof-body{background:#fff}
+  .architecture-view{min-height:0}.arch-grid{grid-template-columns:repeat(2,1fr)}
+  .trace{background:#fff;color:#000;border:1px solid #999}.trace-panel{display:block}.trace-summary{margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to managed ChatGPT Spec</a>
+<div class="wrap">
+  <header class="mast">
+    <span class="brand">enrola</span>
+    <span class="state">Reject and stop · Human Spec Gate</span>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Managed ChatGPT generation · 30 July 2026</p>
+        <h1 id="title">The message worked. The boundary did not.</h1>
+        <p class="lead">The official App Server completed managed sign-in and generated a real Enrola outbound on the operator’s ChatGPT plan. But the exact installed coding-agent runtime could not prove that its core command tools were unable to read managed credentials before output reached Java.</p>
+      </div>
+      <aside class="decision">
+        <span class="label">The decision this settles</span>
+        <strong>Do not approve this adapter at 0.145.0.</strong>
+        <p>Accept the rejection, preserve the evidence, and reopen only when an exact binary proves restricted reads with non-secret canaries.</p>
+        <span class="answer">Recommendation · reject and stop</span>
+      </aside>
+    </section>
+
+    <nav class="index" aria-label="Spec sections">
+      <a href="#orientation">Orientation</a><a href="#claims">Claims</a><a href="#architecture">Architecture</a>
+      <a href="#flow">Where it fails</a><a href="#proof">Proof</a><a href="#review">Review</a>
+      <a href="#reopen">Reopen criteria</a><a href="#gate">Decision</a>
+    </nav>
+
+    <section id="orientation">
+      <p class="label">01 · Orientation</p>
+      <h2>Two truths must be held at once.</h2>
+      <p class="intro">This is not a failed login or a failed model turn. The intended experience was reached. The gate still fails because “App Server owns the credential” is not enough when the same agent turn can invoke filesystem-reading tools and stream their output to the host.</p>
+      <div class="grid">
+        <article class="card rule"><span class="label">True</span><h3>Official managed generation works</h3><p>Java spoke documented stdio JSONL, Isaac approved device login at OpenAI, and a grounded real message appeared in the existing browser conversation.</p></article>
+        <article class="card warning"><span class="label">Also true</span><h3>Token blindness is unproved</h3><p>The installed read-only turn still exposed core command tools to filesystem reads. Post-completion rejection cannot undo earlier command-output delivery.</p></article>
+        <article class="card"><span class="label">Preserved</span><h3>The application boundary is right</h3><p><code>ConversationModelGateway</code> remains the only honest attachment point. The aggregate, workflow, HTTP, persistence, and evaluator do not need Codex knowledge.</p></article>
+        <article class="card"><span class="label">Removed</span><h3>No unsafe opt-in remains</h3><p>The App Server client, gateway, login helper, provider config, tests, and proof-only frontend seam were deleted after review.</p></article>
+      </div>
+      <div class="callout">
+        <strong>Why this is a rejection</strong>
+        <p>The brief requires real generation <em>and</em> a structural guarantee that Enrola never receives a credential. Model obedience, empty optional tools, output filtering, or a timeout are not enforcement. One false conjunct makes the design false.</p>
+      </div>
+    </section>
+
+    <section id="claims">
+      <p class="label">02 · Claims and evidence</p>
+      <h2>The useful result is sharper than “it worked.”</h2>
+      <p class="intro">The gate separates what was directly observed, what current official documentation promises, what failed at the exact binary, and what the final branch now guarantees.</p>
+      <div class="claim-list">
+        <article class="claim"><span class="mark proved">Proved</span><b>Managed ChatGPT login completed through App Server.</b><p>The host observed only the documented display fields, completion event, and managed account state.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>A real outbound crossed Java and appeared in React.</b><p>The message used Maya’s course, career-change situation, and evening preference; the independent fixture evaluator stayed separate.</p></article>
+        <article class="claim"><span class="mark proved">Proved</span><b>Process death failed closed.</b><p>A fresh import returned the existing unavailable result, wrote no conversation, spawned no replacement, and did not use the deterministic adapter.</p></article>
+        <article class="claim"><span class="mark documented">Documented</span><b>Current App Server docs describe restricted read roots.</b><p>The right future control exists in current prose: restricted access, explicit readable roots, and curated platform defaults.</p></article>
+        <article class="claim"><span class="mark failed">Failed</span><b>Installed 0.145.0 did not prove restricted reads.</b><p>Its generated schema omits the access member. Two non-secret canary turns did not acknowledge or complete; timeout is not enforcement.</p></article>
+        <article class="claim"><span class="mark clean">Clean</span><b>The final executable tree equals the public base.</b><p>Only the research, proof, review, and rejection gate remain. There is no provider, credential, API-key, or private-endpoint path.</p></article>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <p class="label">03 · Architecture and clean transition</p>
+      <h2>The port survives. The unsafe adapter does not.</h2>
+      <p class="intro">Classification: <strong>TRANSITION</strong>. The tabs are rendered from one stable node-and-edge model. “Delete” is load-bearing: the first review target contained a working spike; the reviewed target removes every executable seam rather than leaving a disabled provider behind.</p>
+      <div class="architecture">
+        <div class="tabs" role="tablist" aria-label="Architecture change views">
+          <button id="tab-current" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="current">Current</button>
+          <button id="tab-overall" role="tab" aria-selected="true" aria-controls="architecture-view" data-view="overall">Overall</button>
+          <button id="tab-add" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="add">Add</button>
+          <button id="tab-modify" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="modify">Modify</button>
+          <button id="tab-delete" role="tab" aria-selected="false" aria-controls="architecture-view" data-view="delete">Delete</button>
+        </div>
+        <div id="architecture-view" class="architecture-view" role="tabpanel" aria-live="polite" aria-labelledby="tab-overall"></div>
+        <div class="legend"><span>Current</span><span class="ladd">Add</span><span class="lmod">Modify</span><span class="ldel">Delete</span></div>
+      </div>
+    </section>
+
+    <section id="flow">
+      <p class="label">04 · Where the proposed boundary fails</p>
+      <h2>Rejection after output is too late.</h2>
+      <p class="intro">The dangerous path does not require a private endpoint or an Enrola token field. It exists inside the otherwise official App Server turn.</p>
+      <div class="flowline">
+        <article class="flowstep"><span class="num">1</span><h3>Untrusted input</h3><p>Lead facts and earlier replies enter the model prompt as quoted application JSON.</p></article>
+        <article class="flowstep"><span class="num">2</span><h3>Core tool</h3><p>The coding agent retains command execution even when MCP, apps, hooks, and web search are disabled.</p></article>
+        <article class="flowstep"><span class="num">3</span><h3>Readable home</h3><p>Default read-only access can read filesystem paths, including the home that App Server itself needs.</p></article>
+        <article class="flowstep"><span class="num">4</span><h3>Early output</h3><p><code>item/commandExecution/outputDelta</code> can reach the Java queue before command completion.</p></article>
+        <article class="flowstep"><span class="num">5</span><h3>Late rejection</h3><p>The spike rejected the item only at <code>item/completed</code>, after the hard boundary could already be crossed.</p></article>
+      </div>
+      <div class="stopline"><strong>Stop condition:</strong> no credential-reading reproduction was attempted. The plausible documented path and material consequence were enough to invalidate the gate.</div>
+    </section>
+
+    <section id="proof">
+      <p class="label">05 · Observed proof</p>
+      <h2>The proof is strongest when it includes the reason to say no.</h2>
+      <div class="proof-shell">
+        <div class="proof-head">
+          <div>
+            <span class="label">Exact local proof</span>
+            <h3>Real message, real failure, honest stop.</h3>
+            <p>The demo and other review environment remained untouched. Every quest-owned service was signed out, stopped, and removed afterward.</p>
+          </div>
+          <div class="proof-facts">
+            <div class="fact"><strong>0.145.0</strong><span>Exact CLI</span></div>
+            <div class="fact"><strong>1</strong><span>Real message</span></div>
+            <div class="fact"><strong>11 / 11</strong><span>Final backend</span></div>
+            <div class="fact"><strong>3 / 3</strong><span>Frontend tests</span></div>
+          </div>
+        </div>
+        <div class="proof-body">
+          <div class="trace-tabs" role="tablist" aria-label="Proof views">
+            <button id="trace-message" role="tab" aria-selected="true" aria-controls="trace-panel" data-trace="message">Real message</button>
+            <button id="trace-process" role="tab" aria-selected="false" aria-controls="trace-panel" data-trace="process">Process dead</button>
+            <button id="trace-boundary" role="tab" aria-selected="false" aria-controls="trace-panel" data-trace="boundary">Token boundary</button>
+            <button id="trace-clean" role="tab" aria-selected="false" aria-controls="trace-panel" data-trace="clean">Clean result</button>
+          </div>
+          <div id="trace-panel" class="trace-panel" role="tabpanel" aria-live="polite" aria-labelledby="trace-message"></div>
+        </div>
+      </div>
+      <details>
+        <summary>Exact isolated resources</summary>
+        <div>
+          <p>Frontend <code>4375</code>, backend <code>4386</code>, PostgreSQL <code>55456</code>, network <code>enrola-codex-signin-proof</code>, and container <code>enrola-codex-signin-postgres</code>. Live demo ports <code>4175</code>/<code>4186</code>, network <code>enrola-demo</code>, and containers <code>enrola-postgres</code>/<code>enrola-backend</code> were not touched.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Why no quota-exhaustion proof was added</summary>
+        <div>
+          <p>The process-dead run already settled fail-closed transaction behavior. Exhausting a real subscription could not rescue the failed token-read invariant and would add cost without changing the gate decision.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="review">
+      <p class="label">06 · Focused Spec Review</p>
+      <h2>One blocker changed the answer. Re-review found the stop clean.</h2>
+      <div class="review-banner">
+        <strong>Final verdict · ready</strong>
+        <p>The first immutable target failed review because core command output could cross into Java before item rejection. The reconciliation removed every executable/configuration seam and rewrote the gate as a rejection. At exact revision <code>40944056f8f214263b7e38ebda46be60f1b985ef</code>, the same independent reviewer found no material gaps.</p>
+      </div>
+      <div class="grid">
+        <article class="card warning"><span class="label">Pass 1 · material gap</span><h3>Not structurally token-blind</h3><p>Read-only was full read access. Optional-tool disabling did not disable core commands. Completion-time rejection was later than output delivery.</p></article>
+        <article class="card rule"><span class="label">Pass 2 · ready</span><h3>Honest rejection, exhaustive removal</h3><p>Backend and frontend source match the base; records distinguish successful generation from the failed invariant and forbid every named workaround.</p></article>
+      </div>
+    </section>
+
+    <section id="reopen">
+      <p class="label">07 · A future attempt must earn a new gate</p>
+      <h2>Six receipts, not another promise.</h2>
+      <div class="grid three">
+        <article class="card"><span class="label">1 · Exact schema</span><h3>Advertise restricted reads</h3><p>The installed binary’s generated schema must include the documented access shape.</p></article>
+        <article class="card"><span class="label">2 · Empty root</span><h3>Own no application files</h3><p>Run the turn from an empty purpose-owned directory, not the repo or user home.</p></article>
+        <article class="card"><span class="label">3 · Deny sensitive roots</span><h3>Exclude home and credentials</h3><p>Effective readable roots must exclude the repository, home, App Server store, and other application paths.</p></article>
+        <article class="card"><span class="label">4 · Canary</span><h3>Prove allowed and denied reads</h3><p>Non-secret canaries must show one permitted read and denied content never entering Java.</p></article>
+        <article class="card"><span class="label">5 · Early stop</span><h3>Discard command payloads</h3><p>Any command notification must terminate the proposal without storing its content.</p></article>
+        <article class="card"><span class="label">6 · Repeat the real path</span><h3>Login, message, failure, regressions</h3><p>Re-run managed login, one browser message, process death, and all existing checks at that exact version.</p></article>
+      </div>
+      <div class="callout">
+        <strong>Not alternatives</strong>
+        <p>No private ChatGPT endpoint, API key, external token, application token copy, encrypted Enrola token store, OS-wrapper guess, or model-instruction-only promise may substitute for the official enforced boundary.</p>
+      </div>
+    </section>
+
+    <section id="gate">
+      <p class="label">08 · Human Spec Gate</p>
+      <h2>Accept the conclusion, not the adapter.</h2>
+      <div class="gate-question">
+        <span class="label">Exact decision</span>
+        <h3>Accept that managed login and generation work, but reject this App Server adapter at installed 0.145.0 because token blindness is unproved?</h3>
+        <p>Acceptance preserves the evidence, keeps the public demo deterministic and credential-free, and stops all implementation. A future attempt returns through a new exact-version Spec only after the six receipts above exist.</p>
+      </div>
+      <div class="split">
+        <article class="choice accept"><span class="label">Accept conclusion</span><h3>Reject and stop</h3><p>No Build, PR, merge, deployment, private endpoint, or API-key workaround follows from this branch.</p></article>
+        <article class="choice return"><span class="label">Return to research</span><h3>Name contrary boundary evidence</h3><p>Reopen only with an exact documented mechanism that prevents denied file content from reaching Java before a tool item can be rejected.</p></article>
+      </div>
+      <h3 style="margin-top:35px">Honest limits carried into the decision</h3>
+      <ul class="limits">
+        <li>No credential access was reproduced; safety forbade it.</li>
+        <li>The current docs may describe behavior available after 0.145.0.</li>
+        <li>Two canary timeouts are not sandbox proof.</li>
+        <li>One real message does not establish tone calibration.</li>
+        <li>Multi-user identity and production supervision were not studied.</li>
+        <li>None of those gaps can justify approving this exact adapter.</li>
+      </ul>
+      <p style="margin-top:26px"><span class="stop-badge">Spec stop respected</span></p>
+      <p class="intro" style="margin-bottom:0">No PR, merge, release, deployment, live-demo mutation, private endpoint, API key, or retained Codex runtime path exists.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Decision record:</strong> <a href="codex-signin.md"><code>docs/spec/codex-signin.md</code></a> · <strong>Research:</strong> <a href="../evidence/codex-signin/research.md"><code>research.md</code></a> · <strong>Proof:</strong> <a href="../evidence/codex-signin/proof-run.md"><code>proof-run.md</code></a> · <strong>Review:</strong> <a href="../evidence/codex-signin/spec-review.md"><code>spec-review.md</code></a> · <strong>Gate verification:</strong> <a href="../evidence/codex-signin/html-verification.md"><code>html-verification.md</code></a></p>
+    <p>Standalone and credential-free. No remote assets, analytics, forms, external calls, or credential handling.</p>
+  </footer>
+</div>
+
+<script>
+const architectureModel={
+  nodes:[
+    {id:"react",title:"React conversation",body:"Approved experience and HTTP projection; unchanged.",change:"current",views:["current","overall"]},
+    {id:"service",title:"LeadConversationService",body:"Transaction and orchestration boundary; unchanged.",change:"current",views:["current","overall"]},
+    {id:"domain",title:"Conversation aggregate",body:"Consent, STOP, status, booking, and send authority; unchanged.",change:"current",views:["current","overall"]},
+    {id:"gateway",title:"ConversationModelGateway",body:"Correct future attachment point; deterministic implementation retained.",change:"current",views:["current","overall"]},
+    {id:"evaluator",title:"Independent evaluator",body:"Separate after-send observation; unchanged.",change:"current",views:["current","overall"]},
+    {id:"appserver",title:"App Server client spike",body:"Stdio lifecycle, login, model discovery, and generation were proved.",change:"add",views:["overall","add","delete"]},
+    {id:"codexgateway",title:"Codex gateway spike",body:"Bounded prompt and closed proposal shape behind the existing port.",change:"add",views:["overall","add","delete"]},
+    {id:"config",title:"Provider selection",body:"Local default and Codex opt-in were introduced for proof.",change:"modify",views:["modify","delete"]},
+    {id:"vite",title:"Vite proof seam",body:"Temporary proxy override isolated 4375/4386 from the live demo.",change:"modify",views:["modify","delete"]},
+    {id:"docs",title:"Decision records",body:"Research, proof, review, and rejection remain as the durable outcome.",change:"modify",views:["overall","modify"]},
+    {id:"removed",title:"Unsafe executable path",body:"Client, adapter, login helper, config, tests, and Vite seam removed after review.",change:"delete",views:["delete"]}
+  ],
+  edges:[
+    {from:"react",to:"service",views:["current","overall"]},
+    {from:"service",to:"domain",views:["current","overall"]},
+    {from:"service",to:"gateway",views:["current","overall"]},
+    {from:"service",to:"evaluator",views:["current","overall"]},
+    {from:"gateway",to:"codexgateway",views:["overall","add"]},
+    {from:"codexgateway",to:"appserver",views:["overall","add"]}
+  ],
+  notes:{
+    current:"Final executable state: the credential-free deterministic public demo at base 9af69f5.",
+    overall:"The application seam was correct and real generation worked. The App Server security boundary failed review, so only evidence remains.",
+    add:"These spike components existed at the first review target and established feasibility. They are not present in the reviewed final tree.",
+    modify:"Only documentation modifications remain. Provider selection and the Vite proof seam were removed.",
+    delete:"Deletion is the resolution: no disabled provider, wrapper, credential path, or proof-only frontend change remains."
+  }
+};
+
+const traceModel={
+  message:{
+    title:"A real message reached the product",
+    copy:"Managed ChatGPT login completed through the official App Server. Java returned one proposal and React rendered it beside the independent fixture quality read.",
+    points:["visible · Sent automatically","quality · 84 / 100","provider · Codex selected","fallback · inactive"],
+    trace:"Hi Maya, thanks for your interest in the Diploma of Community Services. We understand you’re changing careers while working full time and prefer evening study. What would you most like to know about the course?"
+  },
+  process:{
+    title:"The owned child died; the transaction did not lie",
+    copy:"Only the verified quest App Server child was stopped. A fresh import failed visibly and did not write or fall back.",
+    points:["UI · conversation generation is unavailable","database · conversation count unchanged","backend · remained alive","respawn · none"],
+    trace:"Codex selected\n  → App Server child stopped\n  → fresh import\n  → HTTP 503\n  → transaction rollback\n  → no deterministic message"
+  },
+  boundary:{
+    title:"The missing pre-execution boundary",
+    copy:"Read-only plus never-approve still permits read commands inside the sandbox. Output can arrive before item completion.",
+    points:["schema · access field absent at 0.145.0","canary · no denied content observed","turn · not acknowledged/completed","verdict · timeout is not proof"],
+    trace:"untrusted message\n  → core command tool remains\n  → default filesystem reads remain\n  → outputDelta may enter Java\n  → item/completed rejection is too late"
+  },
+  clean:{
+    title:"The final branch retains only the decision",
+    copy:"The unsafe spike was deleted and the public demo returned exactly to its base implementation.",
+    points:["backend · 11 / 11","frontend · build + 3 / 3","runtime residue · none","live demo · untouched"],
+    trace:"retained tree\n  docs/research\n  docs/proof\n  docs/review\n  docs/rejection gate\n\nnot retained\n  App Server client\n  Codex gateway\n  provider config\n  login helper\n  proof-only Vite seam"
+  }
+};
+
+function renderArchitecture(view){
+  const panel=document.getElementById("architecture-view");
+  const nodes=architectureModel.nodes.filter(node=>node.views.includes(view));
+  const edges=architectureModel.edges.filter(edge=>edge.views.includes(view));
+  panel.innerHTML=`<div class="arch-grid">${nodes.map(node=>`<article class="node ${node.change}"><b>${node.title}</b><p>${node.body}</p></article>`).join("")}</div>
+    ${edges.length?`<div class="edge-list" aria-label="Connections">${edges.map(edge=>`<span class="edge">${edge.from} → ${edge.to}</span>`).join("")}</div>`:""}
+    <p class="arch-note">${architectureModel.notes[view]}</p>`;
+  panel.setAttribute("aria-labelledby",`tab-${view}`);
+  document.querySelectorAll(".tabs [role=tab]").forEach(button=>{
+    const selected=button.dataset.view===view;
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+  });
+}
+
+function renderTrace(key){
+  const item=traceModel[key];
+  const panel=document.getElementById("trace-panel");
+  panel.innerHTML=`<article class="trace-summary"><span class="label">Observed boundary</span><h3>${item.title}</h3><p>${item.copy}</p><ul>${item.points.map(point=>`<li>${point}</li>`).join("")}</ul></article><pre class="trace" aria-label="${item.title}">${item.trace}</pre>`;
+  panel.setAttribute("aria-labelledby",`trace-${key}`);
+  document.querySelectorAll(".trace-tabs [role=tab]").forEach(button=>{
+    const selected=button.dataset.trace===key;
+    button.setAttribute("aria-selected",String(selected));
+    button.tabIndex=selected?0:-1;
+  });
+}
+
+function installTabs(selector,dataKey,render){
+  const tabs=[...document.querySelectorAll(selector)];
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener("click",()=>render(tab.dataset[dataKey]));
+    tab.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+      event.preventDefault();
+      let next=index;
+      if(event.key==="ArrowLeft") next=(index-1+tabs.length)%tabs.length;
+      if(event.key==="ArrowRight") next=(index+1)%tabs.length;
+      if(event.key==="Home") next=0;
+      if(event.key==="End") next=tabs.length-1;
+      tabs[next].focus();
+      tabs[next].click();
+    });
+  });
+}
+
+renderArchitecture("overall");
+renderTrace("message");
+installTabs(".tabs [role=tab]","view",renderArchitecture);
+installTabs(".trace-tabs [role=tab]","trace",renderTrace);
+
+let prePrintState;
+window.addEventListener("beforeprint",()=>{
+  prePrintState={
+    architecture:document.querySelector(".tabs [aria-selected=true]")?.dataset.view||"overall",
+    trace:document.querySelector(".trace-tabs [aria-selected=true]")?.dataset.trace||"message"
+  };
+  renderArchitecture("overall");
+  renderTrace("boundary");
+});
+window.addEventListener("afterprint",()=>{
+  if(!prePrintState) return;
+  renderArchitecture(prePrintState.architecture);
+  renderTrace(prePrintState.trace);
+  prePrintState=undefined;
+});
+</script>
+</body>
+</html>
