@@ -220,6 +220,13 @@ async function runRecoveryJourney() {
     await page.getByLabel("Reply as Maya").count() === 0,
     "pending durable reply exposes a second reply input"
   );
+  const expectedSyntheticError =
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
+  requireCondition(
+    errors.length === 1 && errors[0] === expectedSyntheticError,
+    `synthetic outage produced unexpected console errors: ${errors.join(" | ")}`
+  );
+  errors.length = 0;
 
   await page.reload({ waitUntil: "networkidle" });
   await page.getByText(reply, { exact: true }).waitFor();
@@ -238,12 +245,9 @@ async function runRecoveryJourney() {
       && processed.messages.at(-1).direction === "OUTBOUND",
     "retry did not continue from the same durable Maya reply"
   );
-  const unexpectedErrors = errors.filter((error) =>
-    !error.includes("status of 503 (Service Unavailable)")
-  );
   requireCondition(
-    unexpectedErrors.length === 0,
-    `recovery browser errors: ${unexpectedErrors.join(" | ")}`
+    errors.length === 0,
+    `recovery browser errors after reload: ${errors.join(" | ")}`
   );
   const result = {
     conversationId: processed.conversationId,
