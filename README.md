@@ -2,13 +2,13 @@
 
 Enrola is a local conversation demo built with React, Java, Spring Boot, and
 PostgreSQL. Import one fictional course lead, watch four automatic outbounds
-carry a seven-message conversation through confirmation, and see a separately
-produced quality assessment update beside it.
+carry a seven-message conversation through confirmation, and see a separate
+post-send quality assessment update beside it.
 
 The idea behind the system is deliberately strict:
 
 > **Java owns the conversation's facts and legal transitions. The model may
-> propose, never decide. Quality is assessed independently and can never alter
+> propose, never decide. Quality is observed after send and can never alter
 > what was sent.**
 
 That rule is visible in the code. Consent, opt-out, send eligibility, booking
@@ -34,7 +34,7 @@ LeadConversationService
         +-- Conversation aggregate -------- facts + transitions + pre-send rules
         +-- ConversationRepository port --- PostgreSQL adapter
         +-- ConversationModelGateway ------ local default or Codex opt-in
-        +-- ConversationEvaluator --------- deterministic, independent adapter
+        +-- ConversationEvaluator --------- fixture default or real post-send adapter
         `-- OutboundMessagePort ------------ deterministic local adapter
 ```
 
@@ -73,8 +73,8 @@ forwarded port at an authenticated HTTPS URL.
 
 **Your ChatGPT account, your machine, your quota.** Setting
 `ENROLA_GENERATION_PROVIDER=codex` opts this local demo into real message
-generation through the official `codex app-server --stdio` protocol and
-managed ChatGPT device-code login. The default remains
+generation and post-send evaluation through the official
+`codex app-server --stdio` protocol and managed ChatGPT sign-in. The default remains
 `ENROLA_GENERATION_PROVIDER=local`, which is deterministic, credential-free,
 and needs no account.
 
@@ -96,11 +96,14 @@ Codex-mode instructions have two owners. Engineering keeps the safety contract
 in Java: application JSON remains quoted untrusted data, the selected purpose
 stays pinned, factual grounding and completion requirements stay bounded, and
 the exact opt-out ending, 480-character limit, and one-question maximum still
-govern. The conversation designer owns the style guidance in
+govern. The conversation designer owns the generation style and assessment
+rubric in
 [`backend/src/main/resources/conversation-design/default.md`](backend/src/main/resources/conversation-design/default.md).
-That document supplies an optional shared `## Voice` section plus required
+That single versioned document supplies an optional shared `## Voice` section plus required
 `## CONTINUE_CONVERSATION`, `## OFFER_BOOKING`, and `## COMPLETE_BOOKING`
-sections. Only the selected purpose is composed after the safety contract.
+sections for generation and a required `## Assessment rubric` for the judge.
+Only the selected purpose is composed after the generation safety contract;
+the rubric is composed into the separate post-send judge task.
 
 The design document is trusted prose, not customer input. It changes only
 through a reviewed repository change; there is no runtime upload path. A local
@@ -132,8 +135,9 @@ mvn --batch-mode \
   -Dexec.mainClass=com.enrola.conversation.adapter.out.codex.CodexDeviceCodeLogin
 ```
 
-After approving the displayed device code, start Spring on the host so it can
-own that local App Server process:
+The helper first reports whether a managed ChatGPT sign-in already exists. It
+prints a device URL and code only when sign-in is unavailable. After sign-in is
+available, start Spring on the host so it can own that local App Server process:
 
 ```sh
 ENROLA_GENERATION_PROVIDER=codex \
@@ -143,11 +147,42 @@ ENROLA_GENERATION_PROVIDER=codex \
 
 The quickstart PostgreSQL command below exposes only `127.0.0.1:55432`, which
 matches the host backend default. The same React journey now uses real
-proposals, while every draft still passes through the aggregate's ordinary
-pre-send hard rules. Codex unavailability returns the existing generic
-dependency error; it never silently selects the local generator. Stop Spring
+proposals and real post-send assessments, while every draft still passes
+through the aggregate's ordinary pre-send hard rules. Generation
+unavailability returns the existing generic dependency error. Judge
+unavailability keeps deterministic findings as `PARTIAL` and creates no score.
+A deterministic evaluation failure creates no snapshot and projects
+`UNAVAILABLE`. Neither path silently selects the local fixture. Stop Spring
 before removing the empty directory with
 `rmdir "$ENROLA_CODEX_WORKING_DIRECTORY"`.
+
+### Post-send assessment
+
+The account-free default keeps the exact canned `84 → 89 → 93 → 92` fixture
+scores and labels them **Fixture quality example**. It does not claim to inspect
+message text and does not run real guardrails.
+
+Codex mode replaces that fixture with two separate visible axes:
+
+- deterministic guardrails inspect the exact sent artifact for unsupported
+  concrete values, exact opt-out wording, SMS shape, template residue, and
+  competing next steps; and
+- a fresh judge task scores context use, relevance, empathy and tone,
+  grounding, clarity, and next step from 0 to 100. The displayed score is the
+  rounded mean of those six values.
+
+A deterministic `FAIL` is never averaged into the judge score. The panel may
+therefore show a coherent result such as `FAIL + 56`. The judge uses the same
+model, managed account, quota, and App Server transport as generation, but a
+fresh thread and separate prompt. The product claims only task and structural
+independence: **Same model · separate judge prompt · post-send only**. The
+evaluator has no path to veto, retry, regenerate, authorize, or roll back a
+send.
+
+Every real snapshot records guardrail, design, rubric, prompt, model, and effort
+versions. The approved design and its material limits are in
+[`docs/spec/evaluator.md`](docs/spec/evaluator.md); the implementation proof is
+in [`docs/evidence/evaluator/build-proof.md`](docs/evidence/evaluator/build-proof.md).
 
 ## Five-minute quickstart
 
@@ -237,8 +272,8 @@ npm ci
 npm run check
 ```
 
-Backend tests, including Flyway migrations, HTTP scenarios, evaluator failure,
-and restart recovery against PostgreSQL:
+Backend tests, including Flyway migrations, HTTP scenarios, evaluator
+degradation, process exit, and restart recovery against PostgreSQL:
 
 ```sh
 docker run --rm \
@@ -281,6 +316,19 @@ The probe requires the Java backend to remain alive and expects a visible
 unavailable state, no rendered message, and no conversation locator. Restart
 Spring afterward; the adapter intentionally does not respawn or fall back.
 
+The post-send evaluator display states can be exercised without an account.
+This browser proof routes synthetic backend projections only into the real
+React interface; it does not claim those projections traversed Java:
+
+```sh
+npm run test:browser:evaluator-states
+```
+
+The Java suite separately proves the domain, persistence, no-authority, and
+process-loss boundaries. The opt-in `CodexEvaluatorLiveProofTest` is excluded
+unless `ENROLA_RUN_LIVE_EVALUATOR_PROOF=true`; it consumes managed ChatGPT quota
+and exists only for an explicit real-evaluator proof run.
+
 ## What this does and does not prove
 
 This repository proves that the intended authority boundaries can be expressed
@@ -288,30 +336,33 @@ cleanly in a small Java application and experienced through the real React →
 Spring → PostgreSQL path. Its tests cover the legal transition matrix, STOP at
 every supported stage, pre-send refusal and generated-text self-whitelisting,
 automatic sends, refused completion confirmation, ordered persistence, V1
-through V3 migration from an empty database, evaluator-failure isolation,
-deterministic evaluation beyond the hand-written turns, and completed and
+through V4 migration from an empty database, evaluator-failure isolation,
+composite evaluation recovery, process-exit degradation, and completed and
 refused-conversation restart recovery.
 
-The opt-in Codex mode also proves one complete four-outbound generation journey
-through managed ChatGPT sign-in, versioned conversation design, and the
-process-dead unavailable state. The deterministic generator remains the
-default, the evaluator remains separate, and Codex proposals use the same
-durable refusal machinery as local proposals.
+The opt-in Codex mode also proves complete four-outbound generation and
+evaluation journeys through managed ChatGPT sign-in, versioned conversation
+design and rubric, and bounded degraded states. The deterministic generator
+and explicit evaluator fixture remain the account-free default. Codex proposals
+use the same durable refusal machinery as local proposals, while evaluation
+attaches only after a successful send.
 
 It does **not** prove:
 
 - structural isolation of the Codex agent turn at `0.145.0`;
 - real-model calibration or production operating behavior;
-- evaluator validity or calibration;
+- evaluator validity, calibration, or independence from same-model correlated
+  blind spots;
 - real SMS, CRM, or calendar delivery;
 - user identity, multi-tenancy, or production security;
 - deployment, scale, provider retry behavior, or production readiness.
 
-The quality scores are fixtures: their independence and lack of workflow
-authority are proved, but their real-world validity is not. The official App
-Server owns managed ChatGPT credentials outside Enrola; the bounded demo
-accepts the unproved structural-isolation caveat without weakening the
-no-token-handling conduct rules.
+Default quality scores are explicitly labelled fixtures. Codex-mode scores are
+real model observations, but their validity and calibration are not claimed.
+Both paths prove the lack of workflow authority. The official App Server owns
+managed ChatGPT credentials outside Enrola; the bounded demo accepts the
+unproved structural-isolation caveat without weakening the no-token-handling
+conduct rules.
 
 ## Repository map
 

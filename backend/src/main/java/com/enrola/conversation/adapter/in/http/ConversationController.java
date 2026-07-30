@@ -4,6 +4,8 @@ import com.enrola.conversation.application.LeadConversationService;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.EvaluationSnapshot;
+import com.enrola.conversation.domain.GuardrailCheckResult;
+import com.enrola.conversation.domain.JudgeAssessment;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
 import jakarta.validation.Valid;
@@ -176,10 +178,9 @@ public class ConversationController {
             String outboundMessageId,
             String source,
             String evaluatorVersion,
-            int score,
-            String summary,
-            String explanation,
-            List<SignalView> signals,
+            String guardrailVerdict,
+            List<GuardrailView> guardrails,
+            JudgeView judge,
             Instant assessedAt
     ) {
         static EvaluationView from(EvaluationSnapshot snapshot) {
@@ -188,13 +189,34 @@ public class ConversationController {
                     snapshot.outboundMessageId(),
                     snapshot.source(),
                     snapshot.evaluatorVersion(),
-                    snapshot.score(),
-                    snapshot.summary(),
-                    snapshot.explanation(),
-                    snapshot.signals().entrySet().stream()
-                            .map(entry -> new SignalView(entry.getKey(), entry.getValue()))
-                            .toList(),
+                    snapshot.guardrailVerdict().name(),
+                    snapshot.guardrails().stream().map(GuardrailView::from).toList(),
+                    snapshot.judge().map(JudgeView::from).orElse(null),
                     snapshot.assessedAt()
+            );
+        }
+    }
+
+    public record GuardrailView(String code, String status, String detail) {
+        static GuardrailView from(GuardrailCheckResult result) {
+            return new GuardrailView(result.code(), result.status().name(), result.detail());
+        }
+    }
+
+    public record JudgeView(
+            int score,
+            String summary,
+            String explanation,
+            List<SignalView> signals
+    ) {
+        static JudgeView from(JudgeAssessment judge) {
+            return new JudgeView(
+                    judge.score(),
+                    judge.summary(),
+                    judge.explanation(),
+                    judge.signals().entrySet().stream()
+                            .map(entry -> new SignalView(entry.getKey(), entry.getValue()))
+                            .toList()
             );
         }
     }

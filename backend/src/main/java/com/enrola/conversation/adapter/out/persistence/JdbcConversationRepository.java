@@ -4,6 +4,8 @@ import com.enrola.conversation.application.ConversationRepository;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.EvaluationSnapshot;
+import com.enrola.conversation.domain.GuardrailCheckResult;
+import com.enrola.conversation.domain.JudgeAssessment;
 import com.enrola.conversation.domain.Lead;
 import com.enrola.conversation.domain.Message;
 import com.enrola.conversation.domain.PreSendRuleFailure;
@@ -234,13 +236,16 @@ public class JdbcConversationRepository implements ConversationRepository {
         List<EvaluationSnapshot> evaluations = conversation.evaluations();
         for (int index = 0; index < evaluations.size(); index++) {
             EvaluationSnapshot evaluation = evaluations.get(index);
+            JudgeAssessment judge = evaluation.judge().orElse(null);
             int inserted = jdbc.sql("""
                             insert into evaluation_snapshot (
                                 id, conversation_id, outbound_message_id, sequence_no,
-                                source, evaluator_version, score, summary, explanation, assessed_at
+                                source, evaluator_version, judge_status,
+                                score, summary, explanation, assessed_at
                             ) values (
                                 :id, :conversationId, :outboundMessageId, :sequenceNo,
-                                :source, :evaluatorVersion, :score, :summary, :explanation, :assessedAt
+                                :source, :evaluatorVersion, :judgeStatus,
+                                :score, :summary, :explanation, :assessedAt
                             )
                             on conflict (id) do nothing
                             """)
@@ -250,16 +255,36 @@ public class JdbcConversationRepository implements ConversationRepository {
                     .param("sequenceNo", index + 1)
                     .param("source", evaluation.source())
                     .param("evaluatorVersion", evaluation.evaluatorVersion())
-                    .param("score", evaluation.score())
-                    .param("summary", evaluation.summary())
-                    .param("explanation", evaluation.explanation())
+                    .param("judgeStatus", judge == null ? "UNAVAILABLE" : "AVAILABLE")
+                    .param("score", judge == null ? null : judge.score())
+                    .param("summary", judge == null ? null : judge.summary())
+                    .param("explanation", judge == null ? null : judge.explanation())
                     .param("assessedAt", dbTime(evaluation.assessedAt()))
                     .update();
             if (inserted == 0) {
                 continue;
             }
+            int guardrailOrder = 1;
+            for (GuardrailCheckResult guardrail : evaluation.guardrails()) {
+                jdbc.sql("""
+                                insert into evaluation_guardrail (
+                                    evaluation_id, guardrail_order, code, status, detail
+                                ) values (
+                                    :evaluationId, :guardrailOrder, :code, :status, :detail
+                                )
+                                """)
+                        .param("evaluationId", evaluation.id())
+                        .param("guardrailOrder", guardrailOrder++)
+                        .param("code", guardrail.code())
+                        .param("status", guardrail.status().name())
+                        .param("detail", guardrail.detail())
+                        .update();
+            }
+            if (judge == null) {
+                continue;
+            }
             int signalOrder = 1;
-            for (Map.Entry<String, Integer> signal : evaluation.signals().entrySet()) {
+            for (Map.Entry<String, Integer> signal : judge.signals().entrySet()) {
                 jdbc.sql("""
                                 insert into evaluation_signal (
                                     evaluation_id, signal_order, name, score
@@ -333,7 +358,7 @@ public class JdbcConversationRepository implements ConversationRepository {
 
     private List<EvaluationSnapshot> loadEvaluations(String conversationId) {
         return jdbc.sql("""
-                        select id, outbound_message_id, source, evaluator_version,
+                        select id, outbound_message_id, source, evaluator_version, judge_status,
                                score, summary, explanation, assessed_at
                           from evaluation_snapshot
                          where conversation_id = :conversationId
@@ -345,11 +370,51 @@ public class JdbcConversationRepository implements ConversationRepository {
                         resultSet.getString("outbound_message_id"),
                         resultSet.getString("source"),
                         resultSet.getString("evaluator_version"),
-                        resultSet.getInt("score"),
-                        resultSet.getString("summary"),
-                        resultSet.getString("explanation"),
-                        loadSignals(resultSet.getString("id")),
+                        loadGuardrails(resultSet.getString("id")),
+                        loadJudge(resultSet),
                         readInstant(resultSet, "assessed_at")
+                ))
+                .list();
+    }
+
+    private Optional<JudgeAssessment> loadJudge(ResultSet resultSet) throws SQLException {
+        String status = resultSet.getString("judge_status");
+        if ("UNAVAILABLE".equals(status)) {
+            if (resultSet.getObject("score") != null
+                    || resultSet.getString("summary") != null
+                    || resultSet.getString("explanation") != null
+                    || !loadSignals(resultSet.getString("id")).isEmpty()) {
+                throw new IllegalStateException("unavailable judge row contains judge data");
+            }
+            return Optional.empty();
+        }
+        if (!"AVAILABLE".equals(status)) {
+            throw new IllegalStateException("evaluation has an unknown judge status");
+        }
+        Integer score = resultSet.getObject("score", Integer.class);
+        if (score == null) {
+            throw new IllegalStateException("available judge row has no score");
+        }
+        return Optional.of(new JudgeAssessment(
+                score,
+                resultSet.getString("summary"),
+                resultSet.getString("explanation"),
+                loadSignals(resultSet.getString("id"))
+        ));
+    }
+
+    private List<GuardrailCheckResult> loadGuardrails(String evaluationId) {
+        return jdbc.sql("""
+                        select code, status, detail
+                          from evaluation_guardrail
+                         where evaluation_id = :evaluationId
+                         order by guardrail_order
+                        """)
+                .param("evaluationId", evaluationId)
+                .query((resultSet, rowNumber) -> new GuardrailCheckResult(
+                        resultSet.getString("code"),
+                        GuardrailCheckResult.Status.valueOf(resultSet.getString("status")),
+                        resultSet.getString("detail")
                 ))
                 .list();
     }

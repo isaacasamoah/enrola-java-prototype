@@ -32,6 +32,9 @@ class ConversationDesignTest {
                 .contains("Vary sentence openings")
                 .contains("may carry no course fact")
                 .doesNotContain("## OFFER_BOOKING");
+        assertThat(design.assessmentRubric())
+                .contains("Context use")
+                .contains("Do not propose replacement copy");
     }
 
     @Test
@@ -39,6 +42,8 @@ class ConversationDesignTest {
         ConversationDesign design = ConversationDesign.parse("hash-fallback.md", """
                 ## Voice
                 Calm.
+                ## Assessment rubric
+                Judge the sent message.
                 ## CONTINUE_CONVERSATION
                 Continue.
                 ## OFFER_BOOKING
@@ -56,6 +61,8 @@ class ConversationDesignTest {
     void malformedDocumentNamesTheMissingSection() {
         assertThatThrownBy(() -> ConversationDesign.parse("broken.md", """
                 version: broken-v1
+                ## Assessment rubric
+                Judge the sent message.
                 ## CONTINUE_CONVERSATION
                 Continue.
                 ## OFFER_BOOKING
@@ -72,6 +79,8 @@ class ConversationDesignTest {
                 version: proof-variant-v1
                 ## Voice
                 Write with clipped, vivid rhythm.
+                ## Assessment rubric
+                Judge the sent message without proposing a replacement.
                 ## CONTINUE_CONVERSATION
                 Continue from the lead's words.
                 ## OFFER_BOOKING
@@ -101,6 +110,8 @@ class ConversationDesignTest {
         Path malformed = temporaryDirectory.resolve("missing-completion.md");
         Files.writeString(malformed, """
                 version: malformed-v1
+                ## Assessment rubric
+                Judge the sent message.
                 ## CONTINUE_CONVERSATION
                 Continue.
                 ## OFFER_BOOKING

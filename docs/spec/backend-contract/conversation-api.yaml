@@ -107,7 +107,7 @@ paths:
           description: The inbound event is illegal in the current conversation state
   /api/v1/local-demo/conversations/{conversationId}/evaluations:
     post:
-      summary: Re-run the independent deterministic evaluator for the latest sent outbound
+      summary: Re-run the configured post-send evaluator for the latest sent outbound
       x-status: built-local-demo-only
       parameters:
         - $ref: "#/components/parameters/ConversationId"
@@ -186,7 +186,7 @@ components:
             - type: "null"
         qualityStatus:
           type: string
-          enum: [PENDING, AVAILABLE, UNAVAILABLE]
+          enum: [PENDING, AVAILABLE, PARTIAL, UNAVAILABLE]
         nextAction:
           type: string
           enum: [PROCESS_NEXT_ACTION, WAIT_FOR_LEAD_REPLY, COURSE_CHAT_ACCEPTED, DO_NOT_SEND]
@@ -295,10 +295,9 @@ components:
         - outboundMessageId
         - source
         - evaluatorVersion
-        - score
-        - summary
-        - explanation
-        - signals
+        - guardrailVerdict
+        - guardrails
+        - judge
         - assessedAt
       properties:
         id:
@@ -307,9 +306,46 @@ components:
           type: string
         source:
           type: string
-          const: independent-evaluator
+          enum: [fixture-evaluator, codex-app-server-task-independent-judge]
         evaluatorVersion:
           type: string
+        guardrailVerdict:
+          type: string
+          enum: [PASS, REVIEW, FAIL, NOT_APPLICABLE]
+        guardrails:
+          type: array
+          items:
+            $ref: "#/components/schemas/Guardrail"
+        judge:
+          oneOf:
+            - $ref: "#/components/schemas/Judge"
+            - type: "null"
+        assessedAt:
+          type: string
+          format: date-time
+    Guardrail:
+      type: object
+      additionalProperties: false
+      required: [code, status, detail]
+      properties:
+        code:
+          type: string
+          enum:
+            - UNSUPPORTED_CONCRETE_CLAIM
+            - OPT_OUT_AFFORDANCE
+            - CHANNEL_SHAPE
+            - PLACEHOLDER_RESIDUE
+            - SINGLE_NEXT_STEP
+        status:
+          type: string
+          enum: [PASS, WARNING, FAIL, NOT_APPLICABLE]
+        detail:
+          type: string
+    Judge:
+      type: object
+      additionalProperties: false
+      required: [score, summary, explanation, signals]
+      properties:
         score:
           type: integer
           minimum: 0
@@ -324,9 +360,6 @@ components:
           maxItems: 6
           items:
             $ref: "#/components/schemas/Signal"
-        assessedAt:
-          type: string
-          format: date-time
     Signal:
       type: object
       additionalProperties: false

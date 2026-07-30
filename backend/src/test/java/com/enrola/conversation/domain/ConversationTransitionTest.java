@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.COMPLETE_BOOKING;
 import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTINUE_CONVERSATION;
@@ -467,12 +468,10 @@ class ConversationTransitionTest {
         return new EvaluationSnapshot(
                 "evaluation-test-" + outboundMessageId,
                 outboundMessageId,
-                "independent-evaluator",
+                "fixture-evaluator",
                 "test-v1",
-                90,
-                "Summary",
-                "Explanation",
-                signals,
+                List.of(),
+                Optional.of(new JudgeAssessment(90, "Summary", "Explanation", signals)),
                 NOW
         );
     }

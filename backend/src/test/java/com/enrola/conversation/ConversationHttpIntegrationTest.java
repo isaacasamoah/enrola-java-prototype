@@ -49,7 +49,9 @@ class ConversationHttpIntegrationTest {
                 .andExpect(jsonPath("$.status").value("AWAITING_REPLY"))
                 .andExpect(jsonPath("$.messages[0].deliveryStatus").value("SENT"))
                 .andExpect(jsonPath("$.messages[0].sendMode").value("AUTOMATIC"))
-                .andExpect(jsonPath("$.latestEvaluation.source").value("independent-evaluator"))
+                .andExpect(jsonPath("$.latestEvaluation.source").value("fixture-evaluator"))
+                .andExpect(jsonPath("$.latestEvaluation.guardrailVerdict").value("NOT_APPLICABLE"))
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(84))
                 .andExpect(jsonPath("$.qualityStatus").value("AVAILABLE"));
     }
 
@@ -59,11 +61,11 @@ class ConversationHttpIntegrationTest {
 
         nextReply(conversationId)
                 .andExpect(jsonPath("$.messages.length()").value(3))
-                .andExpect(jsonPath("$.latestEvaluation.score").value(89));
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(89));
         nextReply(conversationId)
                 .andExpect(jsonPath("$.messages.length()").value(5))
                 .andExpect(jsonPath("$.bookingIntent.status").value("OFFERED"))
-                .andExpect(jsonPath("$.latestEvaluation.score").value(93));
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(93));
         nextReply(conversationId)
                 .andExpect(jsonPath("$.status").value("BOOKING_COMPLETE"))
                 .andExpect(jsonPath("$.bookingIntent.status").value("ACCEPTED"))
@@ -79,7 +81,7 @@ class ConversationHttpIntegrationTest {
                                 + "Reply STOP to opt out."
                 ))
                 .andExpect(jsonPath("$.evaluations.length()").value(4))
-                .andExpect(jsonPath("$.latestEvaluation.score").value(92))
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(92))
                 .andExpect(jsonPath("$.qualityStatus").value("AVAILABLE"))
                 .andExpect(jsonPath("$.nextAction").value("COURSE_CHAT_ACCEPTED"));
 
@@ -87,9 +89,9 @@ class ConversationHttpIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.messages.length()").value(7))
                 .andExpect(jsonPath("$.evaluations.length()").value(4))
-                .andExpect(jsonPath("$.latestEvaluation.score").value(92))
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(92))
                 .andExpect(jsonPath("$.latestEvaluation.evaluatorVersion")
-                        .value("local-demo-evaluator-v1"));
+                        .value("fixture-evaluator-v1"));
     }
 
     @Test
@@ -139,8 +141,8 @@ class ConversationHttpIntegrationTest {
                 .andExpect(jsonPath("$.status").value("AWAITING_REPLY"))
                 .andExpect(jsonPath("$.messages.length()").value(1))
                 .andExpect(jsonPath("$.messages[0].sendMode").value("AUTOMATIC"))
-                .andExpect(jsonPath("$.latestEvaluation.score").value(84))
-                .andExpect(jsonPath("$.latestEvaluation.signals.length()").value(6))
+                .andExpect(jsonPath("$.latestEvaluation.judge.score").value(84))
+                .andExpect(jsonPath("$.latestEvaluation.judge.signals.length()").value(6))
                 .andExpect(jsonPath("$.nextAction").value("WAIT_FOR_LEAD_REPLY"))
                 .andReturn()
                 .getResponse()

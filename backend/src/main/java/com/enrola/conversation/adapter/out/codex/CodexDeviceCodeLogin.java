@@ -32,9 +32,21 @@ public final class CodexDeviceCodeLogin {
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(90)
         )) {
+            if (args.length == 1 && "--status".equals(args[0])) {
+                CodexAppServerClient.AccountStatus status = client.accountStatus();
+                System.out.println(
+                        "Managed ChatGPT sign-in is "
+                                + ("chatgpt".equals(status.type()) ? "available." : "not available.")
+                );
+                return;
+            }
             if (args.length == 1 && "--logout".equals(args[0])) {
                 client.logout();
                 System.out.println("Managed ChatGPT sign-out completed.");
+                return;
+            }
+            if ("chatgpt".equals(client.accountStatus().type())) {
+                System.out.println("Managed ChatGPT sign-in is already available.");
                 return;
             }
             CodexAppServerClient.DeviceCodeLogin login = client.startDeviceCodeLogin();

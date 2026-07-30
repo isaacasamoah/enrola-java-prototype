@@ -234,7 +234,9 @@ public final class Conversation {
             throw new IllegalStateException("evaluation snapshot already exists");
         }
         evaluations.add(snapshot);
-        qualityStatus = QualityStatus.AVAILABLE;
+        qualityStatus = snapshot.judge().isPresent()
+                ? QualityStatus.AVAILABLE
+                : QualityStatus.PARTIAL;
         updatedAt = snapshot.assessedAt();
     }
 
@@ -401,6 +403,7 @@ public final class Conversation {
     public enum QualityStatus {
         PENDING,
         AVAILABLE,
+        PARTIAL,
         UNAVAILABLE
     }
 

@@ -143,15 +143,13 @@ public class LeadConversationService {
                     sent.id(),
                     result.source(),
                     result.evaluatorVersion(),
-                    result.score(),
-                    result.summary(),
-                    result.explanation(),
-                    result.signals(),
+                    result.guardrails(),
+                    result.judge(),
                     clock.instant()
             ));
         } catch (RuntimeException error) {
             conversation.markQualityUnavailable(clock.instant());
-            LOG.warn("Independent evaluation unavailable for conversation {}", conversation.id());
+            LOG.warn("Post-send evaluation unavailable for conversation {}", conversation.id());
         }
     }
 

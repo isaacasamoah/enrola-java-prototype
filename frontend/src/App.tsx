@@ -12,6 +12,8 @@ export default function App() {
   const [liveMessage, setLiveMessage] = useState("");
   const thread = useRef<HTMLDivElement>(null);
   const quality = conversation?.latestEvaluation ?? null;
+  const fixtureQuality = quality?.source === "fixture-evaluator";
+  const judge = quality?.judge ?? null;
   const finished = conversation?.status === "BOOKING_COMPLETE";
   const optedOut = conversation?.status === "OPTED_OUT";
   const latestMessage = conversation?.messages.at(-1) ?? null;
@@ -122,7 +124,7 @@ export default function App() {
       <section id="top" className="intro" aria-labelledby="page-title">
         <p className="eyebrow">A warmer path from interest to enrolment</p>
         <h1 id="page-title">One thoughtful conversation,<br />made visible.</h1>
-        <p>Import a lead, let the conversation progress naturally, and see an independent quality read alongside every response.</p>
+        <p>Import a lead, let the conversation progress naturally, and see a post-send quality read alongside every response.</p>
       </section>
 
       {error && <p className="request-error" role="alert">{error}</p>}
@@ -201,42 +203,97 @@ export default function App() {
 
         <aside className="quality-card" aria-labelledby="quality-title">
           <header>
-            <p className="section-label">Independent quality read</p>
+            <p className="section-label">
+              {!quality
+                ? "Post-send quality"
+                : fixtureQuality
+                  ? "Fixture quality example"
+                  : "Independent quality read"}
+            </p>
             <h2 id="quality-title">How the conversation is landing</h2>
-            <p>Deterministic assessment, kept separate from message generation.</p>
+            <p>
+              {!quality
+                ? "The latest sent message will be assessed without changing delivery."
+                : fixtureQuality
+                ? "Account-free canned scores for the public demo; no message analysis is claimed."
+                : "Same model · separate judge prompt · post-send only"}
+            </p>
           </header>
           {!quality ? (
             <div className="quality-empty">
               <div className="pulse" aria-hidden="true" />
               <p>
                 {conversation?.qualityStatus === "UNAVAILABLE"
-                  ? "Quality is unavailable for the latest turn. The sent conversation remains authoritative."
+                  ? "Deterministic assessment is unavailable for the latest turn. No score was created; the sent conversation remains authoritative."
                   : "Quality signals will appear after the first outbound message."}
               </p>
             </div>
           ) : (
             <div className="quality-content">
               {conversation?.qualityStatus === "UNAVAILABLE" && (
-                <p className="quality-warning">The latest quality read is unavailable; this is the last valid independent snapshot.</p>
+                <p className="quality-warning">The latest assessment is unavailable; this is the last valid snapshot.</p>
               )}
-              <section className="summary">
-                <div className="score-ring" aria-label={`Overall quality score ${quality.score} out of 100`}>
-                  <strong>{quality.score}</strong><span>/ 100</span>
+              {conversation?.qualityStatus === "PARTIAL" && (
+                <p className="quality-warning">Judge unavailable. Deterministic guardrail findings are retained; no score was created.</p>
+              )}
+              <section className="assessment-axes" aria-label="Quality assessment axes">
+                <div className={`guardrail-panel verdict-${quality.guardrailVerdict.toLowerCase()}`}>
+                  <p className="section-label">Deterministic guardrails</p>
+                  <strong>{guardrailLabel(quality.guardrailVerdict)}</strong>
+                  {quality.guardrails.length === 0 ? (
+                    <p>No real guardrail check ran for this fixture.</p>
+                  ) : (
+                    <ul>
+                      {quality.guardrails.map((finding) => (
+                        <li className={`finding-${finding.status.toLowerCase()}`} key={finding.code}>
+                          <span>{guardrailName(finding.code)}</span>
+                          <small>{finding.status} · {finding.detail}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                <div><p className="section-label">Thread summary</p><p>{quality.summary}</p></div>
+                <div className="judge-panel">
+                  {judge ? (
+                    <section className="summary">
+                      <div className="score-ring" aria-label={`Overall quality score ${judge.score} out of 100`}>
+                        <strong>{judge.score}</strong><span>/ 100</span>
+                      </div>
+                      <div><p className="section-label">Judge summary</p><p>{judge.summary}</p></div>
+                    </section>
+                  ) : (
+                    <div className="judge-unavailable">
+                      <p className="section-label">Qualitative judge</p>
+                      <strong>Unavailable</strong>
+                      <p>No qualitative score, summary, explanation, or signals were invented.</p>
+                    </div>
+                  )}
+                </div>
               </section>
-              <div className="signals">
-                {quality.signals.map((signal) => (
-                  <div className="signal" key={signal.name}>
-                    <span>{signal.name}</span>
-                    <div className="signal-track"><i style={{ width: `${signal.score}%` }} /></div>
-                    <strong>{signal.score}</strong>
+              {judge && (
+                <>
+                  <div className="signals">
+                    {judge.signals.map((signal) => (
+                      <div className="signal" key={signal.name}>
+                        <span>{signal.name}</span>
+                        <div className="signal-track"><i style={{ width: `${signal.score}%` }} /></div>
+                        <strong>{signal.score}</strong>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <section className="explanation">
-                <p className="section-label">Why this reads well</p><p>{quality.explanation}</p>
-              </section>
+                  <section className="explanation">
+                    <p className="section-label">Judge observations</p><p>{judge.explanation}</p>
+                  </section>
+                </>
+              )}
+              <details className="provenance">
+                <summary>Evaluation provenance</summary>
+                <p>{quality.source}</p>
+                <code>{quality.evaluatorVersion}</code>
+                {!fixtureQuality && (
+                  <p>A fresh judge task reads the finished artifact without generator drafts or reasoning. It shares the model, account, and transport and has no send authority.</p>
+                )}
+              </details>
             </div>
           )}
         </aside>
@@ -253,4 +310,23 @@ function leadDetail(conversation: ConversationView) {
 
 function messageFrom(cause: unknown) {
   return cause instanceof Error ? cause.message : "The conversation could not be updated.";
+}
+
+function guardrailLabel(verdict: ConversationView["evaluations"][number]["guardrailVerdict"]) {
+  return {
+    PASS: "Pass",
+    REVIEW: "Review",
+    FAIL: "Fail",
+    NOT_APPLICABLE: "Not run"
+  }[verdict];
+}
+
+function guardrailName(code: ConversationView["evaluations"][number]["guardrails"][number]["code"]) {
+  return {
+    UNSUPPORTED_CONCRETE_CLAIM: "Concrete claims",
+    OPT_OUT_AFFORDANCE: "Opt-out wording",
+    CHANNEL_SHAPE: "SMS shape",
+    PLACEHOLDER_RESIDUE: "Template residue",
+    SINGLE_NEXT_STEP: "Single next step"
+  }[code];
 }

@@ -11,21 +11,26 @@ This directory contains the Java 21 and Spring Boot conversation service.
 - `adapter/out/persistence/JdbcConversationRepository` maps the aggregate
   explicitly through Spring `JdbcClient`.
 - `db/migration/` owns the PostgreSQL schema through Flyway.
-- `adapter/out/localdemo/` supplies deterministic generation, sending,
-  evaluation, identifiers, clock, Maya facts, and replies under the
+- `adapter/out/localdemo/` supplies deterministic generation, sending, an
+  explicitly labelled canned evaluator fixture, identifiers, clock, Maya facts, and replies under the
   `local-demo` profile.
-- `adapter/out/codex/` supplies explicit opt-in generation through the official
-  local Codex App Server. Engineering owns the safety contract; the
-  conversation designer owns the validated, purpose-keyed Markdown guidance.
-  It implements only `ConversationModelGateway`; managed account state and
-  credentials remain owned by Codex.
+- `adapter/out/evaluation/` supplies deterministic post-send guardrails over
+  the exact sent artifact and Java-owned fact provenance.
+- `adapter/out/codex/` supplies explicit opt-in generation and a separate
+  post-send judge through the official local Codex App Server. Engineering
+  owns the safety contract; the conversation designer owns the validated,
+  purpose-keyed generation guidance and assessment rubric in one versioned
+  Markdown artifact. Managed account state and credentials remain owned by
+  Codex.
 - `adapter/in/http/LocalDemoController` exposes profile-bound fixture drivers.
   Generic import and conversation queries remain separate.
 
-Evaluation failure is non-authoritative: a sent message remains sent, the
-conversation remains in its legal state, and `qualityStatus` becomes
-`UNAVAILABLE`. A later successful local re-evaluation appends a snapshot rather
-than rewriting the sent message or an earlier evaluation.
+Evaluation is non-authoritative: a sent message remains sent and the
+conversation remains in its legal state. A successful real assessment stores
+named guardrails beside an optional six-signal judge. Judge failure stores the
+guardrails as `PARTIAL` without inventing a score; deterministic failure stores
+nothing and projects `UNAVAILABLE`. A later successful evaluation appends a
+snapshot rather than rewriting the sent message or an earlier evaluation.
 
 Completion and its confirmation are the same act. A booking cannot be recorded
 as accepted unless the confirming message was sent with a provider receipt.
@@ -48,11 +53,15 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 
 - pure aggregate transition invariants;
 - generic import and local-demo HTTP contracts;
-- the seven-message Maya transcript and scores `84 → 89 → 93 → 92`;
-- a generic six-signal fallback for any legal outbound after the four
-  hand-written evaluation turns;
+- the seven-message Maya transcript and unchanged fixture scores
+  `84 → 89 → 93 → 92`;
+- explicit fixture provenance and empty guardrails rather than a false pass;
 - exact STOP behavior at every supported conversation position;
-- evaluator failure isolation;
+- evaluator no-authority, judge-failure `PARTIAL`, deterministic
+  `UNAVAILABLE`, and App Server process-exit isolation;
+- exact-sent-artifact guardrails, including an unsupported `$499`;
+- strict six-signal judge parsing, derived score, and complete provenance;
+- Codex mode failing closed without silently selecting the fixture evaluator;
 - unsupported-fact, opt-out-wording, and placeholder refusal before send;
 - refusal and persistence of an unsupported fact returned through the Codex
   gateway, with zero sender attempts;
@@ -64,7 +73,8 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - refusal of an unsafe completion confirmation without booking completion;
 - generated conversation text never entering the factual allowlist;
 - durable completed and refused recovery after restart;
-- Flyway V1 through V3 migration from an empty database;
+- Flyway V1 through V4 migration from an empty database;
+- composite evaluation persistence and restart recovery;
 - recovery in a fresh Spring application context.
 
 The Maven test container receives the Docker socket only to create and clean up
@@ -72,12 +82,14 @@ its isolated PostgreSQL containers. The application has no Docker API access.
 
 ## Deliberate limits
 
-The deterministic model and evaluator remain the default local implementations.
-They do not read the designer-owned conversation document; their message
-provenance therefore has no `designVersion`.
+The deterministic model and canned evaluator fixture remain the default local
+implementations. They do not read the designer-owned conversation document;
+their message provenance therefore has no `designVersion`, and the fixture
+claims no real guardrail analysis.
 The opt-in Codex adapter is accepted only for one user on their own machine and
 account. It proves one complete local generation path, not structural read
-isolation at `0.145.0`, calibrated model behavior, multi-user identity,
+isolation at `0.145.0`, evaluator calibration, independence from correlated
+same-model blind spots, multi-user identity,
 production supervision, deployment, or scale. The repository contains no Enrola-owned
 credential or API-key path. Real SMS/CRM providers and production policy are
 not implemented. `ENROLA_CODEX_WORKING_DIRECTORY` should name a fresh empty

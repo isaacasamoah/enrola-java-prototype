@@ -21,7 +21,7 @@ import static com.enrola.conversation.domain.PreSendRuleFailure.Code.REQUIRED_OP
 import static com.enrola.conversation.domain.PreSendRuleFailure.Code.UNRESOLVED_PLACEHOLDER;
 import static com.enrola.conversation.domain.PreSendRuleFailure.Code.UNSUPPORTED_CONSTRAINED_FACT;
 
-final class PreSendHardRules {
+public final class PreSendHardRules {
 
     private static final String NUMBER = "(?:\\d+(?:[.,]\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|"
             + "eleven|twelve)";
@@ -69,7 +69,7 @@ final class PreSendHardRules {
     private PreSendHardRules() {
     }
 
-    static List<PreSendRuleFailure> inspect(String body, Lead lead) {
+    public static List<PreSendRuleFailure> inspect(String body, Lead lead) {
         List<PreSendRuleFailure> failures = new ArrayList<>();
         Set<FactKey> allowlist = authoritativeAllowlist(lead);
 

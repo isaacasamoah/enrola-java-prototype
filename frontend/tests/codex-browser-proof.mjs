@@ -17,28 +17,45 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto(url, { waitUntil: "networkidle" });
+  const importResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+      && response.url().endsWith("/api/v1/local-demo/scenarios/maya/import")
+  );
   await page.getByRole("button", { name: "Import CRM lead" }).click();
+  const firstProjection = await (await importResponse).json();
   await page.getByText("Sent automatically").first().waitFor({ timeout: 120_000 });
-  await page.getByLabel("Overall quality score 84 out of 100").waitFor();
+  const judgedScores = [requireRealEvaluation(firstProjection, 1)];
+  await page.getByLabel(`Overall quality score ${judgedScores[0]} out of 100`).waitFor();
 
-  for (const expectedScore of [89, 93]) {
+  for (const expectedEvaluationCount of [2, 3]) {
+    const advanceResponse = page.waitForResponse((response) =>
+      response.request().method() === "POST"
+        && response.url().includes("/api/v1/local-demo/conversations/")
+        && response.url().endsWith("/next-reply")
+    );
     await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
-    await page.getByLabel(`Overall quality score ${expectedScore} out of 100`)
-      .waitFor({ timeout: 120_000 });
+    const turnProjection = await (await advanceResponse).json();
+    const score = requireRealEvaluation(turnProjection, expectedEvaluationCount);
+    judgedScores.push(score);
+    await page.getByLabel(`Overall quality score ${score} out of 100`).waitFor();
   }
+  const completionResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST"
+      && response.url().includes("/api/v1/local-demo/conversations/")
+      && response.url().endsWith("/next-reply")
+  );
   await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
+  const completedProjection = await (await completionResponse).json();
   await page.getByRole("button", { name: "Conversation complete" })
     .waitFor({ timeout: 120_000 });
-  await page.getByLabel("Overall quality score 92 out of 100").waitFor();
+  const completionScore = requireRealEvaluation(completedProjection, 4);
+  judgedScores.push(completionScore);
+  await page.getByLabel(`Overall quality score ${completionScore} out of 100`).waitFor();
 
   const conversationId = new URL(page.url()).searchParams.get("conversation");
   requireCondition(conversationId, "browser URL does not retain the conversation id");
 
-  const projection = await page.evaluate(async (id) => {
-    const response = await fetch(`/api/v1/conversations/${encodeURIComponent(id)}`);
-    if (!response.ok) throw new Error(`conversation read failed with ${response.status}`);
-    return response.json();
-  }, conversationId);
+  const projection = completedProjection;
   const outbound = projection.messages.filter((message) => message.direction === "OUTBOUND");
   const renderedMessages = page.locator(".message");
   const renderedOutboundBodies = page.locator(".message.outbound > p");
@@ -104,6 +121,22 @@ try {
     new Set(outbound.map((message) => message.designVersion)).size === 1,
     "one journey contains mixed conversation-design versions"
   );
+  requireCondition(
+    projection.evaluations.every((evaluation) =>
+      evaluation.source === "codex-app-server-task-independent-judge"
+      && evaluation.judge !== null
+      && evaluation.evaluatorVersion.includes("design=nepq-starter-v1")
+      && evaluation.evaluatorVersion.includes("rubric=nepq-starter-v1")
+      && evaluation.evaluatorVersion.includes("prompt-v1")
+      && evaluation.evaluatorVersion.includes("model=")
+      && evaluation.evaluatorVersion.includes("effort=")
+    ),
+    "real evaluator provenance is incomplete or a fixture result appeared"
+  );
+  requireCondition(
+    await page.getByText("Same model · separate judge prompt · post-send only").count() === 1,
+    "panel does not state the bounded independence claim"
+  );
   requireCondition(metrics.scrollWidth === metrics.clientWidth, "page has horizontal overflow");
   requireCondition(errors.length === 0, `browser errors: ${errors.join(" | ")}`);
 
@@ -123,6 +156,8 @@ try {
     bookingStatus: projection.bookingIntent.status,
     outboundPurposes: outbound.map((message) => message.outboundPurpose),
     designVersions: outbound.map((message) => message.designVersion),
+    judgedScores,
+    evaluatorVersions: projection.evaluations.map((evaluation) => evaluation.evaluatorVersion),
     transcript: projection.messages.map((message) => ({
       direction: message.direction,
       purpose: message.outboundPurpose,
@@ -133,4 +168,26 @@ try {
   }));
 } finally {
   await browser.close();
+}
+
+function requireRealEvaluation(projection, expectedCount) {
+  requireCondition(
+    projection.evaluations.length === expectedCount,
+    `expected ${expectedCount} real evaluations, observed ${projection.evaluations.length}`
+  );
+  const evaluation = projection.latestEvaluation;
+  requireCondition(evaluation?.source === "codex-app-server-task-independent-judge",
+    "latest evaluation did not come from the real judge");
+  requireCondition(evaluation?.judge !== null, "latest real evaluation has no judge result");
+  requireCondition(
+    Number.isInteger(evaluation?.judge?.score)
+      && evaluation.judge.score >= 0
+      && evaluation.judge.score <= 100,
+    "latest real judge score is outside the 0–100 scale"
+  );
+  requireCondition(
+    evaluation.guardrailVerdict === "PASS" || evaluation.guardrailVerdict === "REVIEW",
+    "safe real journey has a failing deterministic guardrail"
+  );
+  return evaluation.judge.score;
 }

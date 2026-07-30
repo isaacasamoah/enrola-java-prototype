@@ -18,7 +18,7 @@ export type NextAction =
   | "COURSE_CHAT_ACCEPTED"
   | "DO_NOT_SEND";
 
-export type QualityStatus = "PENDING" | "AVAILABLE" | "UNAVAILABLE";
+export type QualityStatus = "PENDING" | "AVAILABLE" | "PARTIAL" | "UNAVAILABLE";
 
 export type ConversationView = {
   conversationId: string;
@@ -70,12 +70,25 @@ export type ConversationView = {
 export type EvaluationView = {
   id: string;
   outboundMessageId: string;
-  source: "independent-evaluator";
+  source: "fixture-evaluator" | "codex-app-server-task-independent-judge";
   evaluatorVersion: string;
-  score: number;
-  summary: string;
-  explanation: string;
-  signals: Array<{ name: SignalName; score: number }>;
+  guardrailVerdict: "PASS" | "REVIEW" | "FAIL" | "NOT_APPLICABLE";
+  guardrails: Array<{
+    code:
+      | "UNSUPPORTED_CONCRETE_CLAIM"
+      | "OPT_OUT_AFFORDANCE"
+      | "CHANNEL_SHAPE"
+      | "PLACEHOLDER_RESIDUE"
+      | "SINGLE_NEXT_STEP";
+    status: "PASS" | "WARNING" | "FAIL" | "NOT_APPLICABLE";
+    detail: string;
+  }>;
+  judge: {
+    score: number;
+    summary: string;
+    explanation: string;
+    signals: Array<{ name: SignalName; score: number }>;
+  } | null;
   assessedAt: string;
 };
 

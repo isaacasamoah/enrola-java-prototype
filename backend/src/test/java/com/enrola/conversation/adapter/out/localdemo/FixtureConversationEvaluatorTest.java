@@ -20,7 +20,7 @@ import static com.enrola.conversation.domain.Conversation.OutboundPurpose.CONTIN
 import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class LocalDemoEvaluatorFallbackTest {
+class FixtureConversationEvaluatorTest {
 
     private static final Instant NOW = Instant.parse("2026-07-30T01:00:00Z");
 
@@ -57,7 +57,7 @@ class LocalDemoEvaluatorFallbackTest {
                         "receipt-" + outbound.messageId(),
                         NOW
                 ),
-                new LocalDemoConfiguration().deterministicConversationEvaluator(false),
+                new FixtureConversationEvaluator(false),
                 kind -> kind + "-" + identifier.incrementAndGet(),
                 Clock.fixed(NOW, ZoneOffset.UTC)
         );
@@ -78,9 +78,11 @@ class LocalDemoEvaluatorFallbackTest {
         assertThat(conversation.outboundCount()).isEqualTo(5);
         assertThat(conversation.evaluations()).hasSize(5);
         assertThat(conversation.qualityStatus()).isEqualTo(Conversation.QualityStatus.AVAILABLE);
-        assertThat(conversation.evaluations().getLast().score()).isEqualTo(80);
-        assertThat(conversation.evaluations().getLast().signals()).hasSize(6);
-        assertThat(conversation.evaluations().getLast().summary())
+        assertThat(conversation.evaluations().getLast().source()).isEqualTo("fixture-evaluator");
+        assertThat(conversation.evaluations().getLast().guardrails()).isEmpty();
+        assertThat(conversation.evaluations().getLast().judge().orElseThrow().score()).isEqualTo(80);
+        assertThat(conversation.evaluations().getLast().judge().orElseThrow().signals()).hasSize(6);
+        assertThat(conversation.evaluations().getLast().judge().orElseThrow().summary())
                 .contains("generic deterministic local-demo quality assessment");
     }
 }

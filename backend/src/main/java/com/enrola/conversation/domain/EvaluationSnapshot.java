@@ -1,20 +1,17 @@
 package com.enrola.conversation.domain;
 
 import java.time.Instant;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public record EvaluationSnapshot(
         String id,
         String outboundMessageId,
         String source,
         String evaluatorVersion,
-        int score,
-        String summary,
-        String explanation,
-        Map<String, Integer> signals,
+        List<GuardrailCheckResult> guardrails,
+        Optional<JudgeAssessment> judge,
         Instant assessedAt
 ) {
     public EvaluationSnapshot {
@@ -22,23 +19,24 @@ public record EvaluationSnapshot(
         outboundMessageId = requireText(outboundMessageId, "outbound message id");
         source = requireText(source, "evaluation source");
         evaluatorVersion = requireText(evaluatorVersion, "evaluator version");
-        if (score < 0 || score > 100) {
-            throw new IllegalArgumentException("evaluation score must be between 0 and 100");
-        }
-        summary = requireText(summary, "evaluation summary");
-        explanation = requireText(explanation, "evaluation explanation");
-        Objects.requireNonNull(signals, "evaluation signals are required");
-        if (signals.size() != 6) {
-            throw new IllegalArgumentException("an evaluation must contain exactly six signals");
-        }
-        signals = Collections.unmodifiableMap(new LinkedHashMap<>(signals));
-        signals.forEach((name, signalScore) -> {
-            requireText(name, "signal name");
-            if (signalScore == null || signalScore < 0 || signalScore > 100) {
-                throw new IllegalArgumentException("signal score must be between 0 and 100");
-            }
-        });
+        guardrails = List.copyOf(Objects.requireNonNull(guardrails, "guardrails are required"));
+        judge = Objects.requireNonNull(judge, "judge result is required");
         Objects.requireNonNull(assessedAt, "assessment time is required");
+    }
+
+    public GuardrailVerdict guardrailVerdict() {
+        if (guardrails.isEmpty()
+                || guardrails.stream().allMatch(result ->
+                result.status() == GuardrailCheckResult.Status.NOT_APPLICABLE)) {
+            return GuardrailVerdict.NOT_APPLICABLE;
+        }
+        if (guardrails.stream().anyMatch(result -> result.status() == GuardrailCheckResult.Status.FAIL)) {
+            return GuardrailVerdict.FAIL;
+        }
+        if (guardrails.stream().anyMatch(result -> result.status() == GuardrailCheckResult.Status.WARNING)) {
+            return GuardrailVerdict.REVIEW;
+        }
+        return GuardrailVerdict.PASS;
     }
 
     private static String requireText(String value, String label) {
@@ -47,5 +45,12 @@ public record EvaluationSnapshot(
             throw new IllegalArgumentException(label + " is required");
         }
         return value;
+    }
+
+    public enum GuardrailVerdict {
+        PASS,
+        REVIEW,
+        FAIL,
+        NOT_APPLICABLE
     }
 }

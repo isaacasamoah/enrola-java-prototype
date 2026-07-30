@@ -36,7 +36,8 @@ async function runJourney(viewport) {
     text.match(/Reply STOP to opt out\./g)?.length >= 4,
     `${viewport.width}px shows exact opt-out wording on every sent outbound`
   );
-  await assert(text.includes("INDEPENDENT QUALITY READ") && text.includes("92"), `${viewport.width}px shows independent final quality`);
+  await assert(text.includes("FIXTURE QUALITY EXAMPLE") && text.includes("92"), `${viewport.width}px shows the account-free fixture quality`);
+  await assert(text.includes("No real guardrail check ran for this fixture."), `${viewport.width}px does not claim the fixture ran real guardrails`);
   await assert(text.includes("your short course chat about evening study in the Diploma of Community Services is confirmed"), `${viewport.width}px shows the completion confirmation`);
   await assert(text.includes("https://meet.example.invalid/diploma-community-services-chat"), `${viewport.width}px shows the meeting link`);
   await assert(text.includes("Maya’s course chat is confirmed, with a clear meeting link in the final message."), `${viewport.width}px reaches the next step`);

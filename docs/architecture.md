@@ -26,7 +26,8 @@ LeadConversationService  <---- transaction boundary
   +--> ConversationRepository ----> JdbcConversationRepository ----> PostgreSQL
   +--> ConversationModelGateway -+-> deterministic local adapter (default)
   |                              `-> Codex App Server adapter (opt-in)
-  +--> ConversationEvaluator -----> deterministic local evaluator
+  +--> ConversationEvaluator -+---> labelled fixture evaluator (default)
+  |                           `---> deterministic guardrails + Codex judge
   +--> OutboundMessagePort --------> deterministic local sender
   `--> IdentifierSource / Clock ---> deterministic local fixtures
 ```
@@ -75,12 +76,15 @@ Because completion is carried by its confirmation outbound, a refused
 `COMPLETE_BOOKING` proposal leaves the booking offered and the conversation
 ready for an explicitly corrected proposal.
 
-Evaluation failure is deliberately non-authoritative. A sent message remains
-sent and the legal conversation state remains unchanged. The projection marks
-quality unavailable until a later successful evaluation appends a new snapshot.
-The local deterministic evaluator has hand-written reads for outbounds one
-through four and a generic populated six-signal fallback for any later legal
-outbound, so a missing fixture is not mistaken for evaluator failure.
+Evaluation is deliberately non-authoritative. A sent message remains sent and
+the legal conversation state remains unchanged. The real adapter first runs
+deterministic guardrails over the exact sent artifact and Java-owned fact
+provenance, then asks a fresh observation-only judge task to assess six
+qualitative dimensions. Judge failure preserves the guardrails in a `PARTIAL`
+snapshot with no score. Deterministic failure produces no snapshot and projects
+`UNAVAILABLE`. Neither state can veto, retry, regenerate, authorize, or reverse
+a send. The account-free fixture is a separate adapter with exact canned scores
+and empty guardrails, so it cannot be mistaken for real analysis.
 
 ### Adapters
 
@@ -89,12 +93,16 @@ outbound, so a missing fixture is not mistaken for evaluator failure.
   statements, ordered appends, and optimistic versions.
 - Flyway owns the database schema.
 - Local-demo adapters provide deterministic lead and course records, replies,
-  message proposals, evaluator results, identifiers, and delivery.
-- The Codex adapter supplies only message proposals. It owns one local
-  App Server child and composes an engineering safety contract with the
-  selected purpose section from the designer-owned conversation document.
-  Codex owns managed ChatGPT account state and credentials. No domain,
-  workflow, evaluator, or HTTP type depends on the App Server protocol.
+  message proposals, canned evaluator results, identifiers, and delivery.
+- The deterministic evaluation adapter compares constrained values only with
+  provenance-bearing Java lead/course facts and applies the versioned message
+  policy. Generated and inbound transcript text never expands that authority.
+- The Codex adapter owns one local App Server child and two separate tasks:
+  generation composes an engineering safety contract with the selected purpose
+  section; post-send evaluation composes the designer-owned assessment rubric
+  into a fresh read-only judge thread. Codex owns managed ChatGPT account state
+  and credentials. No domain, workflow, persistence, or HTTP type depends on
+  the App Server protocol.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable.
 
@@ -116,6 +124,9 @@ migration can honestly manufacture the missing provider receipt.
 Flyway migration V3 adds nullable `design_version` message provenance. Codex
 proposals populate it before Java decides whether to send or refuse them;
 deterministic and inbound messages leave it null.
+Flyway migration V4 changes evaluations to one composite: ordered guardrail
+rows plus an all-present or all-absent judge group. Existing fixture snapshots
+migrate as available judge results; no history is re-scored.
 
 ## Generation selection
 
@@ -124,7 +135,7 @@ deterministic and inbound messages leave it null.
 opt-in adapter is unavailable, the existing dependency error reaches HTTP and
 the transaction rolls back; there is no silent deterministic fallback.
 
-The Codex prompt is composed in this order:
+The Codex generation prompt is composed in this order:
 
 1. unchanged engineering `baseInstructions`: bounded generator, no tools, one
    schema object;
@@ -139,9 +150,20 @@ repository prose: a conversation designer owns its content, while reviewed
 merge remains the trust gate. `ENROLA_CONVERSATION_DESIGN` may name a local
 override for iteration. The Codex configuration reads and validates the complete
 document during context startup, failing rather than silently omitting missing,
-empty, duplicate, or unknown sections. The first-line version slug or SHA-256
+empty, duplicate, or unknown sections, including the assessment rubric. The
+first-line version slug or SHA-256
 fallback is persisted with every Codex proposal and exposed as
 `messages[].designVersion`.
+
+After a send, the real evaluator starts another ephemeral read-only thread
+using the same selected model, account, quota, and App Server transport. It
+receives only canonical lead/course facts, state, ordered transcript through
+the assessed outbound, its purpose, and the trusted assessment rubric. It does
+not receive generator drafts or reasoning and it has no send authority. This
+is task and structural independence, not model independence. Snapshot
+provenance records the guardrail, design, rubric, prompt, model, and reasoning
+effort versions. A guardrail verdict is always rendered beside—not folded
+into—the rounded six-signal judge score.
 
 The deterministic adapter does not load or interpret conversation design. Its
 current meeting-link fixture follows the same Java-owned `CourseRecord`, but
@@ -152,8 +174,9 @@ The exact design and real proof are recorded in
 
 ## Deliberate limits
 
-The App Server adapter proves one local single-operator generation path and its
-process-dead failure behavior. The accepted demo boundary does not prove
-structural read isolation at `0.145.0`, calibration, multi-user identity or
-account isolation, production supervision, deployment, retries, scale, or
-delivery. Evaluation and sending remain local deterministic adapters.
+The App Server adapter proves one local single-operator generation and
+post-send evaluation path plus bounded process-dead behavior. The accepted demo
+boundary does not prove structural read isolation at `0.145.0`, evaluator
+validity or calibration, independence from correlated same-model blind spots,
+multi-user identity or account isolation, production supervision, deployment,
+retries, scale, or delivery. Sending remains a local deterministic adapter.

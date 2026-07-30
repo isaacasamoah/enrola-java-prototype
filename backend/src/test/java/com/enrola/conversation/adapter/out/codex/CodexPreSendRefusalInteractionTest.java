@@ -31,7 +31,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "enrola.generation.provider=codex")
+@SpringBootTest(properties = {
+        "enrola.generation.provider=codex",
+        "enrola.generation.codex.command=/definitely-missing-enrola-codex"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("local-demo")
 @Testcontainers
@@ -106,6 +109,11 @@ class CodexPreSendRefusalInteractionTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.messages[0].deliveryStatus").value("SENT"))
                 .andExpect(jsonPath("$.messages[0].designVersion").value(DESIGN_VERSION))
+                .andExpect(jsonPath("$.qualityStatus").value("PARTIAL"))
+                .andExpect(jsonPath("$.latestEvaluation.source")
+                        .value(CodexConversationEvaluator.SOURCE))
+                .andExpect(jsonPath("$.latestEvaluation.guardrails.length()").value(5))
+                .andExpect(jsonPath("$.latestEvaluation.judge").doesNotExist())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();

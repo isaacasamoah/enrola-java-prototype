@@ -1,5 +1,7 @@
 package com.enrola.conversation.adapter.out.codex;
 
+import com.enrola.conversation.adapter.out.evaluation.DeterministicGuardrails;
+import com.enrola.conversation.application.ConversationEvaluator;
 import com.enrola.conversation.application.ConversationModelGateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -61,5 +63,21 @@ public class CodexAppServerConfiguration {
             CodexMessageGenerator generator
     ) {
         return new CodexAppServerConversationModelGateway(json, generator);
+    }
+
+    @Bean
+    ConversationEvaluator codexConversationEvaluator(
+            ObjectMapper json,
+            CodexAppServerClient client,
+            ConversationDesign conversationDesign,
+            @Value("${enrola.evaluation.codex.turn-timeout:20s}") Duration turnTimeout
+    ) {
+        return new CodexConversationEvaluator(
+                json,
+                DeterministicGuardrails.standard(),
+                client,
+                conversationDesign,
+                turnTimeout
+        );
     }
 }

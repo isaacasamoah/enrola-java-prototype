@@ -24,18 +24,22 @@ final class ConversationDesign {
     private static final Pattern VERSION_SLUG = Pattern.compile("[a-z0-9][a-z0-9._-]{0,63}");
     private static final Pattern SECTION_HEADING = Pattern.compile("^##\\s+(.+?)\\s*$");
     private static final String VOICE = "Voice";
+    private static final String ASSESSMENT_RUBRIC = "Assessment rubric";
 
     private final String version;
     private final String voice;
+    private final String assessmentRubric;
     private final Map<Conversation.OutboundPurpose, String> purposeInstructions;
 
     private ConversationDesign(
             String version,
             String voice,
+            String assessmentRubric,
             Map<Conversation.OutboundPurpose, String> purposeInstructions
     ) {
         this.version = version;
         this.voice = voice;
+        this.assessmentRubric = assessmentRubric;
         this.purposeInstructions = Map.copyOf(purposeInstructions);
     }
 
@@ -87,6 +91,7 @@ final class ConversationDesign {
         StringBuilder currentBody = new StringBuilder();
         Set<String> seenSections = new HashSet<>();
         String voice = "";
+        String assessmentRubric = "";
         Map<Conversation.OutboundPurpose, String> purposes =
                 new EnumMap<>(Conversation.OutboundPurpose.class);
 
@@ -97,6 +102,8 @@ final class ConversationDesign {
                     String body = requiredBody(source, currentSection, currentBody);
                     if (VOICE.equals(currentSection)) {
                         voice = body;
+                    } else if (ASSESSMENT_RUBRIC.equals(currentSection)) {
+                        assessmentRubric = body;
                     } else {
                         purposes.put(Conversation.OutboundPurpose.valueOf(currentSection), body);
                     }
@@ -115,17 +122,22 @@ final class ConversationDesign {
             String body = requiredBody(source, currentSection, currentBody);
             if (VOICE.equals(currentSection)) {
                 voice = body;
+            } else if (ASSESSMENT_RUBRIC.equals(currentSection)) {
+                assessmentRubric = body;
             } else {
                 purposes.put(Conversation.OutboundPurpose.valueOf(currentSection), body);
             }
         }
 
+        if (assessmentRubric.isBlank()) {
+            throw malformed(source, "missing required section ## " + ASSESSMENT_RUBRIC);
+        }
         for (Conversation.OutboundPurpose purpose : Conversation.OutboundPurpose.values()) {
             if (!purposes.containsKey(purpose)) {
                 throw malformed(source, "missing required section ## " + purpose.name());
             }
         }
-        return new ConversationDesign(version, voice, purposes);
+        return new ConversationDesign(version, voice, assessmentRubric, purposes);
     }
 
     String version() {
@@ -140,6 +152,10 @@ final class ConversationDesign {
         selected.append("## ").append(purpose.name()).append('\n')
                 .append(purposeInstructions.get(purpose));
         return selected.toString();
+    }
+
+    String assessmentRubric() {
+        return assessmentRubric;
     }
 
     private static String version(String firstLine, String content, String source) {
@@ -157,6 +173,9 @@ final class ConversationDesign {
     private static String canonicalSection(String source, String rawName) {
         if (VOICE.equals(rawName)) {
             return VOICE;
+        }
+        if (ASSESSMENT_RUBRIC.equals(rawName)) {
+            return ASSESSMENT_RUBRIC;
         }
         try {
             return Conversation.OutboundPurpose.valueOf(rawName).name();
