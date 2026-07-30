@@ -238,7 +238,13 @@ async function runRecoveryJourney() {
       && processed.messages.at(-1).direction === "OUTBOUND",
     "retry did not continue from the same durable Maya reply"
   );
-  requireCondition(errors.length === 0, `recovery browser errors: ${errors.join(" | ")}`);
+  const unexpectedErrors = errors.filter((error) =>
+    !error.includes("status of 503 (Service Unavailable)")
+  );
+  requireCondition(
+    unexpectedErrors.length === 0,
+    `recovery browser errors: ${unexpectedErrors.join(" | ")}`
+  );
   const result = {
     conversationId: processed.conversationId,
     recordedBody: reply,
