@@ -40,6 +40,10 @@ try {
     return response.json();
   }, conversationId);
   const outbound = projection.messages.filter((message) => message.direction === "OUTBOUND");
+  const renderedMessages = page.locator(".message");
+  const renderedOutboundBodies = page.locator(".message.outbound > p");
+  const renderedOutboundText = await renderedOutboundBodies.allTextContents();
+  const renderedCompletion = renderedOutboundText.at(-1);
   const metrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth
@@ -50,6 +54,26 @@ try {
   requireCondition(projection.nextAction === "COURSE_CHAT_ACCEPTED", "next action is not complete");
   requireCondition(projection.messages.length === 7, "completed journey does not contain seven messages");
   requireCondition(outbound.length === 4, "completed journey does not contain four outbounds");
+  requireCondition(
+    await renderedMessages.count() === 7,
+    "browser does not render all seven conversation messages"
+  );
+  requireCondition(
+    await renderedOutboundBodies.count() === 4,
+    "browser does not render all four outbound messages"
+  );
+  requireCondition(
+    renderedOutboundText.every((body) => body.endsWith("Reply STOP to opt out.")),
+    "at least one rendered outbound is missing the exact opt-out ending"
+  );
+  requireCondition(
+    renderedCompletion?.toLowerCase().includes("confirm"),
+    "rendered completion does not clearly confirm the course chat"
+  );
+  requireCondition(
+    renderedCompletion?.includes("https://enrol.example.invalid/diploma-community-services"),
+    "rendered completion does not contain the supplied enrolment URL"
+  );
   requireCondition(
     outbound.every((message) => message.deliveryStatus === "SENT"),
     "at least one outbound was not sent"

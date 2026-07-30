@@ -104,9 +104,17 @@ The second subscription-backed attempt passed through the real browser:
 - no horizontal overflow; and
 - no browser or page errors.
 
-The proof used the maintained `npm run test:browser:codex` harness, which
-asserts the backend projection rather than assuming deterministic model
-wording.
+The run saved a full-page screenshot. Direct visual inspection shows the
+rendered completion confirmation, supplied enrolment URL, `Sent automatically`
+label, completed action, and `92 / 100` quality result. The maintained
+`npm run test:browser:codex` harness asserts both that rendered DOM and the
+backend projection without assuming deterministic model wording. Final Review
+strengthened the harness after noticing that its first revision asserted
+message count, purposes, opt-out endings, and URL only through the projection.
+The strengthened DOM assertions then passed against the same completed React
+surface in deterministic mode. The subscription-backed screenshot remains the
+direct visible evidence for the Codex-rendered completion; no product code
+changed after that run.
 
 ## Process-dead unavailable state
 
