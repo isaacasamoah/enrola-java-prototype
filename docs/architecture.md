@@ -122,17 +122,19 @@ requeues them in message order. Normal evaluator failure still converges to
 - The deterministic evaluation adapter compares constrained values only with
   provenance-bearing Java lead/course facts and applies the versioned message
   policy. Generated and inbound transcript text never expands that authority.
-- The Codex adapter owns one local App Server child and two separate tasks:
-  generation composes an engineering safety contract with every currently
-  legal purpose section, then asks the model to choose one member; post-send
-  evaluation composes the designer-owned assessment rubric into a fresh
-  read-only judge thread. Codex owns managed ChatGPT account state and
-  credentials. No domain, workflow, persistence, or HTTP type depends on the
-  App Server protocol.
-- Codex startup pre-warms the owned App Server, account/quota preflight, and a
-  disposable thread. Prewarm never creates an Enrola conversation. Failure is
-  logged without crashing boot, leaving requests to expose the existing
-  dependency-unavailable boundary.
+- The Codex adapter owns two local App Server children with independent
+  synchronized transports. The prewarmed generation lane composes an
+  engineering safety contract with every currently legal purpose section, then
+  asks the model to choose one member. The lazily started evaluation lane
+  composes the designer-owned assessment rubric into a fresh read-only judge
+  thread. A slow judge therefore cannot hold the next generation request behind
+  its transport monitor. Both lanes use the same managed ChatGPT account,
+  selected model, design, and protocol. No domain, workflow, persistence, or
+  HTTP type depends on the App Server protocol.
+- Codex startup pre-warms the generation App Server, account/quota preflight,
+  and a disposable thread. Prewarm never creates an Enrola conversation.
+  Failure is logged without crashing boot, leaving requests to expose the
+  existing dependency-unavailable boundary.
 - React renders only the backend projection and retains the conversation
   identifier in the URL so refresh and restart behavior are observable. While
   the newest sent outbound is `PENDING`, React polls the projection and renders
@@ -197,7 +199,8 @@ fallback is persisted with every Codex proposal and exposed as
 
 After a send, the request returns the committed pending projection. The real
 evaluator then starts another ephemeral read-only thread
-using the same selected model, account, quota, and App Server transport. It
+using the same selected model, account, quota, and protocol through its own
+App Server process and transport. It
 receives only canonical lead/course facts, state, ordered transcript through
 the assessed outbound, its purpose, and the trusted assessment rubric. It does
 not receive generator drafts or reasoning and it has no send authority. This
@@ -219,8 +222,8 @@ The exact design and real proof are recorded in
 
 ## Deliberate limits
 
-The App Server adapter proves one local single-operator generation and
-post-send evaluation path plus bounded process-dead behavior. The accepted demo
+The App Server adapter proves one local single-operator generation path and one
+separate post-send evaluation path plus bounded process-dead behavior. The accepted demo
 boundary does not prove structural read isolation at `0.145.0`, evaluator
 validity or calibration, independence from correlated same-model blind spots,
 multi-user identity or account isolation, production supervision, deployment,

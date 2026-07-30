@@ -3,6 +3,11 @@
 Date: 2026-07-29
 Final verdict: `ready for human Spec Gate`
 
+Historical record: the approved evaluator originally shared generation's App
+Server transport. The latency-and-layout follow-on preserves the same-model and
+no-authority claims but uses an independent client process so a judge cannot
+delay a later generation request.
+
 ## Review targets
 
 - Repository: `isaacasamoah/enrola-java-prototype`

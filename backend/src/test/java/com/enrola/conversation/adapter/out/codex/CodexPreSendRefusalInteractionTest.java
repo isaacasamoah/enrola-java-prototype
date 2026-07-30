@@ -6,6 +6,7 @@ import com.enrola.conversation.domain.Conversation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -288,6 +289,7 @@ class CodexPreSendRefusalInteractionTest {
 
         @Bean
         @Primary
+        @Qualifier("generationCodexAppServerClient")
         CodexMessageGenerator unsupportedFactCodexResult(ObjectMapper json) {
             return (prompt, schema) -> {
                 LAST_PROMPT.set(prompt.deepCopy());

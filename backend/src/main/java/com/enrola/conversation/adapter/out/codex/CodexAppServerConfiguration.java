@@ -3,6 +3,7 @@ package com.enrola.conversation.adapter.out.codex;
 import com.enrola.conversation.adapter.out.evaluation.DeterministicGuardrails;
 import com.enrola.conversation.application.ConversationEvaluator;
 import com.enrola.conversation.application.ConversationModelGateway;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -22,9 +23,8 @@ import java.util.concurrent.Executors;
 )
 public class CodexAppServerConfiguration {
 
-    @Bean(destroyMethod = "close")
-    CodexAppServerClient codexAppServerClient(
-            ObjectMapper json,
+    @Bean
+    CodexAppServerSettings codexAppServerSettings(
             ConversationDesign conversationDesign,
             @Value("${enrola.generation.codex.command:codex}") String command,
             @Value("${enrola.generation.codex.working-directory:}") String workingDirectory,
@@ -38,18 +38,32 @@ public class CodexAppServerConfiguration {
                 ? Path.of(System.getProperty("user.dir"))
                 : Path.of(workingDirectory);
         Path codexHome = home.isBlank() ? null : Path.of(home);
-        return new CodexAppServerClient(
-                json,
+        return new CodexAppServerSettings(
+                conversationDesign,
                 command,
                 cwd,
                 codexHome,
-                CodexAppServerClient.SUPPORTED_VERSION,
                 model,
                 effort,
-                conversationDesign,
                 requestTimeout,
                 turnTimeout
         );
+    }
+
+    @Bean(name = "generationCodexAppServerClient", destroyMethod = "close")
+    CodexAppServerClient generationCodexAppServerClient(
+            ObjectMapper json,
+            CodexAppServerSettings settings
+    ) {
+        return settings.newClient(json);
+    }
+
+    @Bean(name = "evaluationCodexAppServerClient", destroyMethod = "close")
+    CodexAppServerClient evaluationCodexAppServerClient(
+            ObjectMapper json,
+            CodexAppServerSettings settings
+    ) {
+        return settings.newClient(json);
     }
 
     @Bean
@@ -62,7 +76,7 @@ public class CodexAppServerConfiguration {
     @Bean
     ConversationModelGateway codexConversationModelGateway(
             ObjectMapper json,
-            CodexMessageGenerator generator
+            @Qualifier("generationCodexAppServerClient") CodexMessageGenerator generator
     ) {
         return new CodexAppServerConversationModelGateway(json, generator);
     }
@@ -70,7 +84,7 @@ public class CodexAppServerConfiguration {
     @Bean
     ConversationEvaluator codexConversationEvaluator(
             ObjectMapper json,
-            CodexAppServerClient client,
+            @Qualifier("evaluationCodexAppServerClient") CodexAppServerClient client,
             ConversationDesign conversationDesign,
             @Value("${enrola.evaluation.codex.turn-timeout:20s}") Duration turnTimeout
     ) {
@@ -84,7 +98,9 @@ public class CodexAppServerConfiguration {
     }
 
     @Bean
-    CodexAppServerPrewarmer codexAppServerPrewarmer(CodexAppServerClient client) {
+    CodexAppServerPrewarmer codexAppServerPrewarmer(
+            @Qualifier("generationCodexAppServerClient") CodexAppServerClient client
+    ) {
         return new CodexAppServerPrewarmer(client);
     }
 
@@ -95,5 +111,31 @@ public class CodexAppServerConfiguration {
                         .name("enrola-post-send-evaluation-", 0)
                         .factory()
         );
+    }
+
+    record CodexAppServerSettings(
+            ConversationDesign conversationDesign,
+            String command,
+            Path workingDirectory,
+            Path codexHome,
+            String model,
+            String effort,
+            Duration requestTimeout,
+            Duration turnTimeout
+    ) {
+        CodexAppServerClient newClient(ObjectMapper json) {
+            return new CodexAppServerClient(
+                    json,
+                    command,
+                    workingDirectory,
+                    codexHome,
+                    CodexAppServerClient.SUPPORTED_VERSION,
+                    model,
+                    effort,
+                    conversationDesign,
+                    requestTimeout,
+                    turnTimeout
+            );
+        }
     }
 }

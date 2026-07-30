@@ -116,10 +116,14 @@ Testcontainers suite uses PostgreSQL 15 and covers:
 - composite evaluation persistence and restart recovery;
 - ordered recovery of multiple interrupted pending evaluations after restart;
 - Codex-mode request completion before deferred evaluation;
+- a rapid lead reply returning while the preceding evaluation remains blocked,
+  with separate generation and evaluation App Server clients;
 - a lead reply committing safely while the previous evaluation append is
   concurrent;
 - failed App Server prewarm leaving a healthy backend with visible request
   unavailability;
+- account-null App Server prewarm leaving Spring healthy and the import boundary
+  visibly unavailable;
 - recovery in a fresh Spring application context.
 
 The Maven test container receives the Docker socket only to create and clean up

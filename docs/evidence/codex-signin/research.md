@@ -85,6 +85,10 @@ proof.
 
 ## Process, lifecycle, and concurrency
 
+Historical record: these observations describe the original generation spike.
+The latency-and-layout follow-on now owns separate generation and evaluation App
+Server processes; generation retains the observed prewarmed lifecycle.
+
 - **DOCUMENTED** — Stdio is a child-process transport, so the host owns process
   creation, stdin/stdout framing, and shutdown. Requests and notifications are
   correlated by JSON-RPC IDs and thread IDs. Source:

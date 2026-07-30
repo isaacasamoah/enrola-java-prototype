@@ -1,14 +1,12 @@
 package com.enrola.conversation;
 
 import com.enrola.conversation.application.ConversationEvaluator;
-import com.enrola.conversation.application.ConversationRepository;
-import com.enrola.conversation.application.LeadConversationService;
-import com.enrola.conversation.application.OutboundMessagePort;
 import com.enrola.conversation.application.PostSendEvaluationEngine;
-import com.enrola.conversation.application.SynchronousPostSendEvaluationDispatcher;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.GuardrailCheckResult;
+import com.enrola.conversation.domain.Lead;
+import com.enrola.conversation.domain.Message;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -17,7 +15,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,30 +24,7 @@ class JudgeFailureIsolationTest {
     private static final Instant NOW = Instant.parse("2026-07-30T04:00:00Z");
 
     @Test
-    void aMissingJudgePersistsPartialGuardrailsWithoutChangingTheSentWorkflow() {
-        AtomicReference<Conversation> stored = new AtomicReference<>();
-        ConversationRepository repository = new ConversationRepository() {
-            @Override
-            public Conversation save(Conversation conversation) {
-                stored.set(conversation);
-                return conversation;
-            }
-
-            @Override
-            public Optional<Conversation> findById(String conversationId) {
-                return Optional.ofNullable(stored.get());
-            }
-
-            @Override
-            public Optional<Conversation> findByIdForUpdate(String conversationId) {
-                return findById(conversationId);
-            }
-
-            @Override
-            public List<PendingEvaluation> findPendingEvaluations() {
-                return List.of();
-            }
-        };
+    void aMissingJudgeAppliesPartialGuardrailsWithoutChangingTheSentWorkflow() {
         ConversationEvaluator partialEvaluator = (conversation, sent) ->
                 new ConversationEvaluator.EvaluationResult(
                         "codex-app-server-task-independent-judge",
@@ -72,30 +46,28 @@ class JudgeFailureIsolationTest {
                 identifierSource,
                 clock
         );
-        LeadConversationService service = new LeadConversationService(
-                repository,
-                conversation -> new com.enrola.conversation.application.ConversationModelGateway.ModelProposal(
-                        Conversation.OutboundPurpose.CONTINUE_CONVERSATION,
-                        "lead imported",
-                        "Hi Maya. Would evening study help? " + REQUIRED_OPT_OUT_PHRASE,
-                        null
-                ),
-                (conversationId, outbound) -> new OutboundMessagePort.SendReceipt("receipt-1", NOW),
-                new SynchronousPostSendEvaluationDispatcher(repository, evaluation),
-                evaluation,
-                identifierSource,
-                clock
-        );
-
-        Conversation conversation = service.importLeadAndStart(
-                new LeadConversationService.LeadImportCommand(
+        Conversation conversation = Conversation.imported(
+                "conversation-1",
+                new Lead(
+                        "lead-1",
                         "crm-1",
                         "Maya Chen",
                         new CourseRecord("Diploma of Community Services", List.of()),
                         "Career changer working full time",
                         "Prefers evenings"
-                )
+                ),
+                NOW
         );
+        Conversation.PreparedOutbound prepared = (Conversation.PreparedOutbound)
+                conversation.prepareAutomaticOutbound(
+                        Conversation.OutboundPurpose.CONTINUE_CONVERSATION,
+                        "Hi Maya. Would evening study help? " + REQUIRED_OPT_OUT_PHRASE,
+                        null,
+                        NOW
+        );
+        Message sent = conversation.recordAutomaticSend(prepared, "receipt-1", NOW);
+
+        evaluation.apply(conversation, sent, evaluation.assess(conversation, sent));
 
         assertThat(conversation.status()).isEqualTo(Conversation.ConversationStatus.AWAITING_REPLY);
         assertThat(conversation.messages()).singleElement().satisfies(message -> {

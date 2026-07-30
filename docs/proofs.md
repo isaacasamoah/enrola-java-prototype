@@ -174,8 +174,9 @@ Codex mode presents two separate axes after a message has been sent:
 
 A deterministic `FAIL` is never averaged into the judge score, so a coherent
 result such as `FAIL + 56` remains visible. The judge uses the same model,
-managed account, quota, and App Server transport as generation, but a fresh
-thread and separate prompt. The exact claim is:
+managed account, quota, and App Server protocol as generation, but its own
+client process and transport plus a fresh thread and separate prompt. The exact
+claim is:
 **Same model · separate judge prompt · post-send only.**
 
 This establishes task and structural separation from generation. It does not

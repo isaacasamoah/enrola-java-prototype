@@ -61,11 +61,13 @@ legal state.
 
 ## App Server prewarm and timings
 
-Codex mode pre-warms the owned App Server, account/quota preflight, and a
-disposable thread during backend boot. It creates no Enrola conversation or
-turn. A focused Spring proof starts with a missing command: prewarm logs its
-failure, Spring remains ready, and import returns the visible
-`conversation generation is unavailable` response rather than crashing boot.
+Codex mode owns independent generation and evaluation App Server clients. It
+pre-warms only the generation process, account/quota preflight, and a disposable
+thread during backend boot. It creates no Enrola conversation or turn. Focused
+Spring proofs cover both a missing command and an exact account-null App Server
+response: prewarm logs the failure, Spring remains ready, and import returns
+the visible `conversation generation is unavailable` response rather than
+crashing boot.
 
 The real managed-login browser journey used the repository's accepted pinned
 `codex-cli 0.145.0` boundary and owned ports. Its first captured boot prewarm
@@ -85,6 +87,12 @@ The backend log for that same turn split the work into:
 The message therefore became visible after generation while the independent
 judge was still running; its evaluation duration was absent from the import
 response path.
+
+A controlled rapid-reply regression holds the preceding evaluator blocked,
+then submits Maya's next reply. The second generation starts and the sent
+response returns in under two seconds while the first evaluation latch remains
+blocked. This covers the separate-client boundary that the original deferred
+evaluation test could not expose.
 
 ## Real restart observation
 
@@ -131,7 +139,7 @@ quick-reply chips remain fully visible.
 
 ## Regression evidence
 
-- Backend suite: 61 tests, 0 failures, 0 errors, 2 explicitly skipped opt-in
+- Backend suite: 63 tests, 0 failures, 0 errors, 2 explicitly skipped opt-in
   live proofs.
 - Frontend production build: passed.
 - Frontend Vitest suite: 6 tests passed.

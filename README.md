@@ -142,11 +142,13 @@ In this mode, you play Maya: write a reply or use a quick-reply prompt, then
 watch Enrola respond. `STOP` opts out immediately. A generation failure remains
 visible and does not silently switch to the fixed local generator.
 
-At backend boot, Codex mode pre-warms its App Server and a disposable thread so
-the first click does not also pay process and thread startup. If managed sign-in
-is absent, pre-warm logs the bounded failure and the backend still starts;
-the first attempted import reaches the existing visible unavailable state
-instead of crashing the application.
+At backend boot, Codex mode pre-warms its generation App Server and a disposable
+thread so the first click does not also pay process and thread startup.
+Generation and post-send evaluation use independent owned App Server processes,
+so a previous judge cannot hold the next generation request behind its
+synchronized transport. If managed sign-in is absent, pre-warm logs the bounded
+failure and the backend still starts; the first attempted import reaches the
+existing visible unavailable state instead of crashing the application.
 
 After Java records an outbound as `SENT`, the import or next-action response
 returns with quality `PENDING`. React shows **Assessing…** with no score and
@@ -167,7 +169,7 @@ mvn --batch-mode \
 
 The helper reports whether sign-in already exists and shows a device URL and
 one-time code only when needed. Once sign-in is available, start Spring on the
-host so it can own the local App Server process:
+host so it can own the two local App Server processes:
 
 ```sh
 ENROLA_GENERATION_PROVIDER=codex \

@@ -53,7 +53,8 @@ the default.
 - The UI says exactly what is independent: a separate judge task assesses a
   finished artifact without generator intent, drafts, or reasoning in context,
   and the assessment has no workflow authority. It also says that the model,
-  account, and transport are shared.
+  account, quota, provider, and protocol are shared while the client process
+  and transport lane are not.
 
 ### Priorities
 
@@ -101,8 +102,8 @@ also assessed its broader quality. It prevents `84 quietly became 71`.
 
 ### Decision 2 — the approved independence claim
 
-**Use the same model, account, and App Server transport with a different judge
-prompt.**
+**Use the same model, account, and App Server protocol with a different judge
+prompt and an independent client process.**
 
 This is an evaluator, and it buys two exact forms of independence:
 
@@ -115,9 +116,10 @@ This is an evaluator, and it buys two exact forms of independence:
 
 It does not buy independence from **correlated blind spots**. If the shared
 model cannot recognise that a course fee is fabricated, a different prompt may
-miss it in both generation and judgment. The shared account, quota,
-authentication state, provider, and transport also remain one operational
-failure domain.
+miss it in both generation and judgment. The account, quota, authentication
+state, provider, and model remain a shared operational failure domain.
+Generation and evaluation do not share a process, stdio transport, or client
+monitor, so a slow judge cannot delay the next generation request.
 
 This is the load-bearing reason for deterministic guardrails. They are not
 duplicate reassurance around a good judge; they own the groundedness class the
@@ -415,19 +417,21 @@ approve tolerances that can actually change the release decision.
 - Record model/version, latency, token usage when available, and a typed failure
   class. Do not log message bodies, lead details, account identity, or tokens.
 
-The current synchronous port means a slow judge can delay the HTTP response and
-hold the application transaction until its deadline even though delivery has
-already happened. This Spec accepts that bounded demo limitation because the
-brief fixes the attachment point. Moving evaluation after commit or onto a
-queue is separate architecture work and must not be smuggled into Build.
+The latency-and-layout follow-on replaced the original synchronous attachment.
+After commit, Codex evaluation runs on one owned worker and persists its
+snapshot separately while the request returns the durable `PENDING` projection.
+Startup requeues sent outbounds still missing an evaluation. Generation and
+evaluation use independent App Server clients so both the original request and
+a rapid next reply remain outside the judge's transport wait.
 
 ## Configuration and default behavior
 
 - Public/default `local-demo`: deterministic fixture, no account, no App Server
   requirement, current scenario scores retained (including the sibling fourth
   score when it lands), and explicitly fixture-labelled output.
-- Real evaluator: explicit configuration/profile only; startup verifies the
-  approved shared App Server connection and configured model.
+- Real evaluator: explicit configuration/profile only; startup pre-warms the
+  generation App Server lane. The evaluation lane starts independently when
+  the post-send worker needs it.
 - There is no silent fallback from a configured real evaluator to fixture
   scores. Judge failure is `PARTIAL`; deterministic-assessment failure is
   `UNAVAILABLE`.
@@ -476,7 +480,7 @@ contract extension.
 ### Discard guardrails when the judge fails — rejected
 
 It makes the load-bearing deterministic layer depend on the shared model,
-account, quota, and transport it exists to compensate for. A partial snapshot
+account, quota, and provider it exists to compensate for. A partial snapshot
 preserves what Java actually established while keeping the missing score
 honestly absent.
 

@@ -2,11 +2,7 @@ package com.enrola.conversation.adapter.out.codex;
 
 import com.enrola.conversation.adapter.out.evaluation.DeterministicGuardrails;
 import com.enrola.conversation.application.ConversationEvaluator;
-import com.enrola.conversation.application.ConversationRepository;
-import com.enrola.conversation.application.LeadConversationService;
-import com.enrola.conversation.application.OutboundMessagePort;
 import com.enrola.conversation.application.PostSendEvaluationEngine;
-import com.enrola.conversation.application.SynchronousPostSendEvaluationDispatcher;
 import com.enrola.conversation.domain.Conversation;
 import com.enrola.conversation.domain.CourseRecord;
 import com.enrola.conversation.domain.Lead;
@@ -24,9 +20,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static com.enrola.conversation.domain.Conversation.REQUIRED_OPT_OUT_PHRASE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,7 +33,7 @@ class CodexEvaluatorProcessFailureIntegrationTest {
     Path temporaryDirectory;
 
     @Test
-    void appServerExitDuringJudgeLeavesTheSendAuthoritativeAndPersistsPartialGuardrails()
+    void appServerExitDuringJudgeLeavesTheSendAuthoritativeAndReturnsPartialGuardrails()
             throws Exception {
         Path fakeCodex = fakeCodexThatExitsDuringJudge();
         ObjectMapper json = new ObjectMapper();
@@ -63,29 +57,6 @@ class CodexEvaluatorProcessFailureIntegrationTest {
                     design,
                     Duration.ofSeconds(2)
             );
-            AtomicReference<Conversation> stored = new AtomicReference<>();
-            ConversationRepository repository = new ConversationRepository() {
-                @Override
-                public Conversation save(Conversation conversation) {
-                    stored.set(conversation);
-                    return conversation;
-                }
-
-                @Override
-                public Optional<Conversation> findById(String conversationId) {
-                    return Optional.ofNullable(stored.get());
-                }
-
-                @Override
-                public Optional<Conversation> findByIdForUpdate(String conversationId) {
-                    return findById(conversationId);
-                }
-
-                @Override
-                public List<PendingEvaluation> findPendingEvaluations() {
-                    return List.of();
-                }
-            };
             AtomicInteger identifiers = new AtomicInteger();
             com.enrola.conversation.application.IdentifierSource identifierSource =
                     kind -> kind + "-" + identifiers.incrementAndGet();
@@ -95,31 +66,12 @@ class CodexEvaluatorProcessFailureIntegrationTest {
                     identifierSource,
                     clock
             );
-            LeadConversationService service = new LeadConversationService(
-                    repository,
-                    conversation -> new com.enrola.conversation.application.ConversationModelGateway.ModelProposal(
-                            Conversation.OutboundPurpose.CONTINUE_CONVERSATION,
-                            "lead imported",
-                            "Hi Maya. Would evening study help? " + REQUIRED_OPT_OUT_PHRASE,
-                            "nepq-starter-v1"
-                    ),
-                    (conversationId, outbound) ->
-                            new OutboundMessagePort.SendReceipt("receipt-1", NOW),
-                    new SynchronousPostSendEvaluationDispatcher(repository, evaluation),
-                    evaluation,
-                    identifierSource,
-                    clock
-            );
+            Message sent = sentMessage();
+            Conversation conversation = conversationWith(sent);
 
-            Conversation conversation = service.importLeadAndStart(
-                    new LeadConversationService.LeadImportCommand(
-                            "crm-1",
-                            "Maya Chen",
-                            new CourseRecord("Diploma of Community Services", List.of()),
-                            "Career changer working full time",
-                            "Prefers evenings"
-                    )
-            );
+            PostSendEvaluationEngine.EvaluationAttempt attempt =
+                    evaluation.assess(conversation, sent);
+            evaluation.apply(conversation, sent, attempt);
 
             assertThat(conversation.messages()).singleElement().satisfies(message -> {
                 assertThat(message.deliveryStatus())

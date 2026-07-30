@@ -133,6 +133,45 @@ class DeferredEvaluationRestartIntegrationTest {
         }
     }
 
+    @Test
+    void nextReplyReturnsWhileThePreviousEvaluationRemainsBlocked() throws Exception {
+        DeferredProbe.reset(DeferredProbe.Mode.BLOCK);
+
+        try (ConfigurableApplicationContext application = startApplication()) {
+            LeadConversationService service = application.getBean(LeadConversationService.class);
+            Conversation imported = service.importLeadAndStart(
+                    application.getBean(
+                                    com.enrola.conversation.adapter.out.localdemo.LocalDemoScenario.class
+                            )
+                            .mayaImport("deferred-rapid-reply")
+            );
+            assertThat(DeferredProbe.started.await(3, TimeUnit.SECONDS)).isTrue();
+
+            long requestStartedAt = System.nanoTime();
+            Conversation reply = service.receiveReply(
+                    imported.id(),
+                    "Evenings work best."
+            );
+            long responseMs = Duration.ofNanos(
+                    System.nanoTime() - requestStartedAt
+            ).toMillis();
+
+            assertThat(DeferredProbe.secondGenerationStarted.await(3, TimeUnit.SECONDS))
+                    .isTrue();
+            assertThat(responseMs).isLessThan(2_000);
+            assertThat(DeferredProbe.evaluationCompleted.getCount()).isEqualTo(1);
+            assertThat(reply.qualityStatus()).isEqualTo(Conversation.QualityStatus.PENDING);
+            assertThat(reply.evaluations()).isEmpty();
+            assertThat(reply.messages()).hasSize(3);
+
+            DeferredProbe.release.countDown();
+            Conversation converged = awaitQuality(service, imported.id());
+            assertThat(converged.qualityStatus())
+                    .isEqualTo(Conversation.QualityStatus.AVAILABLE);
+            assertThat(converged.evaluations()).hasSize(2);
+        }
+    }
+
     private ConfigurableApplicationContext startApplication() {
         return new SpringApplicationBuilder(
                 EnrolaBackendApplication.class,
@@ -204,8 +243,10 @@ class DeferredEvaluationRestartIntegrationTest {
         ConversationModelGateway immediateGenerator() {
             return conversation -> {
                 generationCount++;
-                if (blockSecondGeneration && generationCount == 2) {
+                if (generationCount == 2) {
                     secondGenerationStarted.countDown();
+                }
+                if (blockSecondGeneration && generationCount == 2) {
                     try {
                         secondGenerationRelease.await();
                     } catch (InterruptedException interrupted) {
