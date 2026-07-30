@@ -19,6 +19,10 @@ async function runJourney(viewport) {
   await page.goto(url, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Import CRM lead" }).click();
   await page.getByText("Sent automatically").first().waitFor();
+  await assert(
+    await page.locator(".masthead").getByRole("button", { name: "Start a new demo" }).isVisible(),
+    `${viewport.width}px exposes the smaller new-demo control mid-conversation`
+  );
   await assert((await page.getByLabel("Overall quality score 84 out of 100").count()) === 1, `${viewport.width}px shows the import-triggered first quality read`);
   await page.getByRole("button", { name: "Advance Maya’s reply" }).click();
   await page.getByLabel("Overall quality score 89 out of 100").waitFor();
@@ -42,8 +46,36 @@ async function runJourney(viewport) {
   await assert(text.includes("https://meet.example.invalid/diploma-community-services-chat"), `${viewport.width}px shows the meeting link`);
   await assert(text.includes("Maya’s course chat is confirmed, with a clear meeting link in the final message."), `${viewport.width}px reaches the next step`);
   await assert(new URL(page.url()).searchParams.has("conversation"), `${viewport.width}px retains the durable conversation locator`);
+  await assert(
+    await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).isVisible(),
+    `${viewport.width}px exposes the prominent new-demo control at completion`
+  );
   await assert(metrics.scrollWidth === metrics.clientWidth, `${viewport.width}px has no horizontal page overflow`);
   await assert(errors.length === 0, `${viewport.width}px has no browser errors: ${errors.join(" | ")}`);
+
+  const completedUrl = page.url();
+  await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).click();
+  await assert(
+    !new URL(page.url()).searchParams.has("conversation"),
+    `${viewport.width}px clears the conversation locator on the start screen`
+  );
+  await assert(
+    await page.getByRole("button", { name: "Import CRM lead" }).isEnabled(),
+    `${viewport.width}px resets the start screen for a fresh import`
+  );
+  await page.getByRole("button", { name: "Import CRM lead" }).click();
+  await page.getByText("Sent automatically").first().waitFor();
+  await assert(
+    page.url() !== completedUrl && new URL(page.url()).searchParams.has("conversation"),
+    `${viewport.width}px imports a fresh conversation after reset`
+  );
+  await page.goBack();
+  await page.getByRole("button", { name: "Start a new demo" }).last().waitFor();
+  await assert(page.url() === completedUrl, `${viewport.width}px browser Back restores the prior conversation URL`);
+  await assert(
+    await page.locator(".message").count() === 7,
+    `${viewport.width}px browser Back reloads the immutable completed conversation`
+  );
 
   await page.keyboard.press("Home");
   await page.keyboard.press("Tab");
@@ -60,6 +92,7 @@ async function runRefusalJourney() {
   await page.getByRole("button", { name: "Show refused proposal" }).click();
 
   await page.getByText("Message refused before send").waitFor();
+  const refusedUrl = page.url();
   const text = await page.locator("body").innerText();
   await assert(text.includes("the course costs $499"), "refusal view shows the proposed unsafe text");
   await assert(text.includes("Unsupported price claim: $499"), "refusal view names the exact hard-rule failure");
@@ -69,6 +102,18 @@ async function runRefusalJourney() {
     !text.includes("Sent automatically"),
     "refused proposal is never presented as sent"
   );
+  await assert(
+    await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).isVisible(),
+    "refused proposal exposes the prominent new-demo control"
+  );
+  await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).click();
+  await assert(
+    !new URL(page.url()).searchParams.has("conversation"),
+    "refused proposal returns to the root start screen"
+  );
+  await page.goBack();
+  await page.getByText("Message refused before send").waitFor();
+  await assert(page.url() === refusedUrl, "browser Back restores the refused-proposal conversation URL");
   await assert(errors.length === 0, `refusal view has no browser errors: ${errors.join(" | ")}`);
   await page.close();
 }

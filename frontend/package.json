@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:contract": "vitest run src/lib/conversationGateway.test.ts",
     "test:browser": "node tests/browser-proof.mjs",
+    "test:browser:new-demo": "node tests/new-demo-button-proof.mjs",
     "test:browser:codex": "node tests/codex-browser-proof.mjs",
     "test:browser:evaluator-states": "node tests/evaluator-states-proof.mjs",
     "test:browser:codex-unavailable": "node tests/codex-unavailable-proof.mjs",

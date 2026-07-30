@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   conversationGateway,
   type DemoConfiguration,
@@ -23,7 +23,9 @@ export default function App() {
   const [liveMessage, setLiveMessage] = useState("");
   const [replyText, setReplyText] = useState("");
   const thread = useRef<HTMLDivElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
   const replyInput = useRef<HTMLTextAreaElement>(null);
+  const routeRequest = useRef(0);
   const quality = conversation?.latestEvaluation ?? null;
   const fixtureQuality = quality?.source === "fixture-evaluator";
   const judge = quality?.judge ?? null;
@@ -31,6 +33,7 @@ export default function App() {
   const optedOut = conversation?.status === "OPTED_OUT";
   const latestMessage = conversation?.messages.at(-1) ?? null;
   const latestProposalRefused = latestMessage?.deliveryStatus === "REFUSED";
+  const endState = finished || optedOut || latestProposalRefused;
   const canAdvance = conversation?.status === "AWAITING_REPLY" && !busy;
   const canSendReply = canAdvance && replyText.trim().length > 0;
   const codexMode = generationProvider === "codex";
@@ -39,6 +42,15 @@ export default function App() {
     && latestMessage?.direction === "INBOUND";
   const canResumeReply = hasPendingReply && !busy;
 
+  const resetDemoState = useCallback(() => {
+    setConversation(null);
+    setBusy(false);
+    setComposing(false);
+    setError(null);
+    setLiveMessage("");
+    setReplyText("");
+  }, []);
+
   useEffect(() => {
     conversationGateway.configuration()
       .then((configuration) => setGenerationProvider(configuration.generationProvider))
@@ -46,17 +58,34 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const conversationId = new URL(window.location.href).searchParams.get("conversation");
-    if (!conversationId) return;
-    setBusy(true);
-    conversationGateway.load(conversationId)
-      .then((view) => {
-        setConversation(view);
-        setLiveMessage("The durable conversation was restored from the Java backend.");
-      })
-      .catch((cause: unknown) => setError(messageFrom(cause)))
-      .finally(() => setBusy(false));
-  }, []);
+    function syncWithUrl() {
+      const request = ++routeRequest.current;
+      const conversationId = new URL(window.location.href).searchParams.get("conversation");
+      resetDemoState();
+      if (!conversationId) return;
+
+      setBusy(true);
+      conversationGateway.load(conversationId)
+        .then((view) => {
+          if (routeRequest.current !== request) return;
+          setConversation(view);
+          setLiveMessage("The durable conversation was restored from the Java backend.");
+        })
+        .catch((cause: unknown) => {
+          if (routeRequest.current === request) setError(messageFrom(cause));
+        })
+        .finally(() => {
+          if (routeRequest.current === request) setBusy(false);
+        });
+    }
+
+    syncWithUrl();
+    window.addEventListener("popstate", syncWithUrl);
+    return () => {
+      routeRequest.current += 1;
+      window.removeEventListener("popstate", syncWithUrl);
+    };
+  }, [resetDemoState]);
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: "smooth" });
@@ -198,6 +227,17 @@ export default function App() {
     window.history.replaceState(null, "", url);
   }
 
+  function startNewDemo() {
+    routeRequest.current += 1;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("conversation");
+    url.hash = "";
+    window.history.pushState(null, "", url);
+    resetDemoState();
+    setLiveMessage("The start screen is ready for a fresh demo.");
+    window.requestAnimationFrame(() => importButton.current?.focus());
+  }
+
   const nextAction = !conversation
     ? "Importing the eligible lead sends the first outbound immediately."
     : optedOut
@@ -216,7 +256,14 @@ export default function App() {
     <main className="shell">
       <header className="masthead">
         <a className="wordmark" href="#top" aria-label="Enrola demo home">enrola</a>
-        <span className="proof-label">Conversation demo</span>
+        <div className="masthead-actions">
+          <span className="proof-label">Conversation demo</span>
+          {conversation && (
+            <button className="new-demo-small" type="button" onClick={startNewDemo} disabled={busy}>
+              Start a new demo
+            </button>
+          )}
+        </div>
       </header>
 
       <section id="top" className="intro" aria-labelledby="page-title">
@@ -236,7 +283,7 @@ export default function App() {
               <p>{conversation ? leadDetail(conversation) : "A single mocked CRM record is ready."}</p>
             </div>
             <div className="lead-actions">
-              <button className="primary" type="button" onClick={importLead} disabled={conversation !== null || busy}>
+              <button ref={importButton} className="primary" type="button" onClick={importLead} disabled={conversation !== null || busy}>
                 {conversation ? "Lead imported" : busy ? "Importing…" : "Import CRM lead"}
               </button>
               {!conversation && (
@@ -298,7 +345,14 @@ export default function App() {
           </div>
 
           <footer className="composer">
-            {generationProvider === null ? (
+            {endState ? (
+              <>
+                <p>{nextAction}</p>
+                <button className="primary" type="button" onClick={startNewDemo} disabled={busy}>
+                  Start a new demo
+                </button>
+              </>
+            ) : generationProvider === null ? (
               <p>Loading the reply mode…</p>
             ) : codexMode ? (
               <>

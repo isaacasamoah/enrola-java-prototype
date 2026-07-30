@@ -22,6 +22,10 @@ async function runCoherentJourney() {
   const { page, errors } = await openPage();
   const firstProjection = await importMaya(page);
   const judgedScores = [requireRealEvaluation(firstProjection, 1)];
+  requireCondition(
+    await page.locator(".masthead").getByRole("button", { name: "Start a new demo" }).isVisible(),
+    "Codex mode does not expose the smaller new-demo control mid-conversation"
+  );
   const replies = [
     "Evenings would work best — what does a typical week look like?",
     "How long does it take?",
@@ -60,7 +64,8 @@ async function runCoherentJourney() {
     "terminal completion still exposes Maya’s reply input"
   );
 
-  const conversationId = new URL(page.url()).searchParams.get("conversation");
+  const conversationUrl = page.url();
+  const conversationId = new URL(conversationUrl).searchParams.get("conversation");
   const outbound = projection.messages.filter((message) => message.direction === "OUTBOUND");
   const renderedOutboundText = await page.locator(".message.outbound > p").allTextContents();
   const renderedCompletion = renderedOutboundText.at(-1);
@@ -124,6 +129,27 @@ async function runCoherentJourney() {
   requireCondition(
     typingObservations.every(Boolean),
     "the composing indicator was not visible after every recorded Maya reply"
+  );
+  requireCondition(
+    await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).isVisible(),
+    "terminal completion does not expose the prominent new-demo control"
+  );
+  await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).click();
+  requireCondition(
+    !new URL(page.url()).searchParams.has("conversation"),
+    "Codex completion did not return to the root start screen"
+  );
+  requireCondition(
+    await page.getByRole("button", { name: "Import CRM lead" }).isEnabled(),
+    "Codex completion did not reset the start screen for another import"
+  );
+  await page.goBack();
+  await page.getByText("Maya’s course chat is confirmed, with a clear meeting link in the final message.")
+    .waitFor({ timeout: 120_000 });
+  requireCondition(page.url() === conversationUrl, "browser Back did not restore the completed conversation URL");
+  requireCondition(
+    await page.locator(".message").count() === 7,
+    "browser Back did not reload the immutable completed conversation"
   );
   requireCondition(metrics.scrollWidth === metrics.clientWidth, "page has horizontal overflow");
   requireCondition(errors.length === 0, `browser errors: ${errors.join(" | ")}`);
@@ -278,11 +304,28 @@ async function runStopJourney() {
     "opted-out conversation still exposes Maya’s reply input"
   );
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByText("Maya opted out. No further message can send.").waitFor();
+  await page.locator(".composer").getByText("Maya opted out. No further message can send.").waitFor();
+  const optedOutUrl = page.url();
   requireCondition(
     await page.getByLabel("Reply as Maya").count() === 0,
     "restored opted-out conversation exposes Maya’s reply input"
   );
+  requireCondition(
+    await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).isVisible(),
+    "opted-out conversation does not expose the prominent new-demo control"
+  );
+  await page.locator(".composer").getByRole("button", { name: "Start a new demo" }).click();
+  requireCondition(
+    !new URL(page.url()).searchParams.has("conversation"),
+    "opted-out conversation did not return to the root start screen"
+  );
+  requireCondition(
+    await page.getByRole("button", { name: "Import CRM lead" }).isEnabled(),
+    "opted-out conversation did not reset the start screen for another import"
+  );
+  await page.goBack();
+  await page.locator(".composer").getByText("Maya opted out. No further message can send.").waitFor();
+  requireCondition(page.url() === optedOutUrl, "browser Back did not restore the opted-out conversation URL");
   const metrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth
